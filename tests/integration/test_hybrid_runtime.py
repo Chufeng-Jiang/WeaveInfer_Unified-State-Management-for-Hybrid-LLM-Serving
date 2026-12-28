@@ -252,3 +252,135 @@ def test_oom_after_sampling_never_retries_a_partially_published_batch(make_engin
     assert req.state == State.FAILED and req.recovery_attempts == 0
     assert req.events.get_nowait().kind == "error"
     _assert_empty(engine)
+
+
+@pytest.mark.parametrize("dtype", ["fp32", "bf16", "int8"])
+def test_cold_fork_waiting_prefetch_and_cancellation(make_engine, dtype):
+    engine = make_engine(scheduler_policy="fcfs", checkpoint_slots=1, cold_slots=2, cold_dtype=dtype,
+                         hybrid_state_slots=1)
+    for prompt in ("abcd", "efgh"):
+        _finish(engine, engine.submit(prompt, max_tokens=1))
+    snapshots = engine.checkpoints
+    assert snapshots.stats()["hot_entries"] == snapshots.cold.stats()["entries"] == 1
+    assert snapshots.stats()["radix"]["entries"] == 2
+
+    blocker = engine.submit("i", max_tokens=6)
+    assert engine.step()
+    cancelled = engine.submit("abcdX", max_tokens=2)
+    assert engine.step() and snapshots.cold.stats()["staged"] == 1
+    assert engine.cancel(cancelled.request_id)
+    assert not snapshots.predictions and snapshots.cold.stats()["staged"] == 0
+    assert engine.step()
+    first = engine.submit("abcdJ", max_tokens=3)
+    second = engine.submit("abcdK", max_tokens=3)
+    _finish(engine, blocker, first, second)
+    assert snapshots.cold_hits == 2 and snapshots.cold.prefetch_hits >= 1
+    assert snapshots.cold.stats()["staged"] == 0
+    assert engine.snapshot()["requests_cancelled"] == 1
+    for req, prompt in ((first, "abcdJ"), (second, "abcdK")):
+        baseline = make_engine(prefix_cache=False)
+        ref = baseline.submit(prompt, max_tokens=3)
+        _finish(baseline, ref)
+        assert req.effective_reused_tokens == req.saved_prefill_tokens == 4
+        assert req.generated_ids == ref.generated_ids
+    assert snapshots.cold.stats()["entries"] == 1
+
+
+def test_cold_restore_failure_is_transactional(make_engine, monkeypatch):
+    engine = make_engine(checkpoint_slots=1, cold_slots=1)
+    for prompt in ("abcd", "efgh"):
+        _finish(engine, engine.submit(prompt, max_tokens=1))
+    req = engine.submit("abcdZ", max_tokens=1)
+    snapshots = engine.checkpoints
+
+    def broken(*args):
+        raise RuntimeError("copy failure")
+
+    with monkeypatch.context() as guard:
+        guard.setattr(snapshots.cold, "restore", broken)
+        with pytest.raises(RuntimeError, match="copy failure"):
+            snapshots.restore(req)
+        engine.hybrid_state.assert_invariants()
+        assert not engine.cache.recurrent and not engine.cache.tables
+    _finish(engine, req)
+    assert req.prefix_cache_hit and snapshots.cold_hits == 1
+
+
+def test_shared_cold_pages_evicted_as_a_group_under_pressure(make_engine):
+    engine = make_engine(checkpoint_slots=1, cold_slots=2, kv_num_blocks=4, max_model_len=16)
+    _finish(engine, engine.submit("abcd", max_tokens=1))
+    _finish(engine, engine.submit("abcdefgh", max_tokens=1))
+    _finish(engine, engine.submit("abcdijkl", max_tokens=1))
+    index = engine.checkpoints
+    assert len(index.radix) == 3 and index.shared_blocks == 3
+    assert index.evict_for_capacity(4) == 3
+    assert not len(index.radix) and index.cold.free_slots == 2
+    _assert_empty(engine)
+
+
+def test_disabling_prefetch_keeps_demand_restore(make_engine):
+    engine = make_engine(checkpoint_slots=1, cold_slots=1, cold_prefetch=False, hybrid_state_slots=1)
+    for prompt in ("abcd", "efgh", "ijkl"):
+        _finish(engine, engine.submit(prompt, max_tokens=1))
+    assert not engine.checkpoints.match(engine.tokenizer.encode("abcdK"))
+    a = engine.submit("Z", max_tokens=3)
+    assert engine.step()
+    b = engine.submit("efghK", max_tokens=2)
+    _finish(engine, a, b)
+    assert b.saved_prefill_tokens == 4
+    cold = engine.checkpoints.stats()["cold"]
+    assert cold["restores"] == 1 and not cold["prefetches"]
+
+
+def test_tiered_adaptive_finds_shared_boundary_inside_large_chunk(make_engine):
+    engine = make_engine(cold_slots=2, checkpoint_policy="adaptive", prefill_chunk_size=16,
+                         max_num_batched_tokens=16)
+    engine.cost.replay_ms = lambda tokens, chunk: tokens * 10
+    for suffix in ("A", "B", "C", "D"):
+        req = engine.submit("abcdefgh" + suffix, max_tokens=2)
+        _finish(engine, req)
+    assert req.saved_prefill_tokens == 8
+    assert len(engine.checkpoints.radix) == 1
+    assert req.snapshot()["effective_reused_tokens"] == 8
+
+
+def test_preemption_recovery_tracks_each_lost_position(make_engine):
+    engine = make_engine(checkpoint_slots=1, cold_slots=2)
+    req = engine.submit("abcdefghijk", max_tokens=4)
+    assert engine.step() and req.cached_tokens == 4
+    engine._preempt(req)
+    assert engine.step()
+    engine._preempt(req)
+    _finish(engine, req)
+    assert req.preemptions == 2 and req.recovery_attempts == 0
+    assert not req.pending_recovery and len(req.preemption_recovery_ms) == 2
+    assert all(t >= 0 for t in req.preemption_recovery_ms)
+    assert req.effective_reused_tokens == 8 < req.saved_prefill_tokens
+
+
+def test_adaptive_skips_unprofitable_cold_restore(make_engine):
+    engine = make_engine(checkpoint_slots=1, cold_slots=1)
+    req = engine.submit("abcdefgh", max_tokens=1)
+    _finish(engine, req)
+    index = engine.checkpoints
+    # The four-token snapshot is on CPU. A decode deadline cannot justify
+    # restoring it at an arbitrary cost. A fixed checkpoint can still use it.
+    assert index.match(req.prompt_ids) == 4
+    index.policy = "adaptive"
+    index.cost.replay_ms = lambda tokens, chunk: 0.0
+    assert index.match(req.prompt_ids) == 0
+    assert index.estimate(req.prompt_ids) == (0, 0.0)
+
+
+def test_fcfs_evicts_final_shared_owner_before_readmission(make_engine):
+    engine = make_engine(scheduler_policy="fcfs", max_model_len=17, kv_num_blocks=5, max_num_seqs=3,
+                         hybrid_state_slots=3, max_num_batched_tokens=8, prefill_chunk_size=8,
+                         checkpoint_interval=8, checkpoint_slots=1, cold_slots=3)
+    _finish(engine, engine.submit("bbbbbbbbx", max_tokens=1))
+    requests = [engine.submit(text, max_tokens=1) for text in ("a" * 16, "bbbbbbbby", "bbbbbbbbz")]
+    assert engine.step()
+    assert [r.cached_tokens for r in requests] == [8, 8, 8]
+    assert engine.step() and requests[0].state == State.FINISHED
+    _finish(engine, *requests)
+    assert [r.preemptions for r in requests] == [0, 1, 1]
+    assert all(len(r.preemption_recovery_ms) == r.preemptions for r in requests)

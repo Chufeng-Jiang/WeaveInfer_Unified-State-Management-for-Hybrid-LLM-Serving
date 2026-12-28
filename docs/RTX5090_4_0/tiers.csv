@@ -1,0 +1,3 @@
+model,requests,matched,output_tokens,baseline_steps,steps,graph_replays,hits,cold_hits,saved_tokens,staged_while_queued,cleanup_ok,offloads,restores,prefetches,prefetch_hits,prefetch_waits,d2h_bytes,h2d_bytes,bytes_per_slot,staging_bytes
+Qwen/Qwen3.5-4B,8,8,64,72,68,56,4,3,256,2,True,3,3,3,3,0,155713536,155713536,51904512,155713536
+Qwen/Qwen3.5-9B,8,8,64,72,68,56,4,3,256,2,True,3,3,3,3,0,155713536,155713536,51904512,155713536

@@ -81,6 +81,14 @@ class StateAwareScheduler(Scheduler):
         eligible = [r for r in waiting if not running or not r.preemptions or free >= len(r.full_context) + 1]
         return self.waiting_candidate(eligible) if eligible else None
 
+    def _reuse(self, tokens):
+        if not self.checkpoints:
+            return 0, 0.0
+        if hasattr(self.checkpoints, "estimate"):
+            return self.checkpoints.estimate(tokens)
+        hit = self.checkpoints.match(tokens)
+        return hit, self.cost.restore_ms if hit else 0.0
+
     def waiting_candidate(self, waiting):
         now = monotonic()
         # Compact models can finish a queued short/hot prefill within one
@@ -95,11 +103,11 @@ class StateAwareScheduler(Scheduler):
             return oldest
 
         def rank(r):
-            hit = self.checkpoints.match(r.prompt_ids) if self.checkpoints else 0
+            hit, restore_ms = self._reuse(r.prompt_ids)
             remaining = len(r.full_context) - hit
             work = self.cost.replay_ms(remaining, self.prefill_chunk_size)
             if hit:
-                work += self.cost.restore_ms
+                work += restore_ms
             score = self.slack(r, now) + work - 10 * r.priority
             if self.mode == "memory_aware":
                 page = self.cache.layout.block_size
@@ -259,10 +267,10 @@ class StateAwareScheduler(Scheduler):
                         for b in self.cache.tables.get(r.request_id, ()))
             if not pages:
                 continue
-            saved = self.checkpoints.match(r.prompt_ids) if self.checkpoints else 0
+            saved, restore_ms = self._reuse(r.prompt_ids)
             penalty = self.cost.replay_ms(max(0, r.cached_tokens - saved), self.prefill_chunk_size)
             if saved:
-                penalty += self.cost.restore_ms
+                penalty += restore_ms
             penalty += max(0, penalty - self.slack(r, now))
             candidates.append(((step - r.last_preempt_step < 2, r.priority, penalty / pages), r, pages))
         victims = []

@@ -284,12 +284,14 @@ def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, m
     assert len(commands) == 2
 
 
-def test_hybrid_runs_use_distinct_sources_and_the_same_trace(matrices):
+@pytest.mark.parametrize(("version", "prefix"), [("3.4.0", "v34"), ("4.0.0", "v40")])
+def test_hybrid_runs_use_distinct_sources_and_the_same_trace(matrices, monkeypatch, version, prefix):
+    monkeypatch.setattr(experiment, "__version__", version)
     args, calls, source, other = matrices
     experiment.main(["--baseline-331", str(source), "--baseline-332", str(other),
                      *args[2:], "--rounds", "1"])
     assert calls == [(source, "v331_auto", 1), (other, "v332_auto", 1),
-                     (experiment.ROOT, "v34_auto", 1), (experiment.ROOT, "v34g_auto", 1)]
+                     (experiment.ROOT, prefix + "_auto", 1), (experiment.ROOT, prefix + "g_auto", 1)]
     with pytest.raises(SystemExit):
         experiment.main(["--baseline-331", str(source), *args[2:], "--variants", "v332_auto"])
 

@@ -9,6 +9,7 @@ import threading
 import time
 import uuid
 from collections import OrderedDict, deque
+from contextlib import nullcontext
 
 import torch
 
@@ -48,6 +49,10 @@ class Engine:
         self.config = config
         self.adapter = adapter
         hybrid = getattr(adapter, "hybrid", False)
+        if config.profile_kernels and torch.device(adapter.device).type != "cuda":
+            raise ValueError("profiling kernels requires CUDA")
+        if config.cold_slots and not hybrid:
+            raise ValueError("cold checkpoints require a hybrid model")
         use_slots = (hybrid and config.hybrid_kernels and config.batched_decode
                      and config.hybrid_state_backend == "pool" and config.attention_backend == "triton"
                      and torch.device(adapter.device).type == "cuda")
@@ -85,6 +90,12 @@ class Engine:
             if self.hybrid_state.pool is not None:
                 self.hybrid_state.pool.fast_copy = use_slots
             if snapshots:
+                if config.cold_slots and config.hybrid_cache_budget_mib:
+                    from flexengine.engine.kv_cache.cold import ColdStore
+
+                    total_bytes += ColdStore.staging_size(self.hybrid_state.pool, config.cold_slots, config.cold_dtype)
+                    if total_bytes > config.hybrid_cache_budget_mib * 2**20:
+                        raise ValueError("cold staging exceeds hybrid cache budget")
                 self.hybrid_state.pool.warmup_copy()
                 self.checkpoints = Checkpoints(self.hybrid_state, self.cost, config)
         elif config.prefix_cache:
@@ -118,6 +129,7 @@ class Engine:
         self.step_index = 0
         self.request_sequence = 0
         self.completed_count = 0
+        self.cancelled_count = 0
         self.trace = TraceWriter(config.trace_dir)
         self.trace.metadata(config)
         self.metrics = RuntimeMetrics()
@@ -213,6 +225,8 @@ class Engine:
         self._release(req.request_id)
         self.running.pop(req.request_id, None)
         self.waiting = deque(r for r in self.waiting if r.request_id != req.request_id)
+        if not self.waiting and self.checkpoints and self.checkpoints.predictions:
+            self.checkpoints.prefetch(())
         if state is State.FAILED:
             req.events.put(Event("error", error=error or reason, finish_reason=reason))
         else:
@@ -225,6 +239,7 @@ class Engine:
         self.trace.write("requests", req.snapshot())
         self.all_requests.pop(req.request_id, None)
         self.completed_count += 1
+        self.cancelled_count += int(state is State.CANCELLED)
         if self.metrics.registry is not None:
             self.metrics.completed.labels(reason=reason).inc()
             self.metrics.e2e.observe(req.finished_at - req.arrived)
@@ -251,17 +266,22 @@ class Engine:
                 restored = self.checkpoints.restore(req)
                 if restored:
                     req.cached_tokens = restored
+                    req.effective_reused_tokens = max(req.effective_reused_tokens, restored)
+                    req.record_recovery()
                     req.prefix_cache_hit = True
                     req.saved_prefill_tokens += restored
                     self.prefix_saved_tokens += restored
                     if self.metrics.registry is not None:
                         self.metrics.prefix_hits.inc()
                         self.metrics.prefix_saved.inc(restored)
+                self.checkpoints.notice(req)
             if self.prefix_cache is not None and req.request_id not in self.cache.tables:
                 match = self.prefix_cache.lookup(req.prompt_ids, self._prefix_identity())
                 if match is not None:
                     self.cache.attach_prefix(req.request_id, match.block_ids)
                     req.cached_tokens = match.cached_tokens
+                    req.effective_reused_tokens = max(req.effective_reused_tokens, req.cached_tokens)
+                    req.record_recovery()
                     req.prefix_cache_hit = True
                     req.saved_prefill_tokens += match.cached_tokens
                     self.prefix_saved_tokens += match.cached_tokens
@@ -368,6 +388,7 @@ class Engine:
 
     def _preempt(self, victim: Request) -> None:
         self._release(victim.request_id)
+        victim.pending_recovery.append((victim.cached_tokens, time.monotonic()))
         victim.last_preempt_step = self.step_index
         victim.cached_tokens = 0
         victim.replaying = bool(victim.generated_ids)
@@ -410,12 +431,30 @@ class Engine:
                     victims = [min(peers, key=lambda r: (r.priority, -r.cached_tokens))]
                 if not victims:
                     continue
+                # A shared page becomes reclaimable only after its last live
+                # owner leaves. Do not readmit the first victim before the
+                # blocked head has had a chance to make forward progress.
                 for victim in victims:
                     self._preempt(victim)
-                try:
-                    lease = self._reserve_kv(key, target)
-                except CacheExhausted:
-                    continue
+                remaining = [r for r in peers if r.request_id in self.running]
+                while True:
+                    try:
+                        lease = self._reserve_kv(key, target)
+                    except StateExhausted:
+                        break
+                    except CacheExhausted:
+                        if planned or not remaining:
+                            break
+                        victim = min(remaining, key=lambda r: (r.priority, -r.cached_tokens))
+                        remaining.remove(victim)
+                        self._preempt(victim)
+                    else:
+                        if lease is not None:
+                            leases.append(lease)
+                        planned.append(chunk)
+                        selected.add(key)
+                        break
+                continue
             if lease is not None:
                 leases.append(lease)
             planned.append(chunk)
@@ -452,6 +491,9 @@ class Engine:
                 if isinstance(self.scheduler, StateAwareScheduler):
                     self.scheduler.begin_step(self.running.values(), self.waiting)
                 self._admit()
+                if self.checkpoints and self.checkpoints.cold:
+                    # Copy queued candidates while this step executes on the compute stream.
+                    self.checkpoints.prefetch(self.waiting)
                 if not self.running:
                     return False
                 with nvtx("sched/select"):
@@ -478,7 +520,10 @@ class Engine:
                     if req.first_scheduled_at is None:
                         req.first_scheduled_at = scheduled_at
                 launched = True
-                with nvtx(f"executor/step batch={len(planned)} tokens={new_tokens}"):
+                profiler = torch.profiler.profile(activities=[
+                    torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA,
+                ]) if self.config.profile_kernels else nullcontext()
+                with profiler as trace, nvtx(f"executor/step batch={len(planned)} tokens={new_tokens}"):
                     outputs = self._graph_forward(planned)
                     if outputs is None:
                         if self.config.selective_lm_head:
@@ -487,6 +532,13 @@ class Engine:
                             outputs = self.adapter.forward(planned, self.cache)
                         finally:
                             self.cache.sampling_rows = None
+                kernels = launches = None
+                if trace is not None:
+                    events = trace.events()
+                    kernels = sum(event.device_type == torch.autograd.DeviceType.CUDA
+                                  and not event.name.lower().startswith(("memcpy", "memset")) for event in events)
+                    launches = sum(event.name.startswith(("cudaLaunchKernel", "cuLaunchKernel", "cudaGraphLaunch"))
+                                   for event in events)
                 if len(outputs) != len(planned):
                     raise RuntimeError("wrong executor output count")
                 if cuda_end is not None:
@@ -503,6 +555,7 @@ class Engine:
                     if req.replaying:
                         req.replayed_tokens += len(chunk.input_ids)
                     req.cached_tokens += len(chunk.input_ids)
+                    req.record_recovery()
                     self._maybe_insert_prefix(req)
                     # If this was recomputation of an already-emitted prefix,
                     # we MUST NOT generate another token from that same prefix.
@@ -568,7 +621,8 @@ class Engine:
                     "predicted_p50_ms": estimate.p50_ms, "prediction_confidence": estimate.confidence,
                     "prefill_chunks": [len(c.input_ids) for c in planned if c.request_id in prefill_ids],
                     "step": self.step_index, "batch_size": len(planned),
-                    "context_tokens": features[2],
+                    "request_ids": [c.request_id for c in planned],
+                    "context_tokens": features[2], "kernel_launch_count": kernels, "launch_api_calls": launches,
                     "new_tokens": new_tokens, "prefill_tokens": prefill_tokens,
                     "decode_tokens": new_tokens - prefill_tokens, "kv_used_blocks": self.cache.used_blocks,
                     "waiting": len(self.waiting), "running": len(self.running),
@@ -603,6 +657,7 @@ class Engine:
                     "cache_used_blocks": self.cache.used_blocks, "cache_free_blocks": self.cache.free_blocks,
                     "steps": self.step_index, "fault": self.fault,
                     "requests_total": self.request_sequence, "requests_completed": self.completed_count,
+                    "requests_cancelled": self.cancelled_count,
                     "prefix_cache_hits": prefix.hits if prefix is not None else 0,
                     "prefix_saved_tokens": self.prefix_saved_tokens,
                     "prefix_evictions": prefix.evictions if prefix is not None else 0,

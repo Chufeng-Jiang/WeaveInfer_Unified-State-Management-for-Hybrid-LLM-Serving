@@ -29,6 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--itl-slo-ms", type=float)
     p.add_argument("--cost-microbench", action=argparse.BooleanOptionalAction, default=None,
                    help="Measure local CUDA memory copy and matrix multiplication rates at startup")
+    p.add_argument("--profile-kernels", action=argparse.BooleanOptionalAction, default=None,
+                   help="Trace CUDA kernels per forward step. Use only in separate profiling runs.")
     p.add_argument("--cost-profile", help="Calibrate from a compatible engine trace directory")
     p.add_argument("--hybrid-state-backend", choices=["reference", "pool"])
     p.add_argument("--hybrid-state-slots", type=int)
@@ -36,6 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--checkpoint-policy", choices=["adaptive", "fixed"])
     p.add_argument("--checkpoint-slots", type=int)
     p.add_argument("--checkpoint-interval", type=int)
+    p.add_argument("--cold-slots", type=int, help="Pinned CPU snapshot capacity for pooled hybrid models")
+    p.add_argument("--cold-dtype", choices=("fp32", "bf16", "int8"),
+                   help="FP32 by default. BF16 and INT8 are lossy and can change generated tokens.")
+    p.add_argument("--cold-prefetch", action=argparse.BooleanOptionalAction, default=None)
     p.add_argument("--hybrid-kernels", action=argparse.BooleanOptionalAction, default=None,
                    help="Use direct-slot Triton kernels for pooled hybrid models")
     p.add_argument("--selective-lm-head", action=argparse.BooleanOptionalAction, default=None,
@@ -68,6 +74,8 @@ def apply_args(args: argparse.Namespace) -> None:
         ("hybrid_cache_budget_mib", "FLEX_HYBRID_CACHE_BUDGET_MIB"),
         ("checkpoint_policy", "FLEX_CHECKPOINT_POLICY"),
         ("checkpoint_slots", "FLEX_CHECKPOINT_SLOTS"),
+        ("cold_slots", "FLEX_COLD_SLOTS"),
+        ("cold_dtype", "FLEX_COLD_DTYPE"),
         ("checkpoint_interval", "FLEX_CHECKPOINT_INTERVAL"),
         ("token_budget", "FLEX_MAX_NUM_BATCHED_TOKENS"),
         ("prefill_chunk_size", "FLEX_PREFILL_CHUNK_SIZE"),
@@ -82,7 +90,7 @@ def apply_args(args: argparse.Namespace) -> None:
             os.environ[environment] = str(value)
     if args.prefix_cache is not None:
         os.environ["FLEX_PREFIX_CACHE"] = str(args.prefix_cache).lower()
-    for option in ("hybrid_kernels", "selective_lm_head"):
+    for option in ("hybrid_kernels", "selective_lm_head", "cold_prefetch", "profile_kernels"):
         value = getattr(args, option)
         if value is not None:
             os.environ[f"FLEX_{option.upper()}"] = str(value).lower()

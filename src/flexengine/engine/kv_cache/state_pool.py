@@ -210,6 +210,18 @@ class StatePool:
             raise
         return targets
 
+    def recycle_snapshot(self, slot: Slot) -> None:
+        """Transfer an evicted slot to the allocating stream without a CPU fence.
+
+        The copy stream may still be reading it. Preserve the stream handoff in
+        _streams so the next _bind waits for those reads before reuse.
+        """
+        if slot.role != "snapshot":
+            raise ValueError("only immutable snapshots can be recycled")
+        self._bind(slot, check_stream=False)
+        del self._live[slot.id]
+        self._free.append(slot.id)
+
     def retire(self, slot: Slot) -> bool:
         """Idempotently invalidate the handle and fence reuse on the last stream."""
         if self._live.get(slot.id) is not slot:

@@ -1,4 +1,4 @@
-"""Audit and aggregate matched 3.2/3.3 runs. Usage: compare_versions <root>.
+"""Audit and aggregate matched FlexEngine runs. Usage: compare_versions <root>.
 
 Pooled percentiles use measured requests. Prediction errors use GPU steps
 after two serial warmups. Wall rates include each arrival window and drain.
@@ -17,8 +17,9 @@ from pathlib import Path
 from flexengine.research.benchmark.statistics import percentile
 
 VERSIONS = {"v32": "3.2.0", "v33": "3.3.0", "v331": "3.3.1",
-            "v332": "3.3.2", "v34": "3.4.0", "v34g": "3.4.0"}
+            "v332": "3.3.2", "v34": "3.4.0", "v34g": "3.4.0", "v40": "4.0.0", "v40g": "4.0.0"}
 VARIANTS = {
+    "v40_auto": "auto", "v40g_auto": "auto",
     "v332_auto": "auto", "v34_auto": "auto", "v34g_auto": "auto",
     "v32_state_aware": "state_aware", "v33_state_aware": "state_aware", "v33_auto": "auto",
     "v32_decode_first": "decode_first", "v33_decode_first": "decode_first",
@@ -156,8 +157,8 @@ def _load(directory, workload):
     launch = _read(directory / "server.json")
     version = variant.split("_", 1)[0]
     _same(launch, version=VERSIONS[version])
-    if version in ("v34", "v34g"):
-        _same(config, cuda_graph=version == "v34g", hybrid_kernels=True, selective_lm_head=True,
+    if version in ("v34", "v34g", "v40", "v40g"):
+        _same(config, cuda_graph=version in ("v34g", "v40g"), hybrid_kernels=True, selective_lm_head=True,
               batched_decode=True, cost_microbench=True)
     elif version == "v332":
         _same(config, cuda_graph=False, cost_microbench=True, batched_decode=True)
@@ -188,9 +189,9 @@ def _load(directory, workload):
     _check(math.isclose(summary["arrival_goodput_requests_per_sec"], passed / window), "inconsistent goodput")
 
     steps = _measured_steps(_rows(engine / "steps.jsonl"), warmup, health, policy, config["attention_backend"])
-    if version in ("v34", "v34g"):
+    if version in ("v34", "v34g", "v40", "v40g"):
         _check(steps[-1].get("hybrid_kernel_steps", 0) > 0, "hybrid kernels unused")
-        if version == "v34g":
+        if version in ("v34g", "v40g"):
             _check(any((s.get("cuda_graph_delta") or {}).get("replays", 0) for s in steps), "no measured graph replay")
     errors, p50_errors = [], []
     for step in steps:
@@ -208,7 +209,7 @@ def _load(directory, workload):
         "prompt_tokens": lengths,
     }
     # Only the explicitly labelled graph variant may differ on this control.
-    if version == "v34g":
+    if version in ("v34g", "v40g"):
         signature["cuda_graph"] = False
     ids = {s["request_id"] for s in server}
     queue = [_number(s["queue_ms"], "queue_ms") for s in server[2:]]

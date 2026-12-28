@@ -60,7 +60,7 @@ class HybridStateManager:
         return Demand(self.cache.missing_blocks(request_id, target_tokens),
                       int(request_id not in self.cache.recurrent))
 
-    def _open(self, key, snapshot=None):
+    def _open(self, key, snapshot=None, *, cold=None):
         if len(self.cache.recurrent) >= self.capacity:
             raise StateExhausted("active state capacity reached")
         if self.pool is None:
@@ -70,9 +70,11 @@ class HybridStateManager:
         else:
             if not self.pool.free_slots:
                 raise StateExhausted("state slots pending retirement")
-            slot = (self.pool.acquire(key) if snapshot is None
+            slot = (self.pool.acquire(key) if snapshot is None or cold is not None
                     else self.pool.clone(snapshot, key, snapshot=False))
             try:
+                if cold is not None:
+                    cold.restore(snapshot, slot)
                 self.cache.recurrent[key] = LinearState(self.pool, slot, initialized=snapshot is not None)
             except Exception:
                 self.pool.retire(slot)
@@ -80,12 +82,17 @@ class HybridStateManager:
             self.slots[key] = slot
         self.peak = max(self.peak, len(self.cache.recurrent))
 
-    def restore(self, key, entry):
+    def restore(self, key, entry, *, cold=None):
         if self.pool is None or key in self.cache.tables or key in self.cache.recurrent:
             raise ValueError("restore requires a fresh pooled request")
-        if not entry.slot.ready:
-            raise StateExhausted("snapshot copy is not ready")
-        self._open(key, entry.slot)
+        if entry.slot is None:
+            if cold is None or entry.cold is None:
+                raise ValueError("missing cold state")
+            self._open(key, entry.cold, cold=cold)
+        else:
+            if not entry.slot.ready:
+                raise StateExhausted("snapshot copy is not ready")
+            self._open(key, entry.slot)
         try:
             self.cache.attach_prefix(key, entry.blocks)
         except Exception:

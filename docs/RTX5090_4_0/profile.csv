@@ -1,0 +1,8 @@
+step,batch_size,prefill_tokens,decode_tokens,kernel_launch_count,launch_api_calls,graph_replays
+5,4,320,0,10622,10622,0
+6,2,64,1,3798,3798,0
+7,3,64,2,3798,3798,0
+8,4,64,3,3798,3798,0
+9,3,0,3,1487,11,1
+10,2,0,2,1487,11,1
+11,1,0,1,1435,7,1

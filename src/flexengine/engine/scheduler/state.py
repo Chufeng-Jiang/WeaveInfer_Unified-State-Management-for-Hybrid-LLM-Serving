@@ -55,6 +55,8 @@ class Request:
     preemptions: int = 0
     last_preempt_step: int = -100
     recovery_attempts: int = 0
+    pending_recovery: list[tuple[int, float]] = field(default_factory=list)
+    preemption_recovery_ms: list[float] = field(default_factory=list)
     replaying: bool = False
     replayed_tokens: int = 0
     first_token_at: float | None = None
@@ -71,6 +73,8 @@ class Request:
     prefix_cache_hit: bool = False
     prefix_inserted: bool = False
     saved_prefill_tokens: int = 0
+    effective_reused_tokens: int = 0
+    checkpoint_target: int = 0
 
     def transition(self, new_state: State) -> None:
         if new_state == self.state:
@@ -102,6 +106,18 @@ class Request:
             return []
         return [self.generated_ids[-1]]
 
+    def record_recovery(self):
+        if not self.pending_recovery:
+            return
+        now = monotonic()
+        pending = []
+        for position, start in self.pending_recovery:
+            if self.cached_tokens >= position:
+                self.preemption_recovery_ms.append((now - start) * 1000)
+            else:
+                pending.append((position, start))
+        self.pending_recovery = pending
+
     def snapshot(self) -> dict:
         ttft = None if self.first_token_at is None else (self.first_token_at - self.arrived) * 1000.0
         end = self.finished_at if self.finished_at is not None else monotonic()
@@ -118,6 +134,8 @@ class Request:
             "preemptions": self.preemptions,
             "replayed_tokens": self.replayed_tokens,
             "recovery_attempts": self.recovery_attempts,
+            "preemption_recovery_ms": self.preemption_recovery_ms.copy(),
             "prefix_cache_hit": self.prefix_cache_hit,
             "saved_prefill_tokens": self.saved_prefill_tokens,
+            "effective_reused_tokens": self.effective_reused_tokens,
         }

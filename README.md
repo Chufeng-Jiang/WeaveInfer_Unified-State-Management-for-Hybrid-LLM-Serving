@@ -1,8 +1,8 @@
-# FlexEngine 3.4.0
+# FlexEngine 4.0.0
 
 FlexEngine serves text on one GPU. Its runtime owns batching, token sampling, paged attention, hybrid state, cancellation and replay. It loads pinned Transformers weights and supports native and Triton decode paths for DeltaNet and Mamba-2. Each server process runs one model.
 
-[3.4 vs 3.3.2 vs 3.3.1 on RTX 5090 (中文)](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
+[4.0 benchmarks and 3.5 cache validation on RTX 5090 (中文)](docs/FLEXENGINE_4_0_CN.md) · [Measured configurations](docs/RTX5090_4_0/runs.csv) · [3.4 vs 3.3.2 vs 3.3.1 on RTX 5090 (中文)](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
 
 | Model IDs | Decoder | Prefix reuse | CUDA Graph |
 |---|---|---|---|
@@ -32,6 +32,26 @@ The default model is Qwen3-4B in BF16. Dense models also support `--cuda-graph`.
 
 `state_aware` budgets prefill chunks against decode deadlines, KV headroom and expected replay time. It calibrates a cost profile per engine and falls back to decode-first ordering when predictions repeatedly underestimate measured steps. To reuse an earlier calibration, supply `--cost-profile results/first-trace` and write new traces to a different directory.
 
+### Tiered hybrid checkpoints in 3.5
+
+For a pooled hybrid decoder, append `--cold-slots 4 --cold-dtype fp32 --cold-prefetch` to the accelerated server command below. Set `--cold-slots 0` (the server default) to keep snapshots on the GPU. The radix index matches exact block-aligned prefixes and tracks shared KV references. CPU offload moves only convolution and recurrent state. KV blocks remain resident. A separate CUDA stream stages up to two predicted restores. Use `--no-cold-prefetch` for on-demand reads.
+
+FP32 is the lossless baseline in the [restore tests](docs/RTX5090_4_0/compression.csv). BF16 and INT8 cold recurrent states are experimental. Both changed greedy choices on Qwen3.5. Count the GPU staging area and pinned host memory when sizing the cache.
+
+### Single-GPU benchmark suite in 4.0
+
+Create a small plan and let the suite launch and tear down a dedicated loopback server. Use an unused output directory and a free port.
+
+```bash
+flexengine production plan --engine flex4 --model Qwen/Qwen3.5-4B \
+  --concurrency 4 --input-length 128 --output-length 32 --prefix-share 50 \
+  --arrival burst --pressure low --requests 16 --repeats 3 --smoke --output results/example.jsonl
+flexengine suite results/example.jsonl --smoke --output results/example --rate 8
+flexengine production analyze results/example --output results/example-report
+```
+
+Formal plans default to 1,000 requests per round and three independent server launches per configuration. Remove both `--smoke` flags and the short sample size to use those defaults. Use `--resume` for unchanged plans and sources. The suite enables four FP32 cold slots on hybrid FlexEngine 4.0 servers. See the [RTX 5090 report](docs/FLEXENGINE_4_0_CN.md) for model revisions, independent 4B and 9B trials, shorter vLLM and SGLang comparisons, pressure tests and `flexengine soak`. The full Cartesian product is a capacity plan. Only the groups in the report have been measured.
+
 ### Hybrid decode in 3.4 and cost calibration in 3.3.2
 
 For the accelerated path used in the RTX 5090 comparison, run one BF16 model per server. The 9B model uses the same options.
@@ -50,7 +70,7 @@ flexengine serve --model Qwen/Qwen3.5-4B --port 8080 --attention triton \
 - `--cuda-graph` opts into pure decode replay with active masks, dynamic slot IDs and block tables. It captures buckets up to the configured capacity rounded up to 1, 2, 4, 8 or 16. Mixed steps and larger batches run eagerly. Graphs may evaluate padded projection rows and increase the memory footprint.
 - Use `--no-cuda-graph` for eager kernels. Disable both graphs and hybrid kernels for native mixers. The default policy remains `fcfs`. BF16 output tokens can differ across batch shapes and backends, especially for nearly tied logits.
 
-See the [measurement protocol and reproduction commands](docs/FLEXENGINE_3_4_CN.md), [pooled results](docs/RTX5090_3_4.csv), [all trials](docs/RTX5090_3_4_runs.csv) and [fixed-batch decode results](docs/RTX5090_3_4_decode.csv). For older runs, pass explicit source trees and variants such as `--baseline "$BASELINE" --baseline-33 "$BASELINE33" --baseline-331 "$BASELINE331" --variants v32_state_aware v33_auto v331_auto`.
+See the [measurement protocol and reproduction commands](docs/FLEXENGINE_3_4_CN.md), [pooled results](docs/RTX5090_3_4.csv), [all trials](docs/RTX5090_3_4_runs.csv) and [fixed-batch decode results](docs/RTX5090_3_4_decode.csv). To reproduce 3.4, use the source at `9a546c9` or supply that tree with `--baseline-34`. For older runs, pass explicit source trees and variants such as `--baseline "$BASELINE" --baseline-33 "$BASELINE33" --baseline-331 "$BASELINE331" --variants v32_state_aware v33_auto v331_auto`.
 
 ### Qwen3.5 scheduling and decode in 3.3.1
 
@@ -95,7 +115,7 @@ For the earlier four-model Qwen comparison use `FLEX_BENCH_PORT=8080 flexengine-
 
 E1 covers four models at concurrency 1, 2, 4 and 8. E2 through E6 use Qwen3-4B (47 configurations total). Both experiment runners launch their own service. Stop any manual server on the selected port first. `FLEX_BENCH_PORT` defaults to 8000. Startup has a 300-second deadline. Each experiment directory includes a fingerprint of its model revision, settings and workload. Resume requires a matching completion marker and client artifacts. Historical directories are preserved.
 
-All policies enforce `--prefill-chunk-size` per request and `--token-budget` across each step. With equal limits, adaptive currently uses the same ordering as decode_first. The E3 sweep sets the chunk cap to the budget unless overridden. Under KV pressure the engine releases idle LRU cache references before preempting live requests.
+All policies enforce `--prefill-chunk-size` per request and `--token-budget` across each step. With equal limits, adaptive currently uses the same ordering as decode_first. The E3 sweep sets the chunk cap to the budget unless overridden. Under KV pressure the engine first tries to release idle cache references. Hybrid eviction accounts for shared pages.
 
 The historical Qwen2.5 matrices and measurements below remain available. Set FLEX_DTYPE=float16 for standalone reproduction of historical FP16 runs.
 
@@ -229,11 +249,13 @@ For the exact validated package set, install `data/environment/requirements-flex
 
 ### Docker
 
+The example Dockerfile uses the older PyTorch 2.5.1 CUDA 12.4 base image. The RTX 5090 study used a native environment with PyTorch 2.14.1+cu130. Check the base image against your GPU before building.
+
 ```bash
-docker build -t flexengine:3.4.0 .
+docker build -t flexengine:4.0.0 .
 docker run --rm --gpus all -p 8000:8000 \
   -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \
-  flexengine:3.4.0
+  flexengine:4.0.0
 ```
 
 ## Correctness and test reproduction
@@ -242,7 +264,7 @@ docker run --rm --gpus all -p 8000:8000 \
 CUDA_VISIBLE_DEVICES= python -m pytest -q
 # Validated after source-layout refactor: 103 passed, 4 skipped
 
-python -m ruff check flexengine scripts benchmarks experiments tests
+python -m ruff check src scripts tests
 # Validated: All checks passed
 ```
 
@@ -417,7 +439,8 @@ Captured artifacts include `nsys_baseline.nsys-rep`, `ncu_blockwise.ncu-rep`, an
 
 ## Guides
 
-- `docs/QUICK_START_CN.md` — Chinese quick start
+- `docs/FLEXENGINE_4_0_CN.md` — RTX 5090 setup, tiered checkpoints and benchmark reproduction
+- `docs/QUICK_START_CN.md` — historical RTX 3080 Ti quick start
 - `docs/ARCHITECTURE.md` — architecture notes
 - `docs/NSIGHT_BASELINE.md` — profiling report
 - `docs/FINAL_REPORT.md` — completed Proposal report
@@ -426,7 +449,7 @@ Captured artifacts include `nsys_baseline.nsys-rep`, `ncu_blockwise.ncu-rep`, an
 
 ## Limitations
 
-- Single GPU only; no tensor/pipeline parallelism, NCCL, speculative decoding, quantization, or production security layer.
+- Single GPU only; no tensor/pipeline parallelism, NCCL, speculative decoding, weight quantization, or production security layer.
 - SLO-aware is a research heuristic, not an optimal controller.
 - The Triton kernel specializes power-of-two sequence buckets; first use pays compilation cost.
 - Prefix reuse shares complete immutable blocks and re-executes at least the final prompt token because cached KV does not contain prompt-final logits.

@@ -95,11 +95,11 @@ def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM
         "--block-size", "16", "--num-blocks", "256", "--hybrid-state-backend", "pool",
         "--hybrid-state-slots", str(max_num_seqs),
     ]
-    if version in ("v332", "v34", "v34g"):
+    if version in ("v332", "v34", "v34g", "v40", "v40g"):
         server.append("--cost-microbench")
-    if version in ("v34", "v34g"):
+    if version in ("v34", "v34g", "v40", "v40g"):
         server.extend(("--hybrid-kernels", "--selective-lm-head"))
-    if version == "v34g":
+    if version in ("v34g", "v40g"):
         server[server.index("--no-cuda-graph")] = "--cuda-graph"
     client_cmd = [
         sys.executable, "-m", "flexengine.research.benchmark.runner", "--url", base + "/v1/completions",
@@ -144,6 +144,7 @@ def main(argv=None):
     parser.add_argument("--baseline", type=Path, help="3.2.0 source tree (legacy runs)")
     parser.add_argument("--baseline-331", type=Path, help="Frozen 3.3.1 source for hybrid kernel comparisons")
     parser.add_argument("--baseline-332", type=Path, help="Optional 3.3.2 scheduler-only release")
+    parser.add_argument("--baseline-34", type=Path, help="Frozen 3.4.0 tree for legacy replay")
     parser.add_argument("--baseline-33", type=Path, help="3.3.0 source tree for three-way comparisons")
     parser.add_argument("--bursts", type=int, default=4)
     parser.add_argument("--max-num-seqs", type=int, default=MAX_NUM_SEQS,
@@ -157,8 +158,8 @@ def main(argv=None):
     parser.add_argument("--rounds", nargs="+", type=int, default=[1, 2, 3])
     opts = parser.parse_args(argv)
     root = opts.output.resolve()
-    if opts.baseline is None and opts.baseline_331 is None:
-        parser.error("provide --baseline-331 or --baseline")
+    if opts.baseline is None and opts.baseline_331 is None and opts.baseline_34 is None:
+        parser.error("provide --baseline-34, --baseline-331 or --baseline")
     sources = {}
     defaults = []
     if opts.baseline is not None:
@@ -173,7 +174,13 @@ def main(argv=None):
     if opts.baseline_332 is not None:
         sources["v332"] = opts.baseline_332.resolve()
         defaults.append("v332_auto")
-    if __version__ == VERSIONS["v34"]:
+    if opts.baseline_34 is not None:
+        sources.update(v34=opts.baseline_34.resolve(), v34g=opts.baseline_34.resolve())
+        defaults.extend(("v34_auto", "v34g_auto"))
+    if __version__ == VERSIONS["v40"]:
+        sources.update(v40=ROOT, v40g=ROOT)
+        defaults.extend(("v40_auto", "v40g_auto"))
+    elif __version__ == VERSIONS["v34"] and "v34" not in sources:
         sources.update(v34=ROOT, v34g=ROOT)
         defaults.extend(("v34_auto", "v34g_auto"))
     elif __version__ == VERSIONS["v331"] and "v331" not in sources:

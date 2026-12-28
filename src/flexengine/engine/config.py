@@ -42,9 +42,13 @@ class EngineConfig:
     checkpoint_policy: str = "adaptive"  # enabled by prefix_cache on hybrid models
     checkpoint_slots: int = 4
     checkpoint_interval: int = 128
+    cold_slots: int = 0  # CPU-backed linear snapshots, with GPU-resident KV pages
+    cold_dtype: str = "fp32"
+    cold_prefetch: bool = True
     cuda_graph: bool = False
     batched_decode: bool = True
     cost_microbench: bool = False
+    profile_kernels: bool = False
     hybrid_kernels: bool = False
     selective_lm_head: bool = True
     scheduler_policy: str = "fcfs"
@@ -76,6 +80,10 @@ class EngineConfig:
             raise ValueError("Hybrid capacity and budget must be nonnegative")
         if min(self.checkpoint_interval, self.checkpoint_slots) <= 0:
             raise ValueError("Checkpoint interval and slots must be positive")
+        if self.cold_slots < 0 or self.cold_dtype not in ("fp32", "bf16", "int8"):
+            raise ValueError("invalid cold checkpoint capacity or format")
+        if self.cold_slots and (not self.prefix_cache or self.hybrid_state_backend != "pool"):
+            raise ValueError("cold checkpoints require prefix caching and the hybrid state pool")
         if self.max_waiting < 0:
             raise ValueError("max_waiting must be nonnegative")
         if not all(math.isfinite(v) and v > 0 for v in (self.itl_slo_ms, self.ttft_slo_ms)):
@@ -108,6 +116,7 @@ class EngineConfig:
             ("policy_window", int), ("policy_min_dwell", int),
             ("cost_profile", str), ("hybrid_state_backend", str), ("hybrid_state_slots", int), ("hybrid_cache_budget_mib", int),
             ("checkpoint_policy", str), ("checkpoint_slots", int), ("checkpoint_interval", int),
+            ("cold_slots", int), ("cold_dtype", str),
             ("attention_backend", str), ("rmsnorm_backend", str),
             ("ttft_slo_ms", float), ("itl_slo_ms", float), ("idle_sleep_seconds", float),
             ("trace_dir", str), ("max_output_tokens", int), ("random_seed", int),
@@ -120,6 +129,6 @@ class EngineConfig:
         kwargs["cuda_graph"] = env("cuda_graph", lambda v: v.lower() in ("true", "yes", "1"), False)
         kwargs["batched_decode"] = env("batched_decode", lambda v: v.lower() in ("true", "yes", "1"), True)
         kwargs["cost_microbench"] = env("cost_microbench", lambda v: v.lower() in ("true", "yes", "1"), False)
-        for key in ("hybrid_kernels", "selective_lm_head"):
+        for key in ("hybrid_kernels", "selective_lm_head", "cold_prefetch", "profile_kernels"):
             kwargs[key] = env(key, lambda v: v.lower() in ("true", "yes", "1"), getattr(defaults, key))
         return cls(**kwargs)
