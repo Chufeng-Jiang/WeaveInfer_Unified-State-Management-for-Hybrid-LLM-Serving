@@ -1,23 +1,118 @@
-# FlexEngine 5.0
+# FlexEngine — Architecture-Aware LLM Inference for Hybrid Models
 
-FlexEngine serves one text decoder on one GPU. It implements continuous batching, paged attention, hybrid recurrent state, sampling, request cancellation and an OpenAI-compatible completions endpoint with SSE streaming. The runtime loads pinned model weights and supports native and Triton execution.
+**English** · [简体中文](README.zh-CN.md) · [State management](#hybrid-state-management) · [Scheduling](#architecture-aware-scheduling) · [Results](#experimental-results) · [Quick start](#quick-start)
 
-[实验记录](docs/experiments/README.zh-CN.md) · [Experiment history](docs/experiments/README.md) · [Quick start in Chinese](docs/QUICK_START_CN.md) · [Architecture and 5.0 migration](docs/ARCHITECTURE.md) · [Benchmark guide](benchmarks/configs/README.md) · [RTX 5090 results for 4.2](docs/experiments/archive/RTX5090_phase1/README.md)
+FlexEngine is a single-GPU research engine for Transformers and hybrid decoders. It explores two questions in LLM serving. **Which state can concurrent requests safely share? How much new work can a batch accept before the next decode deadline?**
 
-## Model coverage
+**5.0** · **7 models across 4 families** · [577 tests passed on RTX 5090](TEST_RESULTS.txt) · [vLLM and SGLang comparison](#flexengine-vs-vllm-vs-sglang)
 
-| Model IDs | Decoder | Prefix reuse | CUDA Graph |
-|---|---|---|---|
-| `Qwen/Qwen3-4B`, `Qwen/Qwen3-8B` | Paged full attention | KV pages | Decode |
-| `Qwen/Qwen3.5-0.8B`, `Qwen/Qwen3.5-4B`, `Qwen/Qwen3.5-9B` | Gated DeltaNet and gated attention | KV and state | Opt-in decode |
-| `allenai/Olmo-Hybrid-7B` | DeltaNet and full attention | KV and state | Opt-in decode |
-| `nvidia/NVIDIA-Nemotron-Nano-9B-v2` | Mamba-2, GQA and MLP | KV and state | Opt-in decode |
+![Requests A and B share read-only KV pages but update private recurrent slots. The scheduler estimates whether a prefill chunk for C fits alongside both decodes.](docs/figures/hybrid-serving.svg)
 
-The [revision registry](src/models/revisions.py) also pins Qwen2.5 checkpoints for earlier parity workloads. The [adapter registry](src/models/registry.py) selects the text decoder from the model configuration with remote code disabled.
+*Example step. A and B have branched from a common prompt. C is waiting for prefill. The scheduler can include part of C in the next batch if the estimated step time and available pages allow it.*
 
-## Start a server
+## Hybrid State Management
 
-Use Linux, Python 3.10 or later and a CUDA build of PyTorch compatible with the GPU. Install from the repository root. The optional FlashInfer backend also requires the `flashinfer` extra.
+Attention reads earlier tokens from KV pages. Gated DeltaNet and Mamba-2 also update a running state in place. Reusing a hybrid prefix requires both representations at **the same token boundary**.
+
+1. **Find a reusable prefix.** The [radix index](src/memory/radix.py) matches exact tokens at page boundaries. The [checkpoint manager](src/memory/checkpoints.py) compares restore time with the cost of recomputing the prefix and accounts for shared pages when choosing what to evict.
+2. **Isolate each continuation.** A and B share read-only KV pages 2, 5 and 8. Each gets its own writable tail and a copy of the convolution and recurrent state in a [private slot](src/memory/state_pool.py). Updating slot 7 cannot change slot 11.
+3. **Move cold snapshots off GPU.** The [cold cache](src/memory/cold.py) asynchronously transfers linear state to pinned CPU memory and prefetches likely restores. KV pages stay on the GPU. The [state manager](src/memory/hybrid.py) commits a reservation after a successful forward and invalidates affected state after a failed in-place update.
+
+**What we measured.** In the [3.5 tiered-cache replay](docs/experiments/archive/RTX5090_4_0/tiers.csv), Qwen3.5-4B and 9B each reused 256 tokens and took 68 steps instead of 72. All eight outputs per model matched uncached execution, including three cold restores. The test did not isolate the speedup from prefetching alone.
+
+## Architecture-Aware Scheduling
+
+A new prompt competes with active decoders for GPU time and cache space. The [scheduler](src/scheduler/state_aware.py) uses the model's architecture and the cost of the **whole proposed batch** to decide how much prefill to admit.
+
+| Decision | Inputs | Action |
+|---|---|---|
+| Which request runs next? | First-token deadlines, queue age, reusable tokens and restore cost | Prioritize urgent work and give deferred prompts a chance to progress. |
+| How much of C fits? | Decode time remaining, predicted P95 step latency, token budget and free pages | Try a smaller chunk or defer C if it would delay A and B. |
+| What happens under memory pressure? | Reclaimable pages, shared ownership and estimated replay time | Evict idle prefixes first, then select a preemption victim if necessary. |
+
+The [cost model](src/scheduler/cost_model/) estimates attention, linear mixers, MLP, state traffic and fixed overhead. It separates cold-start samples from steady-state observations and updates predictions with measured step times. With `--policy auto`, the [controller](src/scheduler/controller.py) uses a sliding window and minimum dwell time to limit policy oscillation.
+
+**Why model size matters.** At 2.5 requests/s, automatic scheduling in 3.3 reduced P95 time to first token on Qwen3.5-9B by 15.8% but increased it on 4B by 29.3% versus 3.2. In a [fresh three-version comparison](docs/experiments/archive/FLEXENGINE_3_3_1_CN.md), 3.3.1 introduced size-specific scheduling and batched decode. The 4B P95 fell from 1,112.3 ms in 3.3 to 450.6 ms. [Original 3.3 study](docs/experiments/archive/RTX5090_3_3.csv)
+
+### Executing the batch
+
+[One worker](src/engine/worker.py) runs continuous batches for one model per process. [Triton kernels](src/kernels/) update state by slot ID. [Packed Qwen3.5 batches](src/kernels/deltanet/packed_qwen.py) share work across prefill and decode, and the [LM head](src/models/projection.py) skips rows that need no sample. Eligible decode batches replay [CUDA Graphs](src/execution/graphs/) for 1, 2, 4, 8 or 16 rows.
+
+The [runtime](src/engine/runtime.py) commits state before streaming tokens over the OpenAI-compatible completions API. It supports cancellation and one bounded replay for eligible out-of-memory failures before publication. [Architecture and 5.0 migration guide (中文)](docs/ARCHITECTURE.md)
+
+## Validated models
+
+| Model IDs | Decoder | Reusable state |
+|---|---|---|
+| `Qwen/Qwen3-4B`, `Qwen/Qwen3-8B` | Full attention | KV pages |
+| `Qwen/Qwen3.5-0.8B`, `Qwen/Qwen3.5-4B`, `Qwen/Qwen3.5-9B` | Gated DeltaNet + gated attention | KV + snapshot |
+| `allenai/Olmo-Hybrid-7B` | DeltaNet + full attention | KV + snapshot |
+| `nvidia/NVIDIA-Nemotron-Nano-9B-v2` | Mamba-2 + GQA + MLP | KV + snapshot |
+
+The [adapter registry](src/models/registry.py) selects a decoder without executing remote model code. [Pinned revisions](src/models/revisions.py) also include Qwen2.5 checkpoints for parity tests.
+
+## Experimental results
+
+**5.0 passed all 577 regression tests** on a single RTX 5090, including real-weight tests across the seven models. The performance studies below used earlier releases on the same GPU model. A matched 5.0 throughput comparison is still outstanding.
+
+### FlexEngine vs. vLLM vs. SGLang
+
+**One RTX 5090, BF16, 16 concurrent clients.** Each prompt contained 512 tokens with a 50% shared prefix and a limit of 128 output tokens. Each engine had exclusive use of the GPU and ran the same model revision and request trace. The table shows actual output throughput in tok/s. Higher is better.
+
+| Model | FlexEngine 4.2.0 | vLLM 0.36.0 | SGLang 1.0.1 |
+|---|---:|---:|---:|
+| Qwen3.5-0.8B | **1,513.0** | 3,265.6 | 3,533.3 |
+| Qwen3.5-4B | **530.7** | 1,350.5 | 1,540.7 |
+| Qwen3.5-9B | **610.8** | 944.4 | 936.4 |
+| Qwen3-4B | **126.6** | 1,718.7 | 2,012.6 |
+| Qwen3-8B | **108.6** | 1,141.9 | 1,223.9 |
+| OLMo Hybrid 7B | **367.2** | 786.5 | — |
+| Nemotron Nano 9B v2 | **336.4** | 768.4 | 367.1 |
+
+On Qwen3.5-9B, all three engines generated 128 tokens for every request. FlexEngine reached **610.8 tok/s**, about 65% of either baseline. The gap was wider on Qwen3-8B, where FlexEngine delivered 108.6 tok/s and both baselines exceeded 1,100 tok/s.
+
+Some models stopped early, so actual output lengths varied. The dash marks OLMo Hybrid support missing from the tested SGLang environment. Those cases are excluded from the three-way comparison.
+
+#### The throughput gap widened with concurrency
+
+The full study paired 128/32, 512/128 and 2,048/128 input and maximum output lengths at concurrency 1, 4, 8 and 16. Each configuration ran once with 64 timed requests. Of 252 configurations, 240 completed a total of 15,360 requests and 12 were unsupported.
+
+FlexEngine trailed both baselines in **all 72 matched configurations**. The geometric mean of per-configuration throughput ratios was **39.33% of vLLM** and **39.86% of SGLang**, with equal weight for each configuration.
+
+![FlexEngine throughput relative to vLLM and SGLang fell from 61.24% and 59.07% at concurrency 1 to 24.05% and 26.48% at concurrency 16](docs/experiments/throughput-v4.2.svg)
+
+C denotes client concurrency. Each level covers six models and three length pairs. A ratio of 100% means equal throughput with that baseline. A single run cannot establish run-to-run variation.
+
+[Experiment history](docs/experiments/README.md) · [Raw measurements](docs/experiments/archive/RTX5090_phase1/runs.csv) · [Offline dashboard](docs/experiments/archive/RTX5090_phase1/dashboard.html) · [Audit](docs/experiments/archive/RTX5090_phase1/audit.json)
+
+### 4.1 · Mixed batches cut time to first token
+
+At 16 concurrent requests, each Qwen3.5 model served three independent runs of 1,000 requests per version. Bursts arrived at 12 req/s with 128 input tokens, up to 32 output tokens and a 50% shared prefix.
+
+| Model | P95 TTFT (ms) | SLO pass rate | Goodput (req/s) | Output (tok/s) |
+|---|---:|---:|---:|---:|
+| 4B | 6,673.66 → **141.93** | 22.0% → **100%** | 2.504 → 12.000 | 364.19 → 384.00 |
+| 9B | 14,478.89 → **179.67** | 10.6% → **100%** | 1.094 → 12.000 | 330.16 → 383.82 |
+
+Each cell reads **4.0 → 4.1**. A request passed if visible text began within 2 s and subsequent visible gaps stayed within 200 ms. On 9B, mean mixed-step time fell from 91.80 to 37.57 ms. The offered load capped throughput at 384 tok/s, so this test measures responsiveness under load. [Paired data](docs/experiments/archive/RTX5090_4_1/guarded/paired.csv)
+
+### 4.2 · Decode speed and numerical agreement
+
+At a fixed 16 rows, decode forward time fell from 10.52 to 9.56 ms on 4B and from 13.99 to 13.01 ms on 9B. End-to-end results also depend on how prefill rows are grouped. The separate overload test below raised the rate to **128 req/s** for one run of 1,000 requests per configuration, keeping concurrency, lengths and prefix sharing unchanged.
+
+| Model | 4.2 packed mode | 4.1 → 4.2 HTTP tok/s | Change | 4.2 top-1 matches |
+|---|---|---:|---:|---:|
+| 4B | grouped (default) | 631.50 → 542.71 | −14.06% | 620/620 |
+| 4B | fast | 631.50 → 711.84 | +12.72% | 614/620 |
+| 9B | fast (default) | 576.80 → 613.49 | +6.36% | 620/620 |
+
+The 4B default preserves per-request projection shapes and recurrence order. It matched every tested position against the unpacked reference, at a cost in mixed-step time. This separate numerical check measures agreement on fixed inputs. Even the fastest 4B run met the SLO on only 64 of 1,000 requests under overload.
+
+[Decode](docs/experiments/archive/RTX5090_4_2/decode.csv) · [HTTP](docs/experiments/archive/RTX5090_4_2/throughput.csv) · [Numerical checks](docs/experiments/archive/RTX5090_4_2/precision.csv)
+
+## Quick start
+
+Use Linux or WSL2, Python 3.10+ and a CUDA build of PyTorch compatible with your GPU. Run from the repository root. The first launch requires access to the pinned weights or a populated Hugging Face cache.
 
 ```bash
 python -m pip install -e '.[dev,triton]'
@@ -28,7 +123,7 @@ flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
   --prefill-chunk-size 256 --token-budget 512 --trace-dir results/first-trace
 ```
 
-The first launch needs access to the pinned weights or a populated Hugging Face cache. From another terminal, check worker readiness and stream a completion.
+From a second terminal, check readiness and stream a completion.
 
 ```bash
 curl -fsS http://127.0.0.1:8080/readyz
@@ -36,18 +131,14 @@ curl -N http://127.0.0.1:8080/v1/completions -H 'Content-Type: application/json'
   -d '{"prompt":"The capital of France is","max_tokens":8,"temperature":0,"stream":true}'
 ```
 
-`GET /healthz` includes worker state, scheduler and cache counters, and trace errors. `GET /metrics` exports Prometheus metrics. Use `DELETE /v1/requests/{request_id}` to cancel an active request. The API returns HTTP 429 on a full admission queue and HTTP 503 when the worker is unavailable. A failed trace write disables further writes and leaves inference running. Discard incomplete traces when comparing runs.
+Use `GET /healthz` for scheduler and cache counters, `GET /metrics` for Prometheus and `DELETE /v1/requests/{request_id}` for cancellation. HTTP 429 signals a full queue and 503 an unavailable worker. A `trace_error` indicates incomplete telemetry. Keep the service on a trusted network. It provides text completions without authentication.
 
-## Runtime options
+### Accelerated Qwen3.5 serving
 
-The default is Qwen3-4B in BF16. See [EngineConfig](src/core/config.py) and `flexengine serve --help` for defaults and constraints.
+<details>
+<summary>Run Qwen3.5-9B with packed prefill, CUDA Graphs and tiered checkpoints</summary>
 
-- **Scheduling**. Use `--policy auto` for policy switching, `state_aware` for deadline planning or `memory_aware` for pressure-sensitive scheduling. Prefill chunk size and the token budget set hard ceilings. The estimator separates cold steps from steady-state observations. Use `--cost-microbench` for hardware calibration or `--cost-profile DIR` for a compatible trace. Write new traces to a different directory.
-- **Execution**. Attention backends include materialized, blockwise, Triton and FlashInfer. Hybrid kernels use pooled slots with Triton attention. Selective LM Head skips rows that will not sample. `--cuda-graph` enables eligible decode replay. Hybrid capture supports buckets 1, 2, 4, 8 and 16. Use eager execution when debugging.
-- **Numerics**. Qwen3.5 packed prefill is opt-in. With `--packed-numerics auto`, 4B uses grouped projections and 9B uses the fast path. Batch shapes and arithmetic order can change greedy choices. See the [4.2 numerical study](docs/experiments/archive/FLEXENGINE_4_2_CN.md).
-- **Checkpoints**. For hybrid models, exact block-aligned prefixes reference resident KV pages and private convolution and recurrent snapshots. `--cold-slots 4 --cold-dtype fp32 --cold-prefetch` enables host offload and restore staging. BF16 and INT8 recurrent compression can change output. Account for both pinned host memory and GPU staging buffers.
-
-Example accelerated configuration for a 9B model on a suitably sized GPU
+Stop the previous server before reusing port 8080. Size the pools for the available GPU memory.
 
 ```bash
 flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
@@ -57,17 +148,26 @@ flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
   --max-model-len 2048 --num-blocks 2048 --prefill-chunk-size 256 --token-budget 512
 ```
 
-## Benchmarking
+- With `--packed-prefill`, `--packed-numerics auto` selects grouped execution on 4B and fast execution on 9B. The [eligibility checks](src/execution/capabilities.py) enforce position, token and row-order limits.
+- Use `--cost-microbench` for hardware calibration or `--cost-profile DIR` to load compatible traces. Write new traces to a separate directory.
+- FP32 is the default for cold recurrent state. BF16 and INT8 reduce host storage but can change greedy outputs. [Compression measurements](docs/experiments/archive/RTX5090_4_0/compression.csv)
 
-Inspect the [phase-one plan](benchmarks/configs/phase1.json) without loading models or starting servers.
+</details>
+
+See [EngineConfig](src/core/config.py) and `flexengine serve --help` for defaults, policy selection and attention backends. Install the `flashinfer` extra for FlashInfer.
+
+## Benchmarks and tests
+
+Preview the [252-case matrix](benchmarks/configs/phase1.json) without loading weights or launching servers. The plan uses the installed FlexEngine version. See the [benchmark guide](benchmarks/configs/README.md) for collection, resume, validation and reporting.
 
 ```bash
 flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
 ```
 
-The plan pairs 128/32, 512/128 and 2048/128 at concurrency 1, 4, 8 and 16. Seven models and three engines yield 252 planned configurations. Follow the [run, resume, validate and report workflow](benchmarks/configs/README.md) for actual measurements. Keep each run ID separate. The single-round matrix and the repeated production suite share the same workload, server launcher and request accounting.
+<details>
+<summary>Replay HTTP traffic or run an independent three-round smoke test</summary>
 
-For an already running server, use the explicit replay command.
+Replay against the running 4B server.
 
 ```bash
 flexengine benchmark replay --url http://127.0.0.1:8080/v1/completions \
@@ -75,7 +175,7 @@ flexengine benchmark replay --url http://127.0.0.1:8080/v1/completions \
   --max-output-tokens 32 --output results/client
 ```
 
-For repeated measurements with independent server launches, create a small production plan first.
+For the managed suite, stop the existing service and use a fresh output directory on an idle GPU.
 
 ```bash
 flexengine production plan --engine flexengine --model Qwen/Qwen3.5-4B \
@@ -85,9 +185,11 @@ flexengine suite results/example.jsonl --smoke --output results/example --rate 8
 flexengine production analyze results/example --output results/example-report
 ```
 
-Use `flexengine compare-versions --help` to compare explicit source checkouts and `flexengine soak --help` for lifecycle stress tests. See [profiling](docs/PROFILING.md) for trace collection. SSE text gaps can span multiple tokens. Keep them separate from server-side token intervals.
+Use `flexengine compare-versions --help` for pinned source comparisons and `flexengine soak --help` for lifecycle stress tests. [Profiling artifacts](docs/PROFILING.md)
 
-## Verification
+</details>
+
+### Verify the installation
 
 ```bash
 ruff check src scripts tests
@@ -96,12 +198,6 @@ CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 python -m pytest -q -m 'not gpu'
 bash scripts/test_all.sh -q
 ```
 
-The [full test launcher](scripts/test_all.sh) enables real-weight, hybrid, Qwen3, cross-architecture, scheduler and cold-state quality checks. Review the skip count when verifying a new machine. The [manually triggered CPU workflow](.github/workflows/ci.yml) also builds and installs the wheel and tests its entry points outside the checkout.
+The [full suite](scripts/test_all.sh) needs the seven model checkpoints, Qwen2.5 test weights and FlashInfer. The [manual CPU workflow](.github/workflows/ci.yml) also checks the installed wheel outside the checkout.
 
-## Experiment history
-
-[English](docs/experiments/README.md) · [中文](docs/experiments/README.zh-CN.md)
-
-Both editions cover the goals, changes and measurements for each milestone from Qwen2.5 to 5.0. The [archive](docs/experiments/archive/) retains detailed protocols, CSV tables and the [4.2 cross-engine dashboard](docs/experiments/archive/RTX5090_phase1/dashboard.html). The [5.0 test report](TEST_RESULTS.txt) covers functional validation.
-
-This repository targets controlled single-GPU systems experiments. Keep the service on a trusted network. It implements text completions only and does not include multi-GPU serving, authentication or a production gateway.
+[Architecture](docs/ARCHITECTURE.md) · [中文快速开始](docs/QUICK_START_CN.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [Test results](TEST_RESULTS.txt)

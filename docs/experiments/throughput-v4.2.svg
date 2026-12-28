@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 342" width="900" height="342" role="img" aria-labelledby="title">
+<title id="title">FlexEngine 4.2.0 output throughput relative to each engine by concurrency, geometric mean of 18 matched configurations per level</title>
+<rect width="900" height="342" rx="12" fill="#f6f8fb"/>
+<g font-family="system-ui, sans-serif" font-size="17" fill="#182637">
+<rect x="140" y="21" width="20" height="14" rx="3" fill="#087f72"/>
+<text x="170" y="35" font-weight="600">FlexEngine 4.2.0 / vLLM 0.36.0</text>
+<rect x="490" y="21" width="20" height="14" rx="3" fill="#4255b8"/>
+<text x="520" y="35" font-weight="600">FlexEngine 4.2.0 / SGLang 1.0.1</text>
+<path d="M140.0 57 V302" stroke="#d0dae4"/>
+<text x="140.0" y="325" text-anchor="middle" font-size="15">0%</text>
+<path d="M276.0 57 V302" stroke="#d0dae4"/>
+<text x="276.0" y="325" text-anchor="middle" font-size="15">20%</text>
+<path d="M412.0 57 V302" stroke="#d0dae4"/>
+<text x="412.0" y="325" text-anchor="middle" font-size="15">40%</text>
+<path d="M548.0 57 V302" stroke="#d0dae4"/>
+<text x="548.0" y="325" text-anchor="middle" font-size="15">60%</text>
+<path d="M684.0 57 V302" stroke="#d0dae4"/>
+<text x="684.0" y="325" text-anchor="middle" font-size="15">80%</text>
+<path d="M820.0 57 V302" stroke="#d0dae4"/>
+<text x="820.0" y="325" text-anchor="middle" font-size="15">100%</text>
+<text x="111" y="93" text-anchor="end" font-weight="600">C = 1</text>
+<rect x="140" y="63" width="416.46" height="19" rx="3" fill="#087f72"/>
+<text x="566.46" y="78" font-size="16" font-weight="600">61.24%</text>
+<rect x="140" y="87" width="401.65" height="19" rx="3" fill="#4255b8"/>
+<text x="551.65" y="102" font-size="16" font-weight="600">59.07%</text>
+<text x="111" y="155" text-anchor="end" font-weight="600">C = 4</text>
+<rect x="140" y="125" width="300.79" height="19" rx="3" fill="#087f72"/>
+<text x="450.79" y="140" font-size="16" font-weight="600">44.23%</text>
+<rect x="140" y="149" width="309.84" height="19" rx="3" fill="#4255b8"/>
+<text x="459.84" y="164" font-size="16" font-weight="600">45.56%</text>
+<text x="111" y="217" text-anchor="end" font-weight="600">C = 8</text>
+<rect x="140" y="187" width="249.78" height="19" rx="3" fill="#087f72"/>
+<text x="399.78" y="202" font-size="16" font-weight="600">36.73%</text>
+<rect x="140" y="211" width="240.90" height="19" rx="3" fill="#4255b8"/>
+<text x="390.9" y="226" font-size="16" font-weight="600">35.43%</text>
+<text x="111" y="279" text-anchor="end" font-weight="600">C = 16</text>
+<rect x="140" y="249" width="163.51" height="19" rx="3" fill="#087f72"/>
+<text x="313.51" y="264" font-size="16" font-weight="600">24.05%</text>
+<rect x="140" y="273" width="180.09" height="19" rx="3" fill="#4255b8"/>
+<text x="330.09" y="288" font-size="16" font-weight="600">26.48%</text>
+</g>
+</svg>
