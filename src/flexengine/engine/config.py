@@ -50,6 +50,7 @@ class EngineConfig:
     cost_microbench: bool = False
     profile_kernels: bool = False
     hybrid_kernels: bool = False
+    packed_prefill: bool = False
     selective_lm_head: bool = True
     scheduler_policy: str = "fcfs"
     policy_window: int = 8
@@ -129,6 +130,6 @@ class EngineConfig:
         kwargs["cuda_graph"] = env("cuda_graph", lambda v: v.lower() in ("true", "yes", "1"), False)
         kwargs["batched_decode"] = env("batched_decode", lambda v: v.lower() in ("true", "yes", "1"), True)
         kwargs["cost_microbench"] = env("cost_microbench", lambda v: v.lower() in ("true", "yes", "1"), False)
-        for key in ("hybrid_kernels", "selective_lm_head", "cold_prefetch", "profile_kernels"):
+        for key in ("hybrid_kernels", "packed_prefill", "selective_lm_head", "cold_prefetch", "profile_kernels"):
             kwargs[key] = env(key, lambda v: v.lower() in ("true", "yes", "1"), getattr(defaults, key))
         return cls(**kwargs)

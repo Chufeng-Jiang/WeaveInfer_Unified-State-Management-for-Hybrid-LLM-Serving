@@ -33,6 +33,8 @@ class PagedKVCache:
         self.free: deque[int] = deque(range(layout.num_blocks))
         self.state_pool = None
         self.hybrid_kernels = False
+        self.packed_prefill = False
+        self.packed_prefill_steps = 0
         self.hybrid_kernel_steps = 0
         self.sampling_rows: tuple[int, ...] | None = None
         self.projected_rows = self.skipped_rows = 0

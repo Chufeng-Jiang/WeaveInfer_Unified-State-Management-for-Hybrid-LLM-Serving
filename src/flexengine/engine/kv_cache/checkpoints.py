@@ -54,6 +54,8 @@ class Checkpoints:
         self.hits = self.evictions = self.saved = self.insertions = self.skipped = self.deadline_skips = 0
         self.copied_bytes = 0
         self.timings = deque()
+        self.restore_spike_pending = False
+        self.restore_spike_deferrals = 0
         self.half_life_s = 60.0
 
     def _restore_ms(self, entry):
@@ -175,7 +177,19 @@ class Checkpoints:
         return perf_counter(), start
 
     def _update_cost(self, field, ms):
-        setattr(self.cost, field, 0.8 * getattr(self.cost, field) + 0.2 * ms)
+        prior = getattr(self.cost, field)
+        if field == "restore_ms" and self.policy == "adaptive":
+            # A single host stall can otherwise lift the EWMA above replay
+            # cost, suppressing every future sample of this same hot prefix.
+            # Confirm extreme spikes on the next restore. Ordinary samples
+            # and sustained slow copies still update the estimator normally.
+            spike = ms > max(4., 8 * prior)
+            defer = spike and not self.restore_spike_pending
+            self.restore_spike_pending = spike
+            if defer:
+                self.restore_spike_deferrals += 1
+                return
+        setattr(self.cost, field, 0.8 * prior + 0.2 * ms)
 
     def _observe(self, field, started):
         host_start, start = started
@@ -309,6 +323,7 @@ class Checkpoints:
         self.recent.clear()
         self.history.clear()
         self.timings.clear()
+        self.restore_spike_pending = False
 
     @property
     def shared_blocks(self):
@@ -319,5 +334,6 @@ class Checkpoints:
                 "insertions": self.insertions, "saved_tokens": self.saved, "evictions": self.evictions,
                 "skipped": self.skipped, "deadline_skips": self.deadline_skips,
                 "copied_bytes": self.copied_bytes, "radix": self.radix.stats(),
+                "restore_spike_deferrals": self.restore_spike_deferrals,
                 "hot_entries": len(self.entries) - (self.cold.capacity - self.cold.free_slots if self.cold else 0),
                 "cold_hits": self.cold_hits, "cold": self.cold.stats() if self.cold else None}

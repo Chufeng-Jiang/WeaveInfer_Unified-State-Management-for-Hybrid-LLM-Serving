@@ -20,7 +20,7 @@ from flexengine.engine.kv_cache.checkpoints import Checkpoints
 from flexengine.engine.kv_cache.hybrid import HybridStateManager, StateExhausted
 from flexengine.engine.kv_cache.prefix import PrefixCache
 from flexengine.engine.kv_cache.state_pool import StateLayout
-from flexengine.engine.sampling.sampler import sample
+from flexengine.engine.sampling.sampler import batched_greedy, sample
 from flexengine.engine.scheduler.cost import ArchitectureCost
 from flexengine.engine.scheduler.policies import Chunk, Scheduler
 from flexengine.engine.scheduler.state import TERMINAL, Event, Request, State
@@ -75,6 +75,12 @@ class Engine:
         ), device=adapter.device, dtype=dtype)
         self.cache.batched_decode = config.batched_decode
         self.cache.hybrid_kernels = use_slots
+        cfg = adapter.config
+        self.cache.packed_prefill = bool(
+            config.packed_prefill and use_slots and getattr(cfg, "model_type", "") == "qwen3_5_text"
+            and cfg.linear_key_head_dim in (16, 32, 64, 128) and cfg.linear_value_head_dim in (16, 32, 64, 128)
+            and getattr(cfg, "hidden_act", "silu") in ("swish", "silu")
+        )
         self.cost = ArchitectureCost(adapter, kv_bytes, state_bytes)
         self.cost.configure(config)
         if config.cost_profile:
@@ -302,6 +308,10 @@ class Engine:
 
     def _maybe_insert_prefix(self, req: Request) -> None:
         if self.checkpoints:
+            # Only prompt boundaries can become checkpoints. Skip the
+            # batch-wide deadline scan for every subsequent decode token.
+            if req.cached_tokens > len(req.prompt_ids):
+                return
             deadline = min(((r.last_token_at + self.config.itl_slo_ms / 1000)
                             for r in self.running.values() if r.last_token_at is not None),
                            default=float("inf"))
@@ -467,6 +477,7 @@ class Engine:
             "checkpoints": self.checkpoints.stats() if self.checkpoints else None,
             "cost_model": self.cost.stats(),
             "hybrid_kernel_steps": self.cache.hybrid_kernel_steps,
+            "packed_prefill_steps": self.cache.packed_prefill_steps,
             "projected_rows": self.cache.projected_rows,
             "skipped_rows": self.cache.skipped_rows,
             "batched_decode_steps": self.cache.batched_decode_steps,
@@ -524,10 +535,13 @@ class Engine:
                     torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA,
                 ]) if self.config.profile_kernels else nullcontext()
                 with profiler as trace, nvtx(f"executor/step batch={len(planned)} tokens={new_tokens}"):
+                    ready = None  # Graph replays contain only active decoders.
                     outputs = self._graph_forward(planned)
                     if outputs is None:
+                        if self.config.selective_lm_head or (cuda_end is not None and len(planned) > 1):
+                            ready = sampling_rows(planned, self.running)
                         if self.config.selective_lm_head:
-                            self.cache.sampling_rows = sampling_rows(planned, self.running)
+                            self.cache.sampling_rows = ready
                         try:
                             outputs = self.adapter.forward(planned, self.cache)
                         finally:
@@ -541,8 +555,16 @@ class Engine:
                                    for event in events)
                 if len(outputs) != len(planned):
                     raise RuntimeError("wrong executor output count")
+                greedy = {}
                 if cuda_end is not None:
                     cuda_end.record()
+                    if len(planned) > 1:
+                        # Queue the reduction before waiting on the host. Keep it
+                        # outside the model timer and leave per-request RNG alone.
+                        rows = range(len(planned)) if ready is None else ready
+                        greedy = batched_greedy(outputs, (
+                            i for i in rows if self.running[planned[i].request_id].temperature == 0.0
+                        ))
                     cuda_end.synchronize()
                 gpu_ms = cuda_start.elapsed_time(cuda_end) if cuda_end is not None else None
                 actual_ms = gpu_ms if gpu_ms is not None else (time.perf_counter() - executor_start) * 1000
@@ -550,7 +572,7 @@ class Engine:
                 for lease in leases:
                     self.hybrid_state.commit(lease)
                 publishing = True
-                for chunk, logits in zip(planned, outputs):
+                for index, (chunk, logits) in enumerate(zip(planned, outputs, strict=True)):
                     req = self.running[chunk.request_id]
                     if req.replaying:
                         req.replayed_tokens += len(chunk.input_ids)
@@ -566,7 +588,9 @@ class Engine:
                         continue
                     if logits is None:
                         raise RuntimeError("missing sampling row")
-                    tid = sample(logits, req.temperature, req.top_k, req.rng)
+                    tid = greedy.get(index)
+                    if tid is None:
+                        tid = sample(logits, req.temperature, req.top_k, req.rng)
                     req.generated_ids.append(tid)
                     now = time.monotonic()
                     if req.first_token_at is None:

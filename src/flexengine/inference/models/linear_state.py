@@ -53,6 +53,10 @@ class LinearState:
             raise IndexError("invalid DeltaNet state index")
         return layer_idx in self._ready
 
+    def mark_initialized(self):
+        """Publish a complete direct-slot forward, including a fresh prefill."""
+        self._ready.update(self._layers)
+
     def is_recording_past(self, layer_idx: int) -> bool:
         return False
 
@@ -117,6 +121,47 @@ def gather_linear_states(config, chunks, cache):
         if chunk.start == 0 and chunk.request_id not in cache.recurrent:
             cache.recurrent[chunk.request_id] = DynamicCache(config=config)
     return [cache.recurrent[chunk.request_id] for chunk in chunks]
+
+
+def pack_rows(chunks, states, cache):
+    """Validate all private writes before launching the first in-place kernel.
+
+    The tables are expanded on the device, once for all attention layers.
+    Rows contain (first token, count, pool slot, has history).
+    """
+    page = cache.layout.block_size
+    width = max(len(cache.tables[c.request_id]) for c in chunks)
+    width = max(32, (width + 31) // 32 * 32)
+    rows, tables, tokens, owners, ends = [], [], [], [], []
+    slots = set()
+    for i, (c, state) in enumerate(zip(chunks, states, strict=True)):
+        slot = state.slot.id
+        table = cache.tables[c.request_id]
+        length = len(c.input_ids)
+        start = len(owners)
+        if slot in slots:
+            raise ValueError("duplicate packed state slot")
+        slots.add(slot)
+        if c.start < 0 or length < 1 or c.start + length > len(table) * page:
+            raise ValueError("invalid packed KV range")
+        if state.has_previous_state() != (c.start > 0):
+            raise ValueError("packed history does not match chunk position")
+        for block in table[c.start // page:(c.start + length - 1) // page + 1]:
+            if cache.refs[block] != 1:
+                raise RuntimeError("cannot write a shared immutable KV block")
+        cached = int(c.start > 0)
+        rows.extend((start, length, slot, cached))
+        tables.extend(table)
+        tables.extend([0] * (width - len(table)))
+        tokens.extend([start, slot, cached] * length)
+        owners.extend([i] * length)
+        ends.append(start + length - 1)
+    n = len(chunks)
+    metadata = torch.tensor(rows + tokens + tables + owners + ends, device=cache.device, dtype=torch.long)
+    rows, tokens, tables, owners, ends = metadata.split((4 * n, len(tokens), width * n, len(owners), n))
+    by_token = tables.view(n, width).index_select(0, owners)
+    active = torch.ones(len(owners), device=cache.device, dtype=torch.bool)
+    return rows.view(n, 4), tokens.view(-1, 3), by_token, active, ends
 
 
 class _DecodeBatch:

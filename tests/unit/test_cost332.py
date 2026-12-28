@@ -112,7 +112,7 @@ def write_trace(tmp_path, cfg, stats):
     (tmp_path / "steps.jsonl").write_text("".join(json.dumps(dict(row, cost_model=s)) + "\n" for s in stats))
 
 
-@pytest.mark.parametrize("field", ["batched_decode", "selective_lm_head", "cuda_graph", "hybrid_kernels"])
+@pytest.mark.parametrize("field", ["batched_decode", "selective_lm_head", "cuda_graph", "hybrid_kernels", "packed_prefill"])
 def test_reject_different_execution_path_before_seeding(tmp_path, field):
     original, cost = make_cost(), make_cost()
     old = path_config()

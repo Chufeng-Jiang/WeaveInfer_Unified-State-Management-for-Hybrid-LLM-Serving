@@ -384,3 +384,28 @@ def test_fcfs_evicts_final_shared_owner_before_readmission(make_engine):
     _finish(engine, *requests)
     assert [r.preemptions for r in requests] == [0, 1, 1]
     assert all(len(r.preemption_recovery_ms) == r.preemptions for r in requests)
+
+
+def test_one_restore_stall_does_not_permanently_disable_a_hot_prefix(make_engine):
+    engine = make_engine(checkpoint_policy="adaptive", prefill_chunk_size=4)
+    engine.cost.replay_ms = lambda tokens, chunk: 12.0
+    for _ in range(2):
+        _finish(engine, engine.submit("abcd", max_tokens=1))
+    checkpoints = engine.checkpoints
+    assert checkpoints.entries
+    engine.cost.restore_ms = 0.54
+    checkpoints._update_cost("restore_ms", 219.37)
+    assert engine.cost.restore_ms == 0.54
+    assert checkpoints.stats()["restore_spike_deferrals"] == 1
+    branch = engine.submit("abcdX", max_tokens=1)
+    _finish(engine, branch)
+    assert branch.prefix_cache_hit and not checkpoints.restore_spike_pending
+    checkpoints._update_cost("restore_ms", 200.0)
+    checkpoints._update_cost("save_ms", 0.1)
+    checkpoints._update_cost("restore_ms", 200.0)
+    assert engine.cost.restore_ms > 12
+    second = engine.submit("abcdZ", max_tokens=1)
+    _finish(engine, second)
+    assert not second.prefix_cache_hit
+    checkpoints.clear()
+    assert not checkpoints.restore_spike_pending

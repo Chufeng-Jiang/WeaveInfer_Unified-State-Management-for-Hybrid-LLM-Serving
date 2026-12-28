@@ -5,6 +5,7 @@ import torch
 
 from flexengine.inference.models.linear_state import (
     gather_linear_states,
+    pack_rows,
     paged_attention,
     run_delta,
     run_delta_decode,
@@ -148,6 +149,10 @@ class QwenAdapter:
         with nvtx(f"executor/embeddings n={len(ids)}"):
             x = self.model.model.embed_tokens(ids)
         states = gather_linear_states(self.config, chunks, cache) if self.hybrid else None
+        if (self.hybrid and cache.packed_prefill and cache.hybrid_kernels and self.batched_decode
+                and max(lengths) > 1 and len(ids) <= 4096
+                and max(c.start + n for c, n in zip(chunks, lengths, strict=True)) <= 2048):
+            return self._packed_forward(chunks, cache, states, x, positions)
         # The planner places decodes before prefills. Batch the cached
         # single-token prefix only. Preserve the order for every other plan.
         rows = 0
@@ -242,6 +247,38 @@ class QwenAdapter:
             cache.batched_decode_steps += 1
             if remainder:
                 cache.mixed_decode_steps += 1
+        return project_rows(x, ends, lambda h: self._norm(h, self.model.model.norm), self.model.lm_head, cache)
+
+    def _packed_forward(self, chunks, cache, states, x, positions):
+        """Share the GEMMs across ragged rows without merging sequence histories."""
+        from flexengine.inference.kernels.packed_qwen import delta_chunks
+        from flexengine.inference.kernels.paged_attention import scatter_decode_kv, triton_paged_decode_batch
+
+        plan = pack_rows(chunks, states, cache)
+        rows, token_meta, tables, active, ends = plan
+        pool = cache.state_pool
+        linear_idx = full_idx = 0
+        for layer in self.model.model.layers:
+            h = self._norm(x, layer.input_layernorm)
+            if layer.block_type == "linear_attention":
+                x = x + delta_chunks(layer.linear_attn, h, pool, linear_idx, rows, token_meta)
+                linear_idx += 1
+            else:
+                att = layer.self_attn
+                q, k, v, gate = self._project(att, h, positions)
+                scatter_decode_kv(k, v, cache, full_idx, tables, positions, active)
+                # Each token sees only its own table through its absolute causal position.
+                output = triton_paged_decode_batch(q, cache, full_idx, tables, positions, active, gate=gate)
+                x = x + att.o_proj(output.flatten(1))
+                full_idx += 1
+            x = x + layer.mlp(self._norm(x, layer.post_attention_layernorm))
+        for state in states:
+            state.mark_initialized()
+        cache.hybrid_kernel_steps += 1
+        cache.packed_prefill_steps += 1
+        decode = sum(c.start > 0 and len(c.input_ids) == 1 for c in chunks)
+        cache.batched_decode_steps += int(decode > 1)
+        cache.mixed_decode_steps += int(0 < decode < len(chunks))
         return project_rows(x, ends, lambda h: self._norm(h, self.model.model.norm), self.model.lm_head, cache)
 
     @torch.inference_mode()

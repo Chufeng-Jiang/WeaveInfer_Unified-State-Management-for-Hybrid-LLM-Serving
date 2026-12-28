@@ -19,6 +19,7 @@ class StateAwareScheduler(Scheduler):
         # BF16 text weight bytes separate the smaller Qwen3.5 decoders
         # without relying on a repo name. Leave other families unchanged.
         qwen = getattr(cost, "family", None) == "qwen3_5_text"
+        self.packed = qwen and getattr(cache, "packed_prefill", False) and config.max_model_len <= 2048
         self.compact = qwen and 0 < getattr(cost, "weights", 0) <= 12 * 2**30
         self.profile = ("compact" if self.compact else "large") if qwen else "default"
         self.prefill_reserve = (64 if self.compact else 32) if qwen else 0
@@ -126,6 +127,10 @@ class StateAwareScheduler(Scheduler):
         slack = deadline / self.itl_ms
         if slack <= 0.25:
             return min(cap, 32)
+        # With a packed mixer, completing a short suffix avoids a second
+        # mixed step. Keep the deadline guard and all hard token/page caps.
+        if self.packed and slack >= 0.75:
+            return min(cap, 128 if decode_count >= 4 else 256)
         if slack <= 0.50 or decode_count >= 4:
             return min(cap, 64)
         # With sufficient ITL slack, avoid splitting a compact model's
@@ -162,7 +167,7 @@ class StateAwareScheduler(Scheduler):
                 # still runs its own mixer. When extending a multi-decode
                 # plan beyond two prefills, allow for one extra private
                 # pass in a poorly sampled bin. Fade it out as support grows.
-                if self.prefill_reserve and decodes >= 2 and batch - decodes > 2:
+                if not self.packed and self.prefill_reserve and decodes >= 2 and batch - decodes > 2:
                     extra = self.cost.estimate(size, 0, 0, 1)
                     upper += (1 - estimate.confidence) * extra.p95_ms
             else:

@@ -51,7 +51,7 @@ def _batch_bin(n):
 def _execution_path(config):
     return {
         name: getattr(config, name, False)
-        for name in ("cuda_graph", "batched_decode", "hybrid_kernels", "selective_lm_head")
+        for name in ("cuda_graph", "batched_decode", "hybrid_kernels", "selective_lm_head", "packed_prefill")
     }
 
 
@@ -127,6 +127,7 @@ class ArchitectureCost:
         # OLMo and Nemotron only batch cached rows with the slot kernels.
         self.operators.direct_slots = direct and self.family in ("qwen3_5_text", "olmo_hybrid", "nemotron_h")
         self.operators.batch_linear = self.operators.direct_slots or (packed and self.family == "qwen3_5_text")
+        self.operators.packed_prefill = direct and self.family == "qwen3_5_text" and path["packed_prefill"]
 
     def components(self, prefill: int, decode: int = 0, context: int = 0, sequences: int = 1) -> Terms:
         return self.operators.components(
@@ -277,8 +278,10 @@ class ArchitectureCost:
                 recorded = step.get("cost_model")
                 if not isinstance(recorded, dict) or any(recorded.get(k) != v for k, v in layout.items()):
                     raise ValueError(f"Incompatible calibration layout at steps.jsonl:{number}")
-                if recorded.get("execution_path") is not None and recorded["execution_path"] != execution_path:
-                    raise ValueError(f"Incompatible execution path at steps.jsonl:{number}")
+                if recorded.get("execution_path") is not None:
+                    recorded_path = {"packed_prefill": False, **recorded["execution_path"]}
+                    if recorded_path != execution_path:
+                        raise ValueError(f"Incompatible execution path at steps.jsonl:{number}")
                 if any(recorded.get(k, v) != v for k, v in self.hardware.items()):
                     raise ValueError(f"Incompatible calibration GPU at steps.jsonl:{number}")
                 if step.get("attention", config.attention_backend) != config.attention_backend:

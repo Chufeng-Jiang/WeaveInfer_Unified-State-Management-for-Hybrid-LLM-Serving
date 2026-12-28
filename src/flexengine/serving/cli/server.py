@@ -44,6 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cold-prefetch", action=argparse.BooleanOptionalAction, default=None)
     p.add_argument("--hybrid-kernels", action=argparse.BooleanOptionalAction, default=None,
                    help="Use direct-slot Triton kernels for pooled hybrid models")
+    p.add_argument("--packed-prefill", action=argparse.BooleanOptionalAction, default=None,
+                   help="Use ragged slot-indexed Triton prefill for pooled Qwen3.5 hybrid kernels")
     p.add_argument("--selective-lm-head", action=argparse.BooleanOptionalAction, default=None,
                    help="Project only rows that produce new tokens")
     p.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
@@ -90,7 +92,7 @@ def apply_args(args: argparse.Namespace) -> None:
             os.environ[environment] = str(value)
     if args.prefix_cache is not None:
         os.environ["FLEX_PREFIX_CACHE"] = str(args.prefix_cache).lower()
-    for option in ("hybrid_kernels", "selective_lm_head", "cold_prefetch", "profile_kernels"):
+    for option in ("hybrid_kernels", "packed_prefill", "selective_lm_head", "cold_prefetch", "profile_kernels"):
         value = getattr(args, option)
         if value is not None:
             os.environ[f"FLEX_{option.upper()}"] = str(value).lower()

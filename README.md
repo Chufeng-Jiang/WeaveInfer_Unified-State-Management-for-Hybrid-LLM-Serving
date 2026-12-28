@@ -1,8 +1,8 @@
-# FlexEngine 4.0.0
+# FlexEngine 4.1.0
 
 FlexEngine serves text on one GPU. Its runtime owns batching, token sampling, paged attention, hybrid state, cancellation and replay. It loads pinned Transformers weights and supports native and Triton decode paths for DeltaNet and Mamba-2. Each server process runs one model.
 
-[4.0 benchmarks and 3.5 cache validation on RTX 5090 (中文)](docs/FLEXENGINE_4_0_CN.md) · [Measured configurations](docs/RTX5090_4_0/runs.csv) · [3.4 vs 3.3.2 vs 3.3.1 on RTX 5090 (中文)](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
+[4.1 high-load and mixed-batch results vs 4.0 (中文)](docs/FLEXENGINE_4_1_CN.md) · [4.0 benchmarks and 3.5 cache validation on RTX 5090 (中文)](docs/FLEXENGINE_4_0_CN.md) · [Measured configurations](docs/RTX5090_4_0/runs.csv) · [3.4 vs 3.3.2 vs 3.3.1 on RTX 5090 (中文)](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
 
 | Model IDs | Decoder | Prefix reuse | CUDA Graph |
 |---|---|---|---|
@@ -32,6 +32,20 @@ The default model is Qwen3-4B in BF16. Dense models also support `--cuda-graph`.
 
 `state_aware` budgets prefill chunks against decode deadlines, KV headroom and expected replay time. It calibrates a cost profile per engine and falls back to decode-first ordering when predictions repeatedly underestimate measured steps. To reuse an earlier calibration, supply `--cost-profile results/first-trace` and write new traces to a different directory.
 
+### Packed Qwen3.5 prefill and decode in 4.1
+
+```bash
+flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
+  --policy auto --attention triton --cost-microbench --cuda-graph --hybrid-kernels \
+  --packed-prefill --prefix-cache --checkpoint-policy adaptive --checkpoint-slots 4 \
+  --checkpoint-interval 64 --cold-slots 4 --max-num-seqs 16 --hybrid-state-slots 16 \
+  --max-model-len 2048 --num-blocks 2048 --prefill-chunk-size 256 --token-budget 512
+```
+
+The 4.1 suite enables `--packed-prefill` for Qwen3.5. Standalone servers opt in explicitly. The packed path shares projection weights and processes variable-length sequences in private state slots. It requires CUDA, Triton, the pooled hybrid backend, batched decode and hybrid kernels. It applies to steps with multiple tokens in at least one row, up to 4,096 new tokens total and positions below 2,048. Longer contexts use the original path. Pure decode can still replay CUDA Graphs. Inspect `packed_prefill_steps` in health or trace data.
+
+Use `--no-packed-prefill` to disable this execution path. BF16 rounding can change token choices. The [4.1 report](docs/FLEXENGINE_4_1_CN.md) covers matched requests and isolated kernel timings, including numerical differences. To reproduce a full 4.0 baseline use the frozen source at `115be43`.
+
 ### Tiered hybrid checkpoints in 3.5
 
 For a pooled hybrid decoder, append `--cold-slots 4 --cold-dtype fp32 --cold-prefetch` to the accelerated server command below. Set `--cold-slots 0` (the server default) to keep snapshots on the GPU. The radix index matches exact block-aligned prefixes and tracks shared KV references. CPU offload moves only convolution and recurrent state. KV blocks remain resident. A separate CUDA stream stages up to two predicted restores. Use `--no-cold-prefetch` for on-demand reads.
@@ -50,7 +64,7 @@ flexengine suite results/example.jsonl --smoke --output results/example --rate 8
 flexengine production analyze results/example --output results/example-report
 ```
 
-Formal plans default to 1,000 requests per round and three independent server launches per configuration. Remove both `--smoke` flags and the short sample size to use those defaults. Use `--resume` for unchanged plans and sources. The suite enables four FP32 cold slots on hybrid FlexEngine 4.0 servers. See the [RTX 5090 report](docs/FLEXENGINE_4_0_CN.md) for model revisions, independent 4B and 9B trials, shorter vLLM and SGLang comparisons, pressure tests and `flexengine soak`. The full Cartesian product is a capacity plan. Only the groups in the report have been measured.
+Formal plans default to 1,000 requests per round and three independent server launches per configuration. Remove both `--smoke` flags and the short sample size to use those defaults. Use `--resume` for unchanged plans and sources. The suite enables four FP32 cold slots on FlexEngine 4.x hybrid servers. The `flex4` label selects the installed 4.x version and each run records its exact server version. See the [RTX 5090 report](docs/FLEXENGINE_4_0_CN.md) for model revisions, independent 4B and 9B trials, shorter vLLM and SGLang comparisons, pressure tests and `flexengine soak`. The full Cartesian product is a capacity plan. Only the groups in the report have been measured.
 
 ### Hybrid decode in 3.4 and cost calibration in 3.3.2
 
@@ -252,10 +266,10 @@ For the exact validated package set, install `data/environment/requirements-flex
 The example Dockerfile uses the older PyTorch 2.5.1 CUDA 12.4 base image. The RTX 5090 study used a native environment with PyTorch 2.14.1+cu130. Check the base image against your GPU before building.
 
 ```bash
-docker build -t flexengine:4.0.0 .
+docker build -t flexengine:4.1.0 .
 docker run --rm --gpus all -p 8000:8000 \
   -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \
-  flexengine:4.0.0
+  flexengine:4.1.0
 ```
 
 ## Correctness and test reproduction
@@ -439,6 +453,7 @@ Captured artifacts include `nsys_baseline.nsys-rep`, `ncu_blockwise.ncu-rep`, an
 
 ## Guides
 
+- `docs/FLEXENGINE_4_1_CN.md` — high-load comparison and packed Qwen3.5 prefill
 - `docs/FLEXENGINE_4_0_CN.md` — RTX 5090 setup, tiered checkpoints and benchmark reproduction
 - `docs/QUICK_START_CN.md` — historical RTX 3080 Ti quick start
 - `docs/ARCHITECTURE.md` — architecture notes

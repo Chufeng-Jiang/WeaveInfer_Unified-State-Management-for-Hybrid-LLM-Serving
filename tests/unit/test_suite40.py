@@ -32,7 +32,7 @@ def test_server_selection_isolates_versions_and_config(tmp_path, monkeypatch):
         assert config.cuda_graph and config.prefix_cache and config.max_num_seqs == 4
         if item == CASE:
             assert config.cold_slots == 4 and config.kv_num_blocks == 50
-            assert "--hybrid-kernels" in cmd
+            assert "--hybrid-kernels" in cmd and "--packed-prefill" in cmd and config.packed_prefill
         else:
             assert "--cold-slots" not in cmd and config.kv_num_blocks == 58
     with pytest.raises(ValueError, match="cold"):
