@@ -3,7 +3,12 @@ from __future__ import annotations
 
 import torch
 
-from flexengine.inference.models.linear_state import gather_linear_states, paged_attention, run_delta
+from flexengine.inference.models.linear_state import (
+    gather_linear_states,
+    paged_attention,
+    run_delta,
+    run_delta_decode,
+)
 from flexengine.operations.observability.traces import nvtx
 
 
@@ -22,6 +27,7 @@ class QwenAdapter:
         if family not in ("qwen2", "qwen3", "qwen3_5_text"):
             raise ValueError(f"Unsupported Qwen text model: {family}")
         self.hybrid = family == "qwen3_5_text"
+        self.batched_decode = self.hybrid and self.device.type == "cuda" and attention_backend == "triton"
         self.qk_norm = family != "qwen2"
         if self.hybrid and rmsnorm_backend != "torch":
             raise ValueError("Qwen3.5 requires its offset RMSNorm (torch backend)")
@@ -70,6 +76,28 @@ class QwenAdapter:
         adapter.tokenizer = tokenizer
         return adapter
 
+    def _decode_pages(self, chunks, cache):
+        """Build one private-write map and padded read table per step."""
+        tables = [cache.tables[c.request_id] for c in chunks]
+        # Triton specializes the row stride. Keep it stable for short
+        # contexts so every new page does not compile another kernel.
+        width = max(32, (max(map(len, tables)) + 31) // 32 * 32)
+        block_size = cache.layout.block_size
+        blocks, offsets = [], []
+        for c, row in zip(chunks, tables, strict=True):
+            if c.start < 0 or c.start >= len(row) * block_size:
+                raise IndexError("KV slots not reserved")
+            block = row[c.start // block_size]
+            if cache.refs[block] != 1:
+                raise RuntimeError("cannot write a shared immutable KV block")
+            blocks.append(block)
+            offsets.append(c.start % block_size)
+        packed = [row + [0] * (width - len(row)) + [b, o] for row, b, o in zip(tables, blocks, offsets, strict=True)]
+        packed = torch.tensor(packed, device=self.device, dtype=torch.long)
+        return packed[:, :width], packed[:, width], packed[:, width + 1], torch.ones(
+            len(chunks), device=self.device, dtype=torch.bool
+        )
+
     def _norm(self, x, layer_norm):
         if self.rmsnorm_backend == "triton":
             from flexengine.inference.kernels.rmsnorm import triton_rmsnorm
@@ -107,8 +135,8 @@ class QwenAdapter:
         """chunks: list of objects with request_id, input_ids, start.
 
         Each request owns independent positions and KV pages; projections/MLP
-        process all new tokens in a single matrix batch per layer. Attention
-        loops over requests to avoid cross-request leakage.
+        process all new tokens in a single matrix batch per layer. Cached
+        rows can share a launch with distinct page tables and mixer states.
         """
         lengths = [len(c.input_ids) for c in chunks]
         if not chunks or any(n < 1 for n in lengths):
@@ -119,13 +147,35 @@ class QwenAdapter:
         with nvtx(f"executor/embeddings n={len(ids)}"):
             x = self.model.model.embed_tokens(ids)
         states = gather_linear_states(self.config, chunks, cache) if self.hybrid else None
+        # The planner places decodes before prefills. Batch the cached
+        # single-token prefix only. Preserve the order for every other plan.
+        rows = 0
+        if self.hybrid and self.batched_decode and cache.batched_decode and self.attention_backend == "triton":
+            for c, state in zip(chunks, states, strict=True):
+                if len(c.input_ids) != 1 or c.start <= 0 or not state.has_previous_state():
+                    break
+                rows += 1
+        if rows:
+            if len({c.request_id for c in chunks}) != len(chunks):
+                raise ValueError("duplicate request in cached decode batch")
+            from flexengine.inference.kernels.paged_attention import triton_paged_decode_batch
+            tables, blocks, offsets, active = self._decode_pages(chunks[:rows], cache)
+            decode_states, other_states = states[:rows], states[rows:]
+            remainder, other_lengths = chunks[rows:], lengths[rows:]
         idx = -1
         for layer in self.model.model.layers:
             if self.hybrid and layer.block_type == "linear_attention":
                 # Never convolve across request boundaries. The original layer index
                 # addresses recurrent state, while idx counts only physical KV layers.
                 h = self._norm(x, layer.input_layernorm)
-                x = x + run_delta(layer, h, lengths, states)
+                if rows > 1:
+                    mixed = run_delta_decode(layer, h[:rows], decode_states)
+                    if remainder:
+                        tail = run_delta(layer, h[rows:], other_lengths, other_states)
+                        mixed = torch.cat((mixed, tail))
+                else:
+                    mixed = run_delta(layer, h, lengths, states)
+                x = x + mixed
                 x = x + layer.mlp(self._norm(x, layer.post_attention_layernorm))
                 continue
             idx += 1
@@ -133,7 +183,15 @@ class QwenAdapter:
                 h = self._norm(x, layer.input_layernorm)
                 att = layer.self_attn
                 q, k, v, gate = self._project(att, h, positions)
-            if self.attention_backend == "flashinfer" and all(n == 1 for n in lengths):
+            if rows:
+                cache.k[idx, blocks, offsets] = k[:rows]
+                cache.v[idx, blocks, offsets] = v[:rows]
+                output = triton_paged_decode_batch(q[:rows], cache, idx, tables, positions[:rows], active).flatten(1)
+                if remainder:
+                    tail = paged_attention(q[rows:], k[rows:], v[rows:], remainder, cache, idx,
+                                           positions[rows:], self.attention_backend)
+                    output = torch.cat((output, tail))
+            elif self.attention_backend == "flashinfer" and all(n == 1 for n in lengths):
                 from flexengine.inference.attention.flashinfer_backend import flashinfer_paged_decode_batch
 
                 max_blocks = max(len(cache.tables[c.request_id]) for c in chunks)
@@ -159,6 +217,10 @@ class QwenAdapter:
                             device=self.device, dtype=torch.long)
         x_last = self._norm(x.index_select(0, ends), self.model.model.norm)
         logits = self.model.lm_head(x_last)
+        if rows > 1:
+            cache.batched_decode_steps += 1
+            if remainder:
+                cache.mixed_decode_steps += 1
         return [logits[j] for j in range(len(lengths))]
 
     @torch.inference_mode()

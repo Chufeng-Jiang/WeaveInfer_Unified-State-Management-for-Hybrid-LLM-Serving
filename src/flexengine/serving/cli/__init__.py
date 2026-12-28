@@ -8,6 +8,8 @@ from collections.abc import Sequence
 COMMANDS = {
     "serve": ("flexengine.serving.cli.server", "main", "Start the OpenAI-compatible inference server"),
     "benchmark": ("flexengine.research.benchmark.runner", "main", "Replay an HTTP benchmark workload"),
+    "compare-versions": ("flexengine.research.experiments.compare_versions", "main", "Replay matched 3.2, 3.3 and 3.3.1 servers"),
+    "analyze-versions": ("flexengine.research.analysis.compare_versions", "main", "Verify and summarize version comparisons"),
     "cross-arch": ("flexengine.research.experiments.cross_arch", "main", "Compare policies across model families"),
     "run-proposal": ("flexengine.research.experiments.runner", "main", "Run the Proposal experiment matrix"),
     "analyze-proposal": ("flexengine.research.analysis.results", "main", "Aggregate Proposal results"),

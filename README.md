@@ -1,8 +1,8 @@
-# FlexEngine 3.2
+# FlexEngine 3.3.1
 
 FlexEngine serves text on one GPU. Its runtime owns batching, token sampling, paged attention, hybrid state, cancellation and replay. It loads pinned Transformers weights and uses the native linear mixers for DeltaNet and Mamba-2. Each server process runs one model.
 
-[RTX 5090 results and reproduction guide (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
+[3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
 
 | Model IDs | Decoder | Prefix reuse | CUDA Graph |
 |---|---|---|---|
@@ -31,6 +31,34 @@ curl http://127.0.0.1:8080/healthz
 The default model is Qwen3-4B in BF16. Dense models also support `--cuda-graph`. Hybrid decoders require torch RMSNorm. They can run with PyTorch fallback mixers when optional linear kernels are missing. The pool reserves fixed-size convolution and FP32 recurrent slots. Prefix caching saves a private copy of each snapshot alongside immutable KV page references. The reference backend uses per-request DynamicCache with prefix reuse disabled.
 
 `state_aware` budgets prefill chunks against decode deadlines, KV headroom and expected replay time. It calibrates a cost profile per engine and falls back to decode-first ordering when predictions repeatedly underestimate measured steps. To reuse an earlier calibration, supply `--cost-profile results/first-trace` and write new traces to a different directory.
+
+### Qwen3.5 scheduling and decode in 3.3.1
+
+On CUDA with Triton, hybrid Qwen batches cached single-token rows at the front of a step. They share a paged attention launch and a DeltaNet call per applicable layer, including when the step also contains prefill. Each layer gathers private state in request order and writes the updated rows back to the same slots. The suffix remains request-local. Use `--no-batched-decode` for the serial execution path. BF16 rounding can change with batch shape.
+
+With `--policy auto`, smaller Qwen3.5 decoders (up to 12 GiB of text weights) prioritize queued prefill earlier. Old or repeatedly deferred prefills can reserve up to 64 spare tokens on these models, or 32 on larger Qwen3.5 models, when decode slack exceeds half the ITL target. The token budget, chunk size and available pages still bound each step. When at least two decodes are active, the planner adds a confidence-weighted time margin before admitting a third or later prefill, since each prefill runs a separate mixer pass. The P95 estimator uses per-operation residuals for sparse buckets and limits stale high estimates after service times fall.
+
+```bash
+flexengine serve --model Qwen/Qwen3.5-4B --port 8080 --attention triton \
+  --no-cuda-graph --policy auto --prefix-cache --checkpoint-policy adaptive \
+  --checkpoint-interval 64 --checkpoint-slots 4 --prefill-chunk-size 256 \
+  --max-num-seqs 4 --hybrid-state-slots 4 --token-budget 512 --num-blocks 256
+```
+
+The health response and step logs include model profile, prefill reservation counters, batched and mixed decode counts, and calibration errors. Use a fresh profile after changing the decode path. [Three-version results and reproduction commands](docs/FLEXENGINE_3_3_1_CN.md) cover two request rates and a longer eight-slot workload.
+
+### Adaptive scheduling
+
+Use `--policy auto` for automatic switching, `--policy state_aware` to keep the deadline planner active, or `--policy memory_aware` for KV pressure. Existing deployments keep their configured policy. `--prefill-chunk-size` and `--token-budget` are hard ceilings. To allow large chunks with no active decoders, set both high enough, for example 512 each. The planner shrinks chunks when decoders have less time left and defers nonurgent prefill when P95 exceeds the next deadline.
+
+The V2 estimator excludes the first prefill, decode and mixed executions from steady-state training. Health and step traces expose confidence, P50, P95, active policy, switch counts and chunk sizes. The controller defaults to an eight-step window and four-step minimum dwell. A deadline emergency or a cost fallback can override the dwell.
+
+```bash
+FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -q -s tests/gpu/test_scheduler_v33.py tests/gpu/test_batched_qwen331.py
+# Point both variables at independent trusted 3.2.0 and 3.3.0 source trees.
+flexengine compare-versions --baseline "$BASELINE" --baseline-33 "$BASELINE33" --output results/paired
+flexengine analyze-versions results/paired
+```
 
 ## Verification
 
@@ -182,10 +210,10 @@ For the exact validated package set, install `data/environment/requirements-flex
 ### Docker
 
 ```bash
-docker build -t flexengine:3.2 .
+docker build -t flexengine:3.3.1 .
 docker run --rm --gpus all -p 8000:8000 \
   -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \
-  flexengine:3.2
+  flexengine:3.3.1
 ```
 
 ## Correctness and test reproduction
@@ -268,7 +296,9 @@ Use `flexengine serve --help`. Important environment variables:
 | `FLEX_MAX_NUM_SEQS` | 8 | active sequence limit |
 | `FLEX_MAX_NUM_BATCHED_TOKENS` | 128 | scheduler step budget |
 | `FLEX_KV_BLOCK_SIZE` / `FLEX_KV_NUM_BLOCKS` | 16 / 1024 | page geometry |
-| `FLEX_SCHEDULER_POLICY` | `fcfs` | `fcfs`, `decode_first`, `slo_aware`, `adaptive`, `state_aware` |
+| `FLEX_SCHEDULER_POLICY` | `fcfs` | `fcfs`, `decode_first`, `slo_aware`, `adaptive`, `state_aware`, `memory_aware`, `auto` |
+| `FLEX_POLICY_WINDOW` / `FLEX_POLICY_MIN_DWELL` | 8 / 4 | smoothing and minimum residency in steps |
+| `FLEX_TTFT_SLO_MS` / `FLEX_ITL_SLO_MS` | 2000 / 200 | first-token and inter-token deadlines |
 | `FLEX_ATTENTION_BACKEND` | `blockwise` | `materialized`, `blockwise`, `triton` |
 | `FLEX_PREFIX_CACHE` | false | shared-prefix KV reuse |
 | `FLEX_PREFIX_CACHE_MAX_ENTRIES` | 128 | prefix LRU bound |
@@ -278,6 +308,7 @@ Use `flexengine serve --help`. Important environment variables:
 | `FLEX_CHECKPOINT_POLICY` | adaptive | `adaptive` or `fixed` when hybrid prefix caching is enabled |
 | `FLEX_CHECKPOINT_SLOTS` / `FLEX_CHECKPOINT_INTERVAL` | 4 / 128 | snapshot capacity and page-aligned interval in tokens |
 | `FLEX_COST_PROFILE` | empty | compatible engine trace directory for offline calibration |
+| `FLEX_BATCHED_DECODE` | true | Batch cached Qwen3.5 rows on CUDA with Triton |
 | `FLEX_CUDA_GRAPH` | false | engine decode graph replay |
 | `FLEX_TRACE_DIR` | empty | raw server trace directory |
 

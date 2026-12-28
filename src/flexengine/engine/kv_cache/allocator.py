@@ -32,6 +32,9 @@ class PagedKVCache:
         self.v = torch.empty(shape, dtype=dtype, device=self.device)
         self.free: deque[int] = deque(range(layout.num_blocks))
         self.state_pool = None
+        self.batched_decode = True
+        self.batched_decode_steps = 0
+        self.mixed_decode_steps = 0
         self.recurrent: dict[str, object] = {}
         self.tables: dict[str, list[int]] = {}
         self.refs = [0] * layout.num_blocks
@@ -131,8 +134,12 @@ class PagedKVCache:
             raise ValueError("wrong KV shape")
         if keys.dtype != self.dtype or values.dtype != self.dtype:
             raise ValueError("wrong KV dtype")
+        # Page ownership lives on the host. Avoid a GPU unique + host sync
+        # for every request and layer, including mixed prefill/decode steps.
         ids, offsets = self._locators(request_id, start, keys.shape[0])
-        if any(self.refs[block] > 1 for block in ids.unique().tolist()):
+        size = self.layout.block_size
+        end = (start + keys.shape[0] + size - 1) // size if len(keys) else start // size
+        if any(self.refs[block] > 1 for block in self.tables[request_id][start // size:end]):
             raise RuntimeError("cannot write a shared immutable KV block")
         self.k[layer, ids, offsets] = keys
         self.v[layer, ids, offsets] = values

@@ -137,3 +137,34 @@ def test_snapshot_restores_the_exact_prefix_before_private_decode(family):
         cache.free_request(key)
     pool.retire(snapshot)
     assert not cache.used_blocks and pool.free_slots == 4
+
+
+@torch.inference_mode()
+def test_native_batched_mixer_reorders_rows_and_preserves_pool_isolation():
+    from flexengine.inference.models.linear_state import run_delta, run_delta_decode
+
+    torch.manual_seed(71)
+    adapter = _tiny_decoder("qwen")
+    layout = StateLayout.from_config(adapter.config)
+    pool = StatePool(layout, 5, "cpu", torch.float32)
+    layer = adapter.model.model.layers[0]
+    keys = ["r1", "r2", "r3"]
+    originals = [LinearState(pool, pool.acquire(key)) for key in keys]
+    initial = torch.randn(10, adapter.config.hidden_size)
+    run_delta(layer, initial, [7, 3], originals[:2])
+    copies = [LinearState(pool, pool.clone(s.slot, key + "-copy", snapshot=False), initialized=True)
+              for key, s in zip(keys[:2], originals[:2], strict=True)]
+    # The untouched third row must never be read or written by a decode.
+    other = pool.views(originals[2].slot, 0)
+    for t in other:
+        t.fill_(float("nan"))
+    for order in ((1, 0), (0, 1), (1, 0)):
+        x = torch.randn(2, adapter.config.hidden_size)
+        expected = run_delta(layer, x, [1, 1], [originals[i] for i in order])
+        batched = run_delta_decode(layer, x, [copies[i] for i in order])
+        torch.testing.assert_close(expected, batched, atol=1e-5, rtol=1e-5)
+        for i in order:
+            for a, b in zip(pool.views(originals[i].slot, 0), pool.views(copies[i].slot, 0), strict=True):
+                torch.testing.assert_close(a, b, atol=1e-5, rtol=1e-5)
+                assert a.data_ptr() != b.data_ptr()
+        assert all(t.isnan().all() for t in other)

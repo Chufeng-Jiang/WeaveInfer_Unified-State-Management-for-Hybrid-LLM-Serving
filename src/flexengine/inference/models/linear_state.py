@@ -119,6 +119,65 @@ def gather_linear_states(config, chunks, cache):
     return [cache.recurrent[chunk.request_id] for chunk in chunks]
 
 
+class _DecodeBatch:
+    """One layer of cached, independent single-token rows for the native mixer.
+
+    The mixer updates convolution history in-place and publishes a new FP32
+    recurrent tensor. Gather only this layer and scatter to the original views
+    in input order. No temporary views escape into the cache or checkpoints.
+    """
+
+    def __init__(self, states, idx):
+        self.idx = idx
+        rows = [s.layers[idx] for s in states]
+        self.conv = [row.conv_states[0] for row in rows]
+        self.recurrent = [row.recurrent_states[0] for row in rows]
+        self.layers = {idx: _LayerViews((torch.cat(self.conv),), (torch.cat(self.recurrent),))}
+        self.updated = False
+
+    def has_previous_state(self, layer_idx, state_idx=0):
+        if layer_idx != self.idx or state_idx != 0:
+            raise IndexError("invalid batched state index")
+        return True
+
+    def is_recording_past(self, layer_idx):
+        return False
+
+    def get_conv_state(self, layer_idx, state_idx=0):
+        self.has_previous_state(layer_idx, state_idx)
+        return self.layers[layer_idx].conv_states[0]
+
+    def get_recurrent_state(self, layer_idx, state_idx=0):
+        self.has_previous_state(layer_idx, state_idx)
+        return self.layers[layer_idx].recurrent_states[0]
+
+    def update_recurrent_state(self, recurrent_states, layer_idx, state_idx=0):
+        previous = self.get_recurrent_state(layer_idx, state_idx)
+        if (recurrent_states.shape != previous.shape or recurrent_states.dtype != previous.dtype
+                or recurrent_states.device != previous.device or self.updated):
+            raise ValueError("invalid batched recurrent update")
+        self.updated = True
+        self.layers[layer_idx] = _LayerViews(self.layers[layer_idx].conv_states, (recurrent_states,))
+        return recurrent_states
+
+    def publish(self):
+        if not self.updated:
+            raise RuntimeError("mixer did not publish the decode state")
+        layer = self.layers[self.idx]
+        for targets, source in ((self.conv, layer.conv_states[0]), (self.recurrent, layer.recurrent_states[0])):
+            for dst, src in zip(targets, source.split(1), strict=True):
+                dst.copy_(src)
+
+
+def run_delta_decode(layer, h, states):
+    """Run a cached token per row using one mixer call per layer."""
+    mixer = layer.linear_attn
+    batch = _DecodeBatch(states, mixer.layer_idx)
+    out = mixer(h.unsqueeze(1), cache_params=batch, attention_mask=None)
+    batch.publish()
+    return out.squeeze(1)
+
+
 def run_delta(layer, h, lengths, states):
     # Each contiguous subsequence must use only its own convolution history.
     parts = [

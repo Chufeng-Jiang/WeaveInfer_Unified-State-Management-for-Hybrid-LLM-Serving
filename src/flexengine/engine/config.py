@@ -1,6 +1,7 @@
 """Configuration and environment parsing for the single-GPU engine."""
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 
@@ -14,6 +15,9 @@ def matched_kv_blocks(base_blocks: int, base_block_size: int, candidate_block_si
     if total_tokens % candidate_block_size:
         raise ValueError("candidate block size must divide total KV token capacity")
     return total_tokens // candidate_block_size
+
+
+POLICIES = ("fcfs", "decode_first", "slo_aware", "adaptive", "state_aware", "memory_aware", "auto")
 
 
 @dataclass(frozen=True)
@@ -39,7 +43,10 @@ class EngineConfig:
     checkpoint_slots: int = 4
     checkpoint_interval: int = 128
     cuda_graph: bool = False
+    batched_decode: bool = True
     scheduler_policy: str = "fcfs"
+    policy_window: int = 8
+    policy_min_dwell: int = 4
     attention_backend: str = "blockwise"  # blockwise, materialized, triton, flashinfer
     rmsnorm_backend: str = "torch"  # torch, triton
     ttft_slo_ms: float = 2000.0
@@ -54,6 +61,7 @@ class EngineConfig:
         for name in (
             "max_model_len", "max_num_seqs", "max_num_batched_tokens", "prefill_chunk_size", "kv_block_size",
             "kv_num_blocks", "prefix_cache_max_entries", "max_output_tokens",
+            "policy_window", "policy_min_dwell",
         ):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
@@ -67,7 +75,9 @@ class EngineConfig:
             raise ValueError("Checkpoint interval and slots must be positive")
         if self.max_waiting < 0:
             raise ValueError("max_waiting must be nonnegative")
-        if self.scheduler_policy not in ("fcfs", "decode_first", "slo_aware", "adaptive", "state_aware"):
+        if not all(math.isfinite(v) and v > 0 for v in (self.itl_slo_ms, self.ttft_slo_ms)):
+            raise ValueError("SLO durations must be finite and positive")
+        if self.scheduler_policy not in POLICIES:
             raise ValueError("Unknown scheduler_policy")
         if self.attention_backend not in ("blockwise", "materialized", "triton", "flashinfer"):
             raise ValueError("Unknown attention_backend")
@@ -92,6 +102,7 @@ class EngineConfig:
             ("max_waiting", int),
             ("kv_block_size", int), ("kv_num_blocks", int), ("scheduler_policy", str),
             ("prefix_cache_max_entries", int),
+            ("policy_window", int), ("policy_min_dwell", int),
             ("cost_profile", str), ("hybrid_state_backend", str), ("hybrid_state_slots", int), ("hybrid_cache_budget_mib", int),
             ("checkpoint_policy", str), ("checkpoint_slots", int), ("checkpoint_interval", int),
             ("attention_backend", str), ("rmsnorm_backend", str),
@@ -104,4 +115,5 @@ class EngineConfig:
         kwargs["trace_steps"] = env("trace_steps", lambda v: v.lower() in ("true", "yes", "1"), True)
         kwargs["prefix_cache"] = env("prefix_cache", lambda v: v.lower() in ("true", "yes", "1"), False)
         kwargs["cuda_graph"] = env("cuda_graph", lambda v: v.lower() in ("true", "yes", "1"), False)
+        kwargs["batched_decode"] = env("batched_decode", lambda v: v.lower() in ("true", "yes", "1"), True)
         return cls(**kwargs)

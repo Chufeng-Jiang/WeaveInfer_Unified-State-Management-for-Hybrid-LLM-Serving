@@ -35,8 +35,11 @@ def collect_environment(device: str = "cuda:0") -> dict:
     except ImportError:
         data["transformers"] = None
     if use_cuda and torch.cuda.is_available():
-        data["gpu"] = torch.cuda.get_device_name(0)
-        data["gpu_total_bytes"] = torch.cuda.get_device_properties(0).total_memory
+        props = torch.cuda.get_device_properties(device)
+        data["gpu"] = props.name
+        data["gpu_total_bytes"] = props.total_memory
+        data["gpu_capability"] = [props.major, props.minor]
+        data["gpu_sm_count"] = props.multi_processor_count
         output = _command_output(
             ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader,nounits"]
         )

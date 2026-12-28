@@ -54,6 +54,7 @@ class Engine:
             layers=adapter.layers, num_blocks=config.kv_num_blocks,
             block_size=config.kv_block_size, kv_heads=adapter.nkv, head_dim=adapter.dim,
         ), device=adapter.device, dtype=dtype)
+        self.cache.batched_decode = config.batched_decode
         self.cost = ArchitectureCost(adapter, kv_bytes, state_bytes)
         if config.cost_profile:
             self.cost.calibrate(config.cost_profile, config)
@@ -78,7 +79,7 @@ class Engine:
             scratch_id = "__flex_graph_scratch__"
             self.cache.reserve(scratch_id, max(self.graph_manager.buckets) * config.kv_block_size)
             self.graph_scratch_blocks = list(self.cache.tables[scratch_id])
-        if config.scheduler_policy == "state_aware":
+        if config.scheduler_policy in ("state_aware", "memory_aware", "auto"):
             self.scheduler = StateAwareScheduler(config, self.cost, self.cache, self.checkpoints)
         else:
             self.scheduler = Scheduler(
@@ -144,6 +145,12 @@ class Engine:
             ids = [bos]
         if len(ids) + max_tokens > self.config.max_model_len:
             raise ValueError(f"prompt tokens ({len(ids)}) + max_tokens ({max_tokens}) exceeds max_model_len ({self.config.max_model_len})")
+        if self.graph_scratch_blocks:
+            # Graph padding uses pinned pages that no request can reclaim.
+            usable = (self.config.kv_num_blocks - len(self.graph_scratch_blocks)) * self.config.kv_block_size
+            # The final sampled token is never written to the cache.
+            if len(ids) + max_tokens - 1 > usable:
+                raise ValueError(f"request exceeds KV capacity after CUDA Graph reservation ({usable})")
         with self.lock:
             if self.shutdown.is_set() or self.fault:
                 raise BusyError("engine is not accepting requests")
@@ -210,11 +217,9 @@ class Engine:
             if isinstance(self.scheduler, StateAwareScheduler):
                 # Replaying a just-evicted sequence on a full cache can cause
                 # two long prefills to evict each other without ever decoding.
-                eligible = [r for r in self.waiting if not self.running or not r.preemptions
-                            or self.cache.free_blocks * self.cache.layout.block_size >= len(r.full_context) + 1]
-                if not eligible:
+                req = self.scheduler.next_admission(self.waiting, self.running.values())
+                if req is None:
                     break
-                req = self.scheduler.waiting_candidate(eligible)
                 self.waiting.remove(req)
             else:
                 req = self.waiting.popleft()
@@ -241,6 +246,8 @@ class Engine:
                     if self.metrics.registry is not None:
                         self.metrics.prefix_hits.inc()
                         self.metrics.prefix_saved.inc(match.cached_tokens)
+            if isinstance(self.scheduler, StateAwareScheduler):
+                self.scheduler.record_admission(req.cached_tokens > 0)
             req.transition(State.RUNNING)
             self.running[req.request_id] = req
 
@@ -394,6 +401,10 @@ class Engine:
             "hybrid_state": self.hybrid_state.stats() if self.hybrid_state else None,
             "checkpoints": self.checkpoints.stats() if self.checkpoints else None,
             "cost_model": self.cost.stats(),
+            "batched_decode_steps": self.cache.batched_decode_steps,
+            "mixed_decode_steps": self.cache.mixed_decode_steps,
+            "scheduler": self.scheduler.stats() if isinstance(self.scheduler, StateAwareScheduler)
+            else {"policy": self.config.scheduler_policy},
         }
 
     @torch.inference_mode()
@@ -407,6 +418,10 @@ class Engine:
             publishing = False
             try:
                 step_start = time.perf_counter()
+                if not self.running and not self.waiting:
+                    return False
+                if isinstance(self.scheduler, StateAwareScheduler):
+                    self.scheduler.begin_step(self.running.values(), self.waiting)
                 self._admit()
                 if not self.running:
                     return False
@@ -417,9 +432,10 @@ class Engine:
                 if not planned:
                     return False
                 new_tokens = sum(len(c.input_ids) for c in planned)
-                prefill_tokens = sum(len(c.input_ids) for c in planned if self.running[c.request_id].in_prefill)
+                prefill_ids = {c.request_id for c in planned if self.running[c.request_id].in_prefill}
+                prefill_tokens = sum(len(c.input_ids) for c in planned if c.request_id in prefill_ids)
                 features = (prefill_tokens, new_tokens - prefill_tokens, sum(c.start for c in planned), len(planned))
-                predicted_ms = self.cost.predict(*features)
+                estimate = self.cost.estimate(*features)
                 scheduler_ms = (time.perf_counter() - step_start) * 1000.0
                 cuda_start = cuda_end = None
                 if self.cache.device.type == "cuda":
@@ -512,14 +528,17 @@ class Engine:
             self.step_index += 1
             if self.config.trace_steps:
                 self.trace.write("steps", {
-                    **self._state_stats(), "predicted_ms": predicted_ms,
+                    **self._state_stats(), "predicted_ms": estimate.p95_ms,
+                    "predicted_p50_ms": estimate.p50_ms, "prediction_confidence": estimate.confidence,
+                    "prefill_chunks": [len(c.input_ids) for c in planned if c.request_id in prefill_ids],
                     "step": self.step_index, "batch_size": len(planned),
                     "context_tokens": features[2],
                     "new_tokens": new_tokens, "prefill_tokens": prefill_tokens,
                     "decode_tokens": new_tokens - prefill_tokens, "kv_used_blocks": self.cache.used_blocks,
                     "waiting": len(self.waiting), "running": len(self.running),
                     "wall_ms": (time.perf_counter() - step_start) * 1000.0,
-                    "scheduler_ms": scheduler_ms, "executor_wall_ms": executor_wall_ms, "gpu_ms": gpu_ms,
+                    "scheduler_ms": scheduler_ms, "executor_wall_ms": executor_wall_ms,
+                    "model_ms": actual_ms, "gpu_ms": gpu_ms,
                     "policy": self.config.scheduler_policy, "attention": self.config.attention_backend,
                     "cuda_allocated_bytes": torch.cuda.memory_allocated() if cuda_end is not None else None,
                     "cuda_reserved_bytes": torch.cuda.memory_reserved() if cuda_end is not None else None,

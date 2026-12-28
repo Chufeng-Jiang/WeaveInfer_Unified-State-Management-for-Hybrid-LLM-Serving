@@ -3,6 +3,8 @@ import os
 
 import uvicorn
 
+from flexengine.engine.config import POLICIES
+
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Launch FlexEngine as a local service")
@@ -10,7 +12,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--model", default=None)
     p.add_argument("--model-revision", default=None)
-    p.add_argument("--policy", choices=["fcfs", "decode_first", "slo_aware", "adaptive", "state_aware"], default=None)
+    p.add_argument("--policy", choices=POLICIES, default=None)
     p.add_argument("--attention", choices=["blockwise", "materialized", "triton", "flashinfer"], default=None)
     p.add_argument("--trace-dir", default=None)
     p.add_argument("--token-budget", type=int, default=None)
@@ -21,6 +23,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-num-seqs", type=int, default=None)
     p.add_argument("--prefix-cache", action=argparse.BooleanOptionalAction, default=None)
     p.add_argument("--prefix-cache-max-entries", type=int, default=None)
+    p.add_argument("--policy-window", type=int)
+    p.add_argument("--policy-min-dwell", type=int)
+    p.add_argument("--ttft-slo-ms", type=float)
+    p.add_argument("--itl-slo-ms", type=float)
     p.add_argument("--cost-profile", help="Calibrate from a compatible engine trace directory")
     p.add_argument("--hybrid-state-backend", choices=["reference", "pool"])
     p.add_argument("--hybrid-state-slots", type=int)
@@ -29,6 +35,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--checkpoint-slots", type=int)
     p.add_argument("--checkpoint-interval", type=int)
     p.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
+    p.add_argument("--batched-decode", action=argparse.BooleanOptionalAction, default=None,
+                   help="Batch cached Qwen3.5 rows on the CUDA Triton backend")
     return p
 
 
@@ -44,6 +52,10 @@ def apply_args(args: argparse.Namespace) -> None:
     if args.trace_dir:
         os.environ["FLEX_TRACE_DIR"] = args.trace_dir
     for argument, environment in (
+        ("policy_window", "FLEX_POLICY_WINDOW"),
+        ("policy_min_dwell", "FLEX_POLICY_MIN_DWELL"),
+        ("ttft_slo_ms", "FLEX_TTFT_SLO_MS"),
+        ("itl_slo_ms", "FLEX_ITL_SLO_MS"),
         ("cost_profile", "FLEX_COST_PROFILE"),
         ("hybrid_state_backend", "FLEX_HYBRID_STATE_BACKEND"),
         ("hybrid_state_slots", "FLEX_HYBRID_STATE_SLOTS"),
@@ -64,6 +76,8 @@ def apply_args(args: argparse.Namespace) -> None:
             os.environ[environment] = str(value)
     if args.prefix_cache is not None:
         os.environ["FLEX_PREFIX_CACHE"] = str(args.prefix_cache).lower()
+    if args.batched_decode is not None:
+        os.environ["FLEX_BATCHED_DECODE"] = str(args.batched_decode).lower()
     if args.cuda_graph is not None:
         os.environ["FLEX_CUDA_GRAPH"] = str(args.cuda_graph).lower()
 

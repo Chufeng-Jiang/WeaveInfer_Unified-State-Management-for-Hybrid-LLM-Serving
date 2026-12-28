@@ -6,6 +6,44 @@ import json
 import math
 from collections import defaultdict, deque
 from pathlib import Path
+from statistics import median
+from typing import NamedTuple
+
+import torch
+
+
+class CostEstimate(NamedTuple):
+    p50_ms: float
+    p95_ms: float
+    confidence: float
+
+
+def _summarize(values) -> CostEstimate:
+    """Summarize the ratios of actual to prior latency for a single bucket."""
+    ordered = sorted(values)
+    n = len(ordered)
+    center = median(ordered)
+    tail = ordered[math.ceil(0.95 * n) - 1]
+    deviation = median(abs(v - center) for v in ordered)
+    # Before 20 observations the empirical P95 is the maximum. Limit the
+    # leverage of a single stall, without clipping repeated slow executions.
+    if 3 <= n < 20:
+        tail = min(tail, max(ordered[-2], center + max(center / 2, 6 * deviation)))
+    # After a sustained drop in service time the rolling maximum can stay
+    # elevated for dozens of steps. Preserve the median and the recent jitter.
+    if n >= 6:
+        recent = list(values)[-5:]
+        level = median(recent)
+        jitter = median(abs(v - level) for v in recent)
+        tail = min(tail, max(center, level + max(0.04 * level, 3 * jitter)))
+    # Support and relative dispersion, not a probability of meeting a deadline.
+    confidence = n / (n + 8) * center / (center + deviation)
+    return CostEstimate(center, tail, confidence)
+
+
+def _batch_bin(n):
+    # Keep small decode batches distinct and bound the number of large bins.
+    return n if n <= 8 else 5 + n.bit_length()
 
 
 class ArchitectureCost:
@@ -19,38 +57,111 @@ class ArchitectureCost:
         self.linear_layers = sum(
             k in ("linear_attention", "mamba") for k in getattr(adapter.config, "layer_types", ()) or ()
         )
+        self.hardware = {}
+        self.bandwidth = 300e6  # bytes/ms
+        self.compute = 50e9  # FLOP/ms
+        device = getattr(adapter, "device", None)
+        if device is not None and torch.device(device).type == "cuda":
+            props = torch.cuda.get_device_properties(device)
+            self.hardware = {
+                "gpu": props.name,
+                "gpu_total_bytes": props.total_memory,
+                "gpu_capability": [props.major, props.minor],
+                "gpu_sm_count": props.multi_processor_count,
+            }
+            # Conservative startup estimates, replaced by data as bins fill.
+            # CUDA reports kHz (cycles/ms) and the full memory bus width in bits.
+            clock = getattr(props, "memory_clock_rate", 0)
+            bus = getattr(props, "memory_bus_width", 0)
+            if clock > 0 and bus > 0:
+                self.bandwidth = 0.5 * 2 * clock * bus / 8
+            if getattr(props, "clock_rate", 0) > 0:
+                self.compute = props.clock_rate * props.multi_processor_count * 256
         self.samples = defaultdict(lambda: deque(maxlen=64))
+        self._summaries = {}
+        self._nearest = {}
+        self._warmed = set()
+        self.warmup_observations = self.offline_warmup = 0
+        self.last_warmup = False
+        self._misses = 0
+        self._absolute_error_ms = 0.0
+        self._p95_absolute_error_ms = 0.0
+        self._residuals = defaultdict(lambda: deque(maxlen=32))
+        self._margins = {}
+        self._anchors = {}
         self.errors = deque(maxlen=100)
         self.bad_windows = 0
         self.fallback = False
         self.observations = 0
         self.offline_samples = 0
-        self.save_ms = self.restore_ms = 0.01 + state_bytes / 300e6
+        self.save_ms = self.restore_ms = 0.01 + state_bytes / self.bandwidth
 
     def _prior(self, prefill: int, decode: int, context: int, sequences: int) -> float:
-        # Conservative start at 300 GB/s, 50 TFLOP/s, 2 bytes per parameter.
-        memory = (self.weights + self.kv_per_token * context + 2 * self.state_bytes * sequences) / 300e6
-        compute = self.weights * (prefill + decode) / 50e9
+        # Two FLOPs per two-byte parameter per token.
+        memory = (self.weights + self.kv_per_token * context + 2 * self.state_bytes * sequences) / self.bandwidth
+        compute = self.weights * (prefill + decode) / self.compute
         return 0.05 + max(memory, compute) + self.linear_layers * sequences * 0.025
 
     @staticmethod
-    def _key(prefill, decode, sequences):
-        return (bool(prefill), bool(decode), prefill.bit_length(), sequences.bit_length())
+    def _key(prefill, decode, context, sequences):
+        # Split mixed batches by both decode count and prefill sequence count.
+        # The prior accounts for absolute KV traffic, bins model context effects.
+        mean_context = context // max(sequences, 1)
+        return (
+            bool(prefill),
+            bool(decode),
+            prefill.bit_length(),
+            _batch_bin(decode),
+            _batch_bin(max(sequences - decode, 0)),
+            (mean_context // 128).bit_length(),
+        )
+
+    def estimate(self, prefill: int, decode: int = 0, context: int = 0, sequences: int = 1) -> CostEstimate:
+        key = self._key(prefill, decode, context, sequences)
+        scale = self._prior(prefill, decode, context, sequences)
+        distance = 0
+        if key not in self.samples:
+            # Borrow only from the nearest batch of the same operation kind.
+            if key not in self._nearest:
+                candidates = (
+                    (sum(abs(a - b) for a, b in zip(key[2:], k[2:])), k) for k in self.samples if key[:2] == k[:2]
+                )
+                self._nearest[key] = min(candidates, default=None)
+            match = self._nearest[key]
+            if match is None:
+                # Hybrid layers run per sequence. Until a mixed step has
+                # completed, use the two measured components as a rough bound.
+                if self.linear_layers and prefill and decode:
+                    fill = self.estimate(prefill, 0, 0, max(1, sequences - decode))
+                    gen = self.estimate(0, decode, context, decode)
+                    if fill.confidence and gen.confidence:
+                        return CostEstimate(scale, max(scale, fill.p95_ms + gen.p95_ms), 0.0)
+                return CostEstimate(scale, scale, 0.0)
+            distance, key = match
+            if self.linear_layers:
+                # A roofline ratio alone over-extrapolates changes in chunk
+                # length and misses per-sequence work. Temper it geometrically
+                # and count one shared batch overhead alongside private state.
+                prior, batch = self._anchors[key]
+                growth = (1 + sequences) / (1 + batch)
+                adjustment = (prior / scale) ** 0.75 * (math.sqrt(growth) if prefill else growth)
+                scale *= min(2.0, max(0.5, adjustment))
+        if key not in self._summaries:
+            self._summaries[key] = _summarize(self.samples[key])
+        center, tail, confidence = self._summaries[key]
+        if distance or len(self.samples[key]) < 3:
+            tail *= 1 + self._margins.get(key[:2], 0.0)
+        return CostEstimate(scale * center, scale * tail, confidence / (1 + distance))
 
     def predict(self, prefill: int, decode: int = 0, context: int = 0, sequences: int = 1) -> float:
-        values = self.samples.get(self._key(prefill, decode, sequences))
-        scale = self._prior(prefill, decode, context, sequences)
-        if values:
-            return scale * sorted(values)[math.ceil(0.95 * len(values)) - 1]
-        # Unseen chunk sizes inherit calibration for similar operations.
-        relatives = [
-            v for k, bucket in self.samples.items() if k[:2] == (bool(prefill), bool(decode)) for v in bucket
-        ]
-        return scale * (sorted(relatives)[len(relatives) // 2] if relatives else 1.0)
+        return self.estimate(prefill, decode, context, sequences).p95_ms
 
-    def _record(self, buckets, prefill, decode, context, sequences, actual_ms):
-        key = self._key(prefill, decode, sequences)
-        buckets[key].append(actual_ms / self._prior(prefill, decode, context, sequences))
+    def _record(self, buckets, anchors, prefill, decode, context, sequences, actual_ms):
+        key = self._key(prefill, decode, context, sequences)
+        prior = self._prior(prefill, decode, context, sequences)
+        buckets[key].append(actual_ms / prior)
+        anchors[key] = (prior, sequences)
+        return key
 
     def _layout(self):
         return {
@@ -59,8 +170,7 @@ class ArchitectureCost:
             "state_bytes_per_request": self.state_bytes,
         }
 
-    @staticmethod
-    def _check_metadata(metadata, config) -> str:
+    def _check_metadata(self, metadata, config) -> str:
         if (
             not isinstance(metadata, dict)
             or not isinstance(metadata.get("config"), dict)
@@ -85,6 +195,16 @@ class ArchitectureCost:
         for recorded in (previous.get("device"), metadata.get("configured_device", previous.get("device"))):
             if str(recorded).partition(":")[0] != device:
                 raise ValueError("Incompatible calibration trace: device type")
+        if device == "cuda":
+            if not self.hardware:
+                raise ValueError("Cannot validate calibration GPU without a CUDA adapter")
+            for field, value in self.hardware.items():
+                # Older metadata provided only the GPU model and memory size.
+                required = field in ("gpu", "gpu_total_bytes")
+                if (required or field in metadata) and metadata.get(field) != value:
+                    raise ValueError(f"Incompatible calibration trace: {field}")
+        elif self.hardware:
+            raise ValueError("Incompatible calibration trace: device type")
         return device
 
     def calibrate(self, trace_directory: str | Path, config) -> int:
@@ -98,8 +218,10 @@ class ArchitectureCost:
         # Validate the whole trace before committing any samples. A late mismatch
         # can occur if a trace directory was reused for another model.
         staged = defaultdict(self.samples.default_factory)
+        anchors = {}
         layout = self._layout()
-        count = 0
+        warmed = set()
+        count = warmup = 0
         with (root / "steps.jsonl").open(encoding="utf8") as stream:
             for number, line in enumerate(stream, 1):
                 if not line.strip():
@@ -112,6 +234,8 @@ class ArchitectureCost:
                 recorded = step.get("cost_model")
                 if not isinstance(recorded, dict) or any(recorded.get(k) != v for k, v in layout.items()):
                     raise ValueError(f"Incompatible calibration layout at steps.jsonl:{number}")
+                if any(recorded.get(k, v) != v for k, v in self.hardware.items()):
+                    raise ValueError(f"Incompatible calibration GPU at steps.jsonl:{number}")
                 if step.get("attention", config.attention_backend) != config.attention_backend:
                     raise ValueError(f"Incompatible attention backend at steps.jsonl:{number}")
                 features = tuple(
@@ -124,23 +248,60 @@ class ArchitectureCost:
                     raise ValueError(f"Invalid batch size at steps.jsonl:{number}")
                 ms = step.get("gpu_ms") if device == "cuda" else None
                 if ms is None:
-                    ms = step.get("executor_wall_ms")
+                    ms = step.get("model_ms", step.get("executor_wall_ms"))
                 if type(ms) not in (float, int) or not math.isfinite(ms) or ms <= 0:
                     raise ValueError(f"Invalid execution time at steps.jsonl:{number}")
-                self._record(staged, *features, ms)
+                kind = (bool(prefill), bool(decode))
+                # Read the explicit marker when available. Infer first executions
+                # for v1 traces, independent of the current engine's warmup.
+                cold = recorded.get("last_warmup", kind not in warmed)
+                warmed.add(kind)
+                if cold or step.get("warmup", False):
+                    warmup += 1
+                    continue
+                self._record(staged, anchors, *features, ms)
                 count += 1
         if not count:
-            raise ValueError("Calibration trace contains no steps with context_tokens")
+            raise ValueError("Calibration trace contains no steady steps with context_tokens")
         for key, values in staged.items():
             self.samples[key].extend(values)
+            self._summaries.pop(key, None)
+        self._nearest.clear()
+        self._anchors.update(anchors)
+        self.offline_warmup += warmup
         self.offline_samples += count
         return count
 
     def observe(self, prefill, decode, context, sequences, actual_ms):
-        predicted = self.predict(prefill, decode, context, sequences)
-        self._record(self.samples, prefill, decode, context, sequences, actual_ms)
+        if not math.isfinite(actual_ms) or actual_ms <= 0:
+            return
         self.observations += 1
-        self.errors.append(actual_ms > predicted)
+        kind = (bool(prefill), bool(decode))
+        self.last_warmup = kind not in self._warmed
+        if self.last_warmup:
+            self._warmed.add(kind)
+            self.warmup_observations += 1
+            return
+        estimate = self.estimate(prefill, decode, context, sequences)
+        bins = len(self.samples)
+        key = self._record(self.samples, self._anchors, prefill, decode, context, sequences, actual_ms)
+        if len(self.samples) != bins:
+            self._nearest.clear()
+        self._summaries.pop(key, None)
+        # Normalizing and rescaling identical timings can differ by an ulp.
+        missed = actual_ms > estimate.p95_ms * (1 + 1e-12)
+        self._absolute_error_ms += abs(actual_ms - estimate.p50_ms)
+        self._p95_absolute_error_ms += abs(actual_ms - estimate.p95_ms)
+        # Update only after scoring this batch. Borrow a bounded jitter
+        # margin for sparse bins from earlier predictions of the same kind.
+        residuals = self._residuals[kind]
+        residuals.append(actual_ms / estimate.p95_ms)
+        if len(residuals) >= 8:
+            center = median(residuals)
+            spread = median(abs(r - center) for r in residuals)
+            self._margins[kind] = min(0.10, 3 * spread)
+        self._misses += missed
+        self.errors.append(missed)
         if len(self.errors) == 100:
             self.bad_windows = self.bad_windows + 1 if sum(self.errors) > 15 else 0
             self.fallback = self.bad_windows >= 2
@@ -151,8 +312,23 @@ class ArchitectureCost:
         return full * self.predict(chunk) + (self.predict(tail) if tail else 0.0)
 
     def stats(self):
+        steady = self.observations - self.warmup_observations
         return {
             **self._layout(),
+            **self.hardware,
+            "version": 2,
+            "warmup_observations": self.warmup_observations,
+            "last_warmup": self.last_warmup,
+            "offline_warmup": self.offline_warmup,
+            "steady_observations": steady,
+            "p50_mae_ms": self._absolute_error_ms / steady if steady else None,
+            "p95_mae_ms": self._p95_absolute_error_ms / steady if steady else None,
+            "p95_sparse_margin": {
+                name: self._margins.get(kind, 0.0)
+                for name, kind in (("prefill", (True, False)), ("decode", (False, True)), ("mixed", (True, True)))
+            },
+            "p95_miss_rate": self._misses / steady if steady else None,
+            "bad_windows": self.bad_windows,
             "observations": self.observations,
             "offline_samples": self.offline_samples,
             "bins": len(self.samples),

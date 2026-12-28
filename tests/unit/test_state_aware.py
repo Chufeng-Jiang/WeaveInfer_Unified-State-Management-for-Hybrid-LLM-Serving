@@ -5,6 +5,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+import torch
 
 from flexengine.engine.config import EngineConfig
 from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
@@ -14,11 +15,13 @@ from flexengine.engine.scheduler.state import Request
 from flexengine.engine.scheduler.state_aware import StateAwareScheduler
 
 
-def profile():
+def profile(device="cpu"):
     # Synthetic weight sizes exercise both cold-start bounds without loading a model.
     model = SimpleNamespace(parameters=lambda: [SimpleNamespace(nbytes=n) for n in (100_000_000, 200_000_000)])
     config = SimpleNamespace(model_type="test", layer_types=["linear_attention", "full_attention", "mamba"])
-    return ArchitectureCost(SimpleNamespace(model=model, config=config), kv_per_token=3000, state_bytes=30_000_000)
+    return ArchitectureCost(
+        SimpleNamespace(model=model, config=config, device=device), kv_per_token=3000, state_bytes=30_000_000
+    )
 
 
 def test_memory_compute_and_replay_costs():
@@ -33,6 +36,7 @@ def test_memory_compute_and_replay_costs():
 def test_calibration_uses_p95_and_keeps_models_and_operations_separate():
     cost = profile()
     cold = profile()
+    cost.observe(128, 0, 0, 1, 1000.0)  # First prefill is warmup.
     for scale in range(1, 21):
         cost.observe(128, 0, 0, 1, cold.predict(128) * scale)
     assert cost.predict(128) == pytest.approx(cold.predict(128) * 19)
@@ -59,33 +63,41 @@ def trace_step(cost):
     }
 
 
-def write_trace(path, config, steps):
-    metadata = {"model": config.model, "model_revision": config.model_revision, "config": vars(config)}
+def write_trace(path, config, steps, **hardware):
+    metadata = {"model": config.model, "model_revision": config.model_revision, "config": vars(config), **hardware}
     (path / "run_metadata.json").write_text(json.dumps(metadata), encoding="utf8")
     (path / "steps.jsonl").write_text("".join(json.dumps(step) + "\n" for step in steps), encoding="utf8")
 
 
 @pytest.mark.parametrize(("device", "expected"), [("cuda:1", 3.5), ("cpu", 6.25)])
-def test_trace_calibration_seeds_bins_without_online_observations(tmp_path, device, expected):
-    cost = profile()
+def test_trace_calibration_seeds_bins_without_online_observations(tmp_path, monkeypatch, device, expected):
+    props = SimpleNamespace(name="Fake", total_memory=1024, major=12, minor=0, multi_processor_count=64)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _: props)
+    cost = profile(device)
     config = EngineConfig(device=device, model_revision="abc")
     steps = [trace_step(cost) for _ in range(205)]
     del steps[0]["context_tokens"]  # A legacy row must not be treated as zero context.
     if device == "cpu":
         for step in steps:
             step["gpu_ms"] = None
-    write_trace(tmp_path, config, steps)
+    steps[1]["cost_model"]["last_warmup"] = True
+    write_trace(tmp_path, config, steps, **cost.hardware)
     current = replace(
         config, device="cuda:0" if device.startswith("cuda") else "cpu", scheduler_policy="state_aware"
     )
-    assert cost.calibrate(tmp_path, current) == 204
+    assert cost.calibrate(tmp_path, current) == 203
     assert cost.predict(32, 1, 1024, 2) == pytest.approx(expected)
-    assert cost.stats()["offline_samples"] == 204
+    assert cost.stats()["offline_samples"] == 203
     assert cost.stats()["observations"] == cost.bad_windows == 0
     assert not cost.errors and not cost.fallback
+    assert cost.stats()["offline_warmup"] == 1
+    cost.observe(32, 1, 1024, 2, 1000.0)
+    assert cost.predict(32, 1, 1024, 2) == pytest.approx(expected)
+    assert not cost.errors
     cost.observe(32, 1, 1024, 2, expected + 5)
-    assert cost.stats()["observations"] == len(cost.errors) == 1
-    assert cost.stats()["offline_samples"] == 204
+    assert cost.stats()["observations"] == 2
+    assert cost.stats()["steady_observations"] == len(cost.errors) == 1
+    assert cost.stats()["offline_samples"] == 203
 
 
 @pytest.mark.parametrize(
@@ -114,11 +126,12 @@ def test_trace_calibration_rejects_incompatible_engine(tmp_path, field, value):
 @pytest.mark.parametrize("field", ["family", "kv_bytes_per_token", "state_bytes_per_request"])
 def test_late_layout_mismatch_leaves_profile_unchanged(tmp_path, field):
     cost = profile()
+    cost.observe(32, 1, 1024, 2, 1000.0)
     cost.observe(32, 1, 1024, 2, 1.5)
     before = cost.stats()
     first, second = trace_step(cost), trace_step(cost)
     second["cost_model"][field] = "incompatible"
-    config = EngineConfig()
+    config = EngineConfig(device="cpu")
     write_trace(tmp_path, config, [first, second])
     with pytest.raises(ValueError, match="layout"):
         cost.calibrate(tmp_path, config)
@@ -126,10 +139,12 @@ def test_late_layout_mismatch_leaves_profile_unchanged(tmp_path, field):
     assert cost.predict(32, 1, 1024, 2) == pytest.approx(1.5)
 
 
-@pytest.mark.parametrize("invalid", [{"gpu_ms": float("nan")}, {"context_tokens": -1}, {"batch_size": 0}])
+@pytest.mark.parametrize(
+    "invalid", [{"executor_wall_ms": float("nan")}, {"context_tokens": -1}, {"batch_size": 0}]
+)
 def test_invalid_and_legacy_steps_cannot_seed_predictions(tmp_path, invalid):
     cost = profile()
-    config = EngineConfig()
+    config = EngineConfig(device="cpu")
     step = trace_step(cost)
     write_trace(tmp_path, config, [step, {**step, **invalid}])
     with pytest.raises(ValueError, match="steps.jsonl:2"):
@@ -144,6 +159,8 @@ def test_invalid_and_legacy_steps_cannot_seed_predictions(tmp_path, invalid):
 def test_fallback_needs_two_consecutive_windows_above_fifteen_percent():
     cost = profile()
 
+    cost.observe(32, 0, 0, 1, 1000.0)
+
     def window(misses):
         for i in range(100):
             actual = cost.predict(32) * (1.1 if i < misses else 0.9)
@@ -155,7 +172,7 @@ def test_fallback_needs_two_consecutive_windows_above_fifteen_percent():
     assert not window(16)
     assert window(16)
     assert not window(0)
-    assert cost.stats()["observations"] == 500
+    assert cost.stats()["steady_observations"] == 500
 
 
 NOW = 100.0
