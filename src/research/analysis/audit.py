@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from flexengine.observability.environment import validate_run_metadata
+from weaveinfer.observability.environment import validate_run_metadata
 
 
 def nonempty_lines(path: Path) -> int:

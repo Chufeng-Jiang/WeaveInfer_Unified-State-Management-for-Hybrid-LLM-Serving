@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import torch
 
-from flexengine.scheduler.cost_model.model import ArchitectureCost
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost
 
 
 def replay(steps, boundary, cost):

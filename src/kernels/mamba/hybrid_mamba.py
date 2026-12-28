@@ -102,7 +102,7 @@ def selective_update(mixer, xbc, dt, recurrent_pool, slot_ids, layer_index, acti
 
 def mamba_decode(mixer, hidden, conv_pool, recurrent_pool, slot_ids, layer_index, active):
     """One independent token per active slot. The caller validates slot leases."""
-    from flexengine.kernels.deltanet.hybrid_qwen import slot_conv1d
+    from weaveinfer.kernels.deltanet.hybrid_qwen import slot_conv1d
 
     if (mixer.activation not in ("silu", "swish")
             or conv_pool.shape[2:] != (mixer.conv_dim, mixer.conv_kernel_size)

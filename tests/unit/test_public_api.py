@@ -27,17 +27,17 @@ import pytest
     ],
 )
 def test_single_public_module_tree(old, new):
-    canonical = import_module(f"flexengine.{new}")
-    assert canonical.__name__ == f"flexengine.{new}"
+    canonical = import_module(f"weaveinfer.{new}")
+    assert canonical.__name__ == f"weaveinfer.{new}"
     with pytest.raises(ModuleNotFoundError):
-        import_module(f"flexengine.{old}")
+        import_module(f"weaveinfer.{old}")
 
 
 def test_source_cli_outside_checkout(tmp_path):
     root = Path(__file__).resolve().parents[2]
     env = dict(os.environ, PYTHONPATH=str(root / "src"), CUDA_VISIBLE_DEVICES="", HF_HUB_OFFLINE="1")
     proc = subprocess.run(
-        [sys.executable, "-m", "flexengine", "benchmark", "--help"],
+        [sys.executable, "-m", "weaveinfer", "benchmark", "--help"],
         cwd=tmp_path,
         env=env,
         timeout=60,

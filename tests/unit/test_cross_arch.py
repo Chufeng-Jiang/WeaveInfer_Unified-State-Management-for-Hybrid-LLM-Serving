@@ -8,8 +8,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from flexengine.research.experiments import cross_arch as cross
-from flexengine.serving.cli.server import build_parser
+from weaveinfer.research.experiments import cross_arch as cross
+from weaveinfer.serving.cli.server import build_parser
 
 
 def test_default_matrix_replays_one_trace_and_continues(tmp_path, monkeypatch):
@@ -55,7 +55,7 @@ def test_cross_arch_cli_and_validation(tmp_path, monkeypatch, model):
         "prefix_saved_tokens": 128, "requests_total": 7, "requests_completed": 7,
         "hybrid_state": None if model in cross.DENSE else state,
     }
-    metrics = 'flex_requests_total 7.0\nflex_hybrid_state_slots{status="active"} 0\n'
+    metrics = 'weaveinfer_requests_total 7.0\nweaveinfer_hybrid_state_slots{status="active"} 0\n'
     summary = {
         "offered_requests": 6, "completed_requests": 6, "failures": 0, "status_counts": {"200": 6},
         "e2e_slo_pass_count": 5, "arrival_goodput_requests_per_sec": 5, "e2e_ttft_p99_ms": 624.5,
@@ -70,7 +70,7 @@ def test_cross_arch_cli_and_validation(tmp_path, monkeypatch, model):
         assert args.policy == "state_aware" and args.model == model and args.attention == "triton"
         assert args.checkpoint_policy == "adaptive" and args.prefix_cache and not args.cuda_graph
         assert args.prefill_chunk_size == args.checkpoint_interval == 32 and args.max_num_seqs == 2
-        assert env["FLEX_TRACE_IDENTITY"] == cross.TRACE_ID
+        assert env["WEAVEINFER_TRACE_IDENTITY"] == cross.TRACE_ID
         path = Path(args.trace_dir)
         path.mkdir()
         config = {"model": model, "model_revision": args.model_revision, "scheduler_policy": args.policy}
@@ -115,9 +115,9 @@ def test_cross_arch_cli_and_validation(tmp_path, monkeypatch, model):
 def test_unified_cli_propagates_matrix_exit_status(monkeypatch):
     import sys
 
-    from flexengine.serving.cli import main
+    from weaveinfer.serving.cli import main
 
-    monkeypatch.setattr(sys, "argv", ["flexengine"])
+    monkeypatch.setattr(sys, "argv", ["weaveinfer"])
     monkeypatch.setattr(cross, "main", lambda: 1)
     with pytest.raises(SystemExit) as failure:
         main(["cross-arch", "--output", "unused"])

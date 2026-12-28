@@ -21,5 +21,5 @@ jobs:
           python -m pip install --force-reinstall --no-deps dist/*.whl
           cd "$RUNNER_TEMP"
           python -I "$GITHUB_WORKSPACE/scripts/check_install.py"
-          flexengine --help
-          flexengine benchmark run --config "$GITHUB_WORKSPACE/benchmarks/configs/phase1.json" --dry-run
+          weaveinfer --help
+          weaveinfer benchmark run --config "$GITHUB_WORKSPACE/benchmarks/configs/phase1.json" --dry-run

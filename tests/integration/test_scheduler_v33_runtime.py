@@ -6,12 +6,12 @@ from time import monotonic
 import pytest
 from conftest import TinyAdapter
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.request import Request, State
-from flexengine.engine.runtime import Engine
-from flexengine.research.experiments.compare_versions import WINDOW, mixed_workload
-from flexengine.scheduler.cost_model.model import CostEstimate
-from flexengine.serving.cli.server import apply_args, build_parser
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.request import Request, State
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.research.experiments.compare_versions import WINDOW, mixed_workload
+from weaveinfer.scheduler.cost_model.model import CostEstimate
+from weaveinfer.serving.cli.server import apply_args, build_parser
 
 
 def streams(n):
@@ -72,7 +72,7 @@ def test_auto_policy_changes_admission_and_pressure_ordering(conf):
 @pytest.mark.parametrize("policy", ["auto", "memory_aware", "state_aware"])
 def test_end_to_end_dynamic_config_and_trace(tmp_path, conf, policy, monkeypatch):
     for key in ["SCHEDULER_POLICY", "POLICY_WINDOW", "POLICY_MIN_DWELL", "TTFT_SLO_MS", "ITL_SLO_MS"]:
-        monkeypatch.setenv(f"FLEX_{key}", "")
+        monkeypatch.setenv(f"WEAVEINFER_{key}", "")
     args = build_parser().parse_args(["--policy", policy, "--policy-window", "2", "--policy-min-dwell", "1",
                                      "--ttft-slo-ms", "1200", "--itl-slo-ms", "150"])
     apply_args(args)

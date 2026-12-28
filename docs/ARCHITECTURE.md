@@ -1,4 +1,4 @@
-# FlexEngine 5.0 架构与迁移
+# WeaveInfer 5.0 架构与迁移
 
 一个服务进程加载一个模型。一个工作线程负责 GPU 上的推理。请求提交、调度、取消、状态提交和结束都通过同一把引擎锁串行化。HTTP 层负责连接与流式传输，推理层通过请求事件队列交付结果。
 
@@ -20,7 +20,7 @@ flowchart TD
 
 ## 模块与职责
 
-源码根目录为 `src/`。安装包名为 `flexengine-runtime`，Python 包名为 `flexengine`。[打包配置](../pyproject.toml)将包根直接映射到源码根目录。在源码环境执行 `PYTHONPATH=src python -m flexengine` 时，[入口文件](../src/flexengine.py)加载同一个包及命令分派器。
+源码根目录为 `src/`。安装包名为 `weaveinfer-runtime`，Python 包名为 `weaveinfer`。[打包配置](../pyproject.toml)将包根直接映射到源码根目录。在源码环境执行 `PYTHONPATH=src python -m weaveinfer` 时，[入口文件](../src/weaveinfer.py)加载同一个包及命令分派器。
 
 | 目录 | 职责 |
 | --- | --- |
@@ -68,7 +68,7 @@ flowchart TD
 
 ## 从 4.x 迁移
 
-5.0 删除旧模块和转发别名。下表路径均省略 `flexengine.` 前缀。
+5.0 删除旧模块和转发别名。下表路径均省略 `weaveinfer.` 前缀。
 
 | 原导入 | 当前导入 |
 | --- | --- |
@@ -82,6 +82,6 @@ flowchart TD
 | `inference.models.registry`、`inference.attention.*` | `models.registry`、`kernels.attention.*` |
 | `operations.observability.*` | `observability.*` |
 
-外部适配器需要实现三参数前向方法并读取显式传入的批次信息。构造引擎仍使用 `from flexengine.engine.runtime import Engine`。独立服务命令仍为 `flexengine serve`。HTTP 压测使用 `flexengine benchmark replay`，计划中的本项目引擎名统一为 `flexengine`。
+外部适配器需要实现三参数前向方法并读取显式传入的批次信息。更名后，Python 包和命令行入口由 `flexengine` 改为 `weaveinfer`。构造引擎使用 `from weaveinfer.engine.runtime import Engine`。独立服务命令为 `weaveinfer serve`。HTTP 压测使用 `weaveinfer benchmark replay`，计划中的本项目引擎名统一为 `weaveinfer`。
 
 历史报告保留当时的指标和版本号。重现历史程序请使用对应的 Git 快照。新实验按[基准指南](../benchmarks/configs/README.md)创建独立清单，保持同一轮的源码、权重和请求参数不变。

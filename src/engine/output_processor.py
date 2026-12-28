@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import time
 
-from flexengine.core.request import Event, State
-from flexengine.execution.sampling.sampler import sample
+from weaveinfer.core.request import Event, State
+from weaveinfer.execution.sampling.sampler import sample
 
 
 class OutputProcessor:

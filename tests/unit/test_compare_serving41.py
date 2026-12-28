@@ -10,9 +10,9 @@ from runpy import run_path
 
 import pytest
 
-from flexengine.research.benchmark.production import canonical_json
-from flexengine.research.benchmark.production_http import summarize
-from flexengine.research.benchmark.production_workload import Case
+from weaveinfer.research.benchmark.production import canonical_json
+from weaveinfer.research.benchmark.production_http import summarize
+from weaveinfer.research.benchmark.production_workload import Case
 
 script = run_path(str(Path(__file__).resolve().parents[2] / "scripts" / "compare_serving41.py"))
 compare = script["compare"]
@@ -31,7 +31,7 @@ def digest(data):
     return hashlib.sha256(canonical_json(data).encode()).hexdigest()
 
 
-def suite(root, *, independent=False, prompt="abc", fail=False, wall=2, engine="flexengine"):
+def suite(root, *, independent=False, prompt="abc", fail=False, wall=2, engine="weaveinfer"):
     case = Case("Qwen/Qwen3.5-9B", engine, 2, 3, 2, 0, "burst", "low")
     cfg = dict.fromkeys(RESOURCE_KEYS, 8)
     cfg.update(model=case.model, model_revision="rev", dtype="bfloat16", max_num_seqs=2)

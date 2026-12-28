@@ -7,8 +7,8 @@ import types
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
 
 
 class TinyTokenizer:

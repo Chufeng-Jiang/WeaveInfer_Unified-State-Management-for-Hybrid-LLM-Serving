@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from flexengine.core.config import EngineConfig
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.experiments.matrix import load_matrix
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.experiments.matrix import load_matrix
 
 MODELS = {"Qwen/Qwen3-4B", "Qwen/Qwen3.5-4B", "Qwen/Qwen3-8B", "Qwen/Qwen3.5-9B"}
 
@@ -13,10 +13,10 @@ MODELS = {"Qwen/Qwen3-4B", "Qwen/Qwen3.5-4B", "Qwen/Qwen3-8B", "Qwen/Qwen3.5-9B"
 @pytest.mark.parametrize("model", sorted(MODELS | {"Qwen/Qwen3.5-0.8B", "allenai/Olmo-Hybrid-7B",
                                                  "nvidia/NVIDIA-Nemotron-Nano-9B-v2"}))
 def test_service_uses_validated_revision_unless_overridden(model, monkeypatch):
-    monkeypatch.setenv("FLEX_MODEL", model)
-    monkeypatch.delenv("FLEX_MODEL_REVISION", raising=False)
+    monkeypatch.setenv("WEAVEINFER_MODEL", model)
+    monkeypatch.delenv("WEAVEINFER_MODEL_REVISION", raising=False)
     assert EngineConfig.from_env().model_revision == MODEL_REVISIONS[model]
-    monkeypatch.setenv("FLEX_MODEL_REVISION", "other")
+    monkeypatch.setenv("WEAVEINFER_MODEL_REVISION", "other")
     assert EngineConfig.from_env().model_revision == "other"
 
 

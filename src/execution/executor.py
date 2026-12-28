@@ -8,10 +8,10 @@ from dataclasses import dataclass
 
 import torch
 
-from flexengine.execution.graphs.cuda_graph import DecodeGraphManager
-from flexengine.execution.sampling.sampler import batched_greedy
-from flexengine.execution.state import BatchExecution
-from flexengine.observability.traces import nvtx
+from weaveinfer.execution.graphs.cuda_graph import DecodeGraphManager
+from weaveinfer.execution.sampling.sampler import batched_greedy
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.observability.traces import nvtx
 
 
 def sampling_rows(chunks, running):
@@ -47,11 +47,11 @@ class ModelExecutor:
         self.graph_manager = None
         self.graph_scratch_blocks: list[int] = []
         if hybrid and config.cuda_graph:
-            from flexengine.execution.graphs.hybrid_graph import HybridGraphs
+            from weaveinfer.execution.graphs.hybrid_graph import HybridGraphs
 
             self.graph_manager = HybridGraphs(adapter, self.cache, config, execution)
             if execution.capabilities.grouped_prefill and dtype == torch.bfloat16:
-                from flexengine.execution.graphs.chunk_graph import ChunkGraph
+                from weaveinfer.execution.graphs.chunk_graph import ChunkGraph
 
                 for length in (64, 128):
                     if length <= min(
@@ -60,7 +60,7 @@ class ModelExecutor:
                         execution.chunk_graphs[length] = ChunkGraph(self.cache.state_pool, length)
         elif config.cuda_graph and self.cache.device.type == "cuda" and hasattr(adapter, "decode_static"):
             self.graph_manager = DecodeGraphManager(self.cache.device)
-            scratch_id = "__flex_graph_scratch__"
+            scratch_id = "__weaveinfer_graph_scratch__"
             self.cache.reserve(scratch_id, max(self.graph_manager.buckets) * config.kv_block_size)
             self.graph_scratch_blocks = list(self.cache.tables[scratch_id])
 

@@ -6,16 +6,16 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.execution.state import BatchExecution
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
-    pytest.mark.skipif(os.getenv("FLEX_RUN_HYBRID_TESTS") != "1", reason="real hybrid weights disabled"),
+    pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_HYBRID_TESTS") != "1", reason="real hybrid weights disabled"),
 ]
 
 

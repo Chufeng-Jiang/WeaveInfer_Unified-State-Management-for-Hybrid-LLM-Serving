@@ -13,8 +13,8 @@ from pathlib import Path
 
 import httpx
 
-from flexengine import __version__
-from flexengine.models.revisions import MODEL_REVISIONS
+from weaveinfer import __version__
+from weaveinfer.models.revisions import MODEL_REVISIONS
 
 
 def command(case, *, python, port, log_dir, blocks, cold_slots=4, compression="fp32", model_path=None,
@@ -30,12 +30,12 @@ def command(case, *, python, port, log_dir, blocks, cold_slots=4, compression="f
     revision = MODEL_REVISIONS[model]
     address = ["--host", "127.0.0.1", "--port", str(port)]
     base = [str(python), "-m"]
-    if engine == "flexengine":
+    if engine == "weaveinfer":
         # Reserve the pinned dense graph scratch pages separately.
         if not hybrid:
-            from flexengine.execution.graphs.cuda_graph import DecodeGraphManager
+            from weaveinfer.execution.graphs.cuda_graph import DecodeGraphManager
             blocks += max(DecodeGraphManager("cuda:0").buckets)
-        cmd = [*base, "flexengine.serving.cli.server", *address, "--model", model, "--model-revision", revision,
+        cmd = [*base, "weaveinfer.serving.cli.server", *address, "--model", model, "--model-revision", revision,
                "--attention", "triton", "--policy", "auto",
                "--max-num-seqs", str(concurrency), "--hybrid-state-slots", str(concurrency),
                "--max-model-len", str(length), "--token-budget", "512", "--prefill-chunk-size", "256",
@@ -60,7 +60,7 @@ def command(case, *, python, port, log_dir, blocks, cold_slots=4, compression="f
                "--max-num-batched-tokens", "512", "--enable-prefix-caching",
                "--max-cudagraph-capture-size", str(concurrency), "--gpu-memory-utilization", "0.80"]
         if case.pressure != "low":
-            from flexengine.research.benchmark.production_workload import LAYOUT
+            from weaveinfer.research.benchmark.production_workload import LAYOUT
 
             # vLLM sizes its own hybrid pages. This is a target byte budget,
             # not a guarantee about the number of pages built by the engine.
@@ -124,25 +124,27 @@ def server(case, log_dir, blocks, *, port=8080, startup_timeout=480, external=No
         probe.bind(("127.0.0.1", port))
         probe.listen(1)
     engine = case.engine
-    env = {k: v for k, v in os.environ.items() if not k.startswith("FLEX_") and k != "PYTHONPATH"}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("WEAVEINFER_") and k != "PYTHONPATH"}
     env.update(OMP_NUM_THREADS="4", TOKENIZERS_PARALLELISM="false",
                VLLM_NO_USAGE_STATS="1", DO_NOT_TRACK="1")
     python = sys.executable
-    if engine == "flexengine":
+    if engine == "weaveinfer":
         if model_path:
             env["HF_HUB_CACHE"] = str(Path(model_path).resolve().parents[2])
         package = Path(__file__).resolve().parents[2]
-        src = package.parent if package.name == "flexengine" else package
+        src = package.parent if package.name == "weaveinfer" else package
         expected = __version__
         if source is not None:
             src = Path(source).resolve() / "src"
             if not source_version:
                 raise ValueError("explicit source requires an expected source version")
+            if not (src / "weaveinfer.py").is_file():
+                raise ValueError("Explicit source requires a WeaveInfer checkout with src/weaveinfer.py")
             expected = source_version
             init = src / "__init__.py"
             if f'__version__ = "{expected}"' not in init.read_text():
                 raise ValueError(f"Incorrect source version for {engine}")
-        env.update(PYTHONPATH=str(src), FLEX_DTYPE="bfloat16")
+        env.update(PYTHONPATH=str(src), WEAVEINFER_DTYPE="bfloat16")
     elif external:
         python = str(Path(external).absolute())
     else:
@@ -171,13 +173,13 @@ def server(case, log_dir, blocks, *, port=8080, startup_timeout=480, external=No
                 if process.poll() is not None:
                     raise RuntimeError(f"Server exited with {process.returncode}, see {log_dir}/server.log")
                 try:
-                    endpoint = "/healthz" if engine == "flexengine" else "/v1/models"
+                    endpoint = "/healthz" if engine == "weaveinfer" else "/v1/models"
                     response = client.get(url + endpoint, timeout=2)
                     if response.status_code == 200:
                         data = response.json()
-                        if engine != "flexengine" and case.model not in {m["id"] for m in data["data"]}:
+                        if engine != "weaveinfer" and case.model not in {m["id"] for m in data["data"]}:
                             raise RuntimeError("server model mismatch")
-                        if engine == "flexengine":
+                        if engine == "weaveinfer":
                             spec = client.get(url + "/openapi.json", timeout=5).raise_for_status().json()
                             ready = client.get(url + "/readyz", timeout=5).raise_for_status().json()
                             if spec["info"]["version"] != expected or ready["model"] != case.model:
@@ -194,7 +196,7 @@ def server(case, log_dir, blocks, *, port=8080, startup_timeout=480, external=No
             yield url
             if process.poll() is not None:
                 raise RuntimeError("server stopped during the run")
-            if engine == "flexengine":
+            if engine == "weaveinfer":
                 health = client.get(url + "/healthz", timeout=10).raise_for_status().json()
                 (log_dir / "health.json").write_text(json.dumps(health, indent=2))
                 if health["fault"] or health["running"] or health["waiting"]:

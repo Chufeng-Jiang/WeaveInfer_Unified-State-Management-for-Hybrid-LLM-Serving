@@ -1,4 +1,4 @@
-"""Exercise a dedicated loopback FlexEngine server, including real SSE disconnects."""
+"""Exercise a dedicated loopback WeaveInfer server, including real SSE disconnects."""
 from __future__ import annotations
 
 import argparse

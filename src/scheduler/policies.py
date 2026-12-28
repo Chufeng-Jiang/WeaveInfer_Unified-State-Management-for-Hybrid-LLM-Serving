@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from time import monotonic
 
-from flexengine.core.batch import Chunk
-from flexengine.core.request import Request
+from weaveinfer.core.batch import Chunk
+from weaveinfer.core.request import Request
 
 
 class Scheduler:

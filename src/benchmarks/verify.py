@@ -6,15 +6,15 @@ import re
 from dataclasses import asdict
 from pathlib import Path
 
-from flexengine.benchmarks.config import NEMOTRON
-from flexengine.benchmarks.state import check, obj, records
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production import canonical_json, verify_requests
-from flexengine.research.benchmark.production_http import summarize
-from flexengine.research.benchmark.production_workload import arrivals
+from weaveinfer.benchmarks.config import NEMOTRON
+from weaveinfer.benchmarks.state import check, obj, records
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.production import canonical_json, verify_requests
+from weaveinfer.research.benchmark.production_http import summarize
+from weaveinfer.research.benchmark.production_workload import arrivals
 
 SERVER_MODULES = {
-    "flexengine": "flexengine.serving.cli.server",
+    "weaveinfer": "weaveinfer.serving.cli.server",
     "vllm": "vllm.entrypoints.openai.api_server",
     "sglang": "sglang.launch_server",
 }
@@ -43,7 +43,7 @@ def verify_server(directory, case, plan):
     length = flag(cmd, "--context-length" if engine == "sglang" else "--max-model-len")
     check((cap, length) == (str(cap_case.concurrency), str(context)), "server concurrency or context limit")
     check("--profile-kernels" not in cmd and "--quantization" not in cmd, "non-baseline execution")
-    if engine == "flexengine":
+    if engine == "weaveinfer":
         check(flag(cmd, "--model") == model and flag(cmd, "--model-revision") == rev, "wrong model")
         cfg = obj(directory / "trace/run_metadata.json")["config"]
         compare(
@@ -208,7 +208,7 @@ def verify_case(f, case, seed, trace_ids, plan):
             and 0 <= row["output_tokens"] <= case.output_length,
             "token counts",
         )
-        check(row["token_source"] == ("engine" if case.engine == "flexengine" else "usage"), "token provenance")
+        check(row["token_source"] == ("engine" if case.engine == "weaveinfer" else "usage"), "token provenance")
         rid = row["server_request_id"]
         check(rid and rid not in trace_ids, "missing or reused completion id")
         trace_ids[rid] = (
@@ -246,14 +246,14 @@ def verify_trace(path, ids):
         rid = row["request_id"]
         if rid not in ids:
             continue
-        check(rid not in seen and not row["error"] and row["state"] == "finished", "invalid Flex trace")
+        check(rid not in seen and not row["error"] and row["state"] == "finished", "invalid WeaveInfer trace")
         seen.add(rid)
         check(
             ids[rid] == (row["prompt_tokens"], row["output_tokens"], row["finish_reason"], row["itl_ms"]),
-            "client and Flex trace mismatch",
+            "client and WeaveInfer trace mismatch",
         )
         check(
             len(row["itl_ms"]) == row["output_tokens"] - 1 and all(0 <= ms < math.inf for ms in row["itl_ms"]),
             "missing or invalid token intervals",
         )
-    check(seen == ids.keys(), "missing Flex request trace")
+    check(seen == ids.keys(), "missing WeaveInfer request trace")

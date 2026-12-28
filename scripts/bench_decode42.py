@@ -1,4 +1,4 @@
-"""Matched Qwen3.5 decode measurements on one GPU using the current FlexEngine API.
+"""Matched Qwen3.5 decode measurements on one GPU using the current WeaveInfer API.
 
     python scripts/bench_decode42.py --model Qwen/Qwen3.5-4B --output results/4b.json
 
@@ -27,14 +27,14 @@ from time import perf_counter_ns
 
 import torch
 
-from flexengine import __version__
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.execution.state import BatchExecution
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.statistics import percentile
-from flexengine.scheduler.policies import Chunk
+from weaveinfer import __version__
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.statistics import percentile
+from weaveinfer.scheduler.policies import Chunk
 
 MODELS = ("Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B")
 TIMERS = ("graph", "gpu", "wall")

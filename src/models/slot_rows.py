@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 import torch
 
-from flexengine.execution.capabilities import ExecutionCapabilities
-from flexengine.models.linear_state import paged_attention
+from weaveinfer.execution.capabilities import ExecutionCapabilities
+from weaveinfer.models.linear_state import paged_attention
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,7 @@ class SlotRows:
 def slot_attention(q, k, v, chunks, cache, layer, positions, backend, rows):
     if rows is None or rows.tables is None:
         return paged_attention(q, k, v, chunks, cache, layer, positions, backend)
-    from flexengine.kernels.attention.paged_attention import scatter_decode_kv, triton_paged_decode_batch
+    from weaveinfer.kernels.attention.paged_attention import scatter_decode_kv, triton_paged_decode_batch
 
     # Captured padding can alias the first slot and KV page. Every device
     # write (including the KV scatter) must be guarded by the active mask.

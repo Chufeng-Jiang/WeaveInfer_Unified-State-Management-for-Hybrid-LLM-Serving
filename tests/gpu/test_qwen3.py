@@ -6,11 +6,11 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("hybrid", [False, True])
@@ -50,8 +50,8 @@ def test_interleaved_qwen3(hybrid):
 def isolated_gpu_model():
     # FastAPI and TestClient can keep the previous engine alive in cycles
     # until Python's next GC. Only one full checkpoint should reside on GPU.
-    if os.getenv("FLEX_RUN_QWEN3_TESTS") != "1":
-        pytest.skip("Set FLEX_RUN_QWEN3_TESTS=1 to load official Qwen3 family weights")
+    if os.getenv("WEAVEINFER_RUN_QWEN3_TESTS") != "1":
+        pytest.skip("Set WEAVEINFER_RUN_QWEN3_TESTS=1 to load official Qwen3 family weights")
     gc.collect()
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
@@ -66,9 +66,9 @@ def isolated_gpu_model():
 def test_official_qwen3(model):
     from fastapi.testclient import TestClient
 
-    from flexengine.core.config import EngineConfig
-    from flexengine.engine.runtime import Engine
-    from flexengine.serving.api.server import create_app
+    from weaveinfer.core.config import EngineConfig
+    from weaveinfer.engine.runtime import Engine
+    from weaveinfer.serving.api.server import create_app
 
     revision = MODEL_REVISIONS[model]
     adapter = QwenAdapter.from_pretrained(model, revision=revision, dtype="bfloat16", attention_backend="triton")
@@ -126,8 +126,8 @@ def test_official_qwen3(model):
 
 
 def _check_prefix_pressure(config, adapter):
-    from flexengine.core.request import State
-    from flexengine.engine.runtime import Engine
+    from weaveinfer.core.request import State
+    from weaveinfer.engine.runtime import Engine
 
     limited = replace(config, prefix_cache=True, cuda_graph=False, max_model_len=16,
                       kv_num_blocks=4, kv_block_size=4, prefill_chunk_size=16)

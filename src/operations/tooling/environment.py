@@ -9,9 +9,9 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.observability.environment import collect_environment
-from flexengine.operations.paths import ROOT
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.observability.environment import collect_environment
+from weaveinfer.operations.paths import ROOT
 
 
 def command(*args: str) -> str:
@@ -44,7 +44,7 @@ def export_main() -> None:
         if not path.is_file():
             parser.error(f"missing Python executable {path}")
     output.mkdir(parents=True, exist_ok=True)
-    main_count = freeze(main, output / "requirements-flexengine.txt")
+    main_count = freeze(main, output / "requirements-weaveinfer.txt")
     vllm_count = freeze(vllm, output / "requirements-vllm.txt")
     torch_data = json.loads(
         command(
@@ -65,7 +65,7 @@ def export_main() -> None:
         "triton": command(str(main), "-c", "import triton; print(triton.__version__)"),
         "transformers": command(str(main), "-c", "import transformers; print(transformers.__version__)"),
         "vllm": command(str(vllm), "-c", "import vllm; print(vllm.__version__)"),
-        "package_counts": {"flexengine": main_count, "vllm": vllm_count},
+        "package_counts": {"weaveinfer": main_count, "vllm": vllm_count},
         "model_revisions": MODEL_REVISIONS,
     }
     (output / "system.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf8")

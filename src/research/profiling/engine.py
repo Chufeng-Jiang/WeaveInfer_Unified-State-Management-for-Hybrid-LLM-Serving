@@ -1,16 +1,16 @@
 """Run a deterministic in-process workload for NVTX/CUDA-event profiling.
 
-nsys profile --trace=cuda,nvtx,osrt --sample=none -o /tmp/flex_profile \\
-  python -m flexengine.research.profiling.engine --steps 100 --batch-size 4
+nsys profile --trace=cuda,nvtx,osrt --sample=none -o /tmp/weaveinfer_profile \\
+  python -m weaveinfer.research.profiling.engine --steps 100 --batch-size 4
 """
 import argparse
 import json
 import time
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.request import TERMINAL
-from flexengine.engine.runtime import Engine
-from flexengine.models.registry import load_adapter
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.request import TERMINAL
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.models.registry import load_adapter
 
 
 def main():

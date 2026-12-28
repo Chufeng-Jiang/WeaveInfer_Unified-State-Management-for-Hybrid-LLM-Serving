@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from flexengine.research.benchmark import production
+from weaveinfer.research.benchmark import production
 
 script = run_path(str(Path(__file__).resolve().parents[2] / "scripts" / "bench_capacity42.py"))
 parse_args = script["parse_args"]

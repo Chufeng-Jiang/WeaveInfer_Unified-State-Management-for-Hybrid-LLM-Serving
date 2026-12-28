@@ -6,8 +6,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from flexengine.research.analysis.compare_versions import compare, main
-from flexengine.research.experiments import compare_versions as experiment
+from weaveinfer.research.analysis.compare_versions import compare, main
+from weaveinfer.research.experiments import compare_versions as experiment
 
 MODEL = "Qwen/Qwen3.5-4B"
 IDENTITY = "fixed-transit"
@@ -169,64 +169,40 @@ def test_replayed_copy_is_not_an_independent_repeat(tmp_path):
 
 @pytest.fixture
 def matrices(tmp_path, monkeypatch):
-    source = tmp_path / "baseline"
-    other = tmp_path / "baseline33"
-    for path in (source, other):
-        package = path / "src/flexengine"
-        package.mkdir(parents=True)
-        (package / "__init__.py").touch()
     calls = []
 
-    def replay(root, directory, model, variant, repetition, port, max_num_seqs):
-        assert max_num_seqs == 4
-        calls.append((directory, variant, repetition))
+    def replay(root, model, variant, repetition, port, max_num_seqs):
+        calls.append((variant, repetition))
 
     monkeypatch.setattr(experiment, "run_one", replay)
-    args = ["--baseline", str(source), "--models", MODEL, "--output", str(tmp_path / "report")]
-    return args, calls, source, other
+    return ["--models", MODEL, "--output", str(tmp_path / "report")], calls
 
 
-def test_three_versions_rotate_in_source_order_and_share_trace(tmp_path, matrices):
-    args, calls, source, other = matrices
-    trace_path = tmp_path / "report" / "workload.json"
-    args = [*args, "--baseline-33", str(other)]
-    experiment.main([*args, "--rounds", "1", "--variants", "v32_state_aware", "v33_state_aware", "v33_auto"])
-    assert calls == [(source, "v32_state_aware", 1), (other, "v33_state_aware", 1), (other, "v33_auto", 1)]
-    old = trace_path.read_bytes()
-    assert json.loads(old)["trace_identity"] == "hybrid-scheduler-v33-mixed-24"
-    calls.clear()
-    experiment.main([*args, "--variants", "v32_state_aware", "v33_auto", "v50_auto"])
-    assert trace_path.read_bytes() == old
-    order = [(source, "v32_state_aware"), (other, "v33_auto"), (experiment.ROOT, "v50_auto")]
-    assert calls == [(path, variant, i + 1) for i in range(3) for path, variant in order[i:] + order[:i]]
-
-
-def test_current_and_frozen_sources_use_separate_graph_variants(matrices):
-    args, calls, source, _ = matrices
-    experiment.main(["--baseline-42", str(source), *args[2:], "--rounds", "1"])
-    assert calls == [
-        (source, "v42_auto", 1), (source, "v42g_auto", 1),
-        (experiment.ROOT, "v50_auto", 1), (experiment.ROOT, "v50g_auto", 1),
-    ]
+def test_current_variants_rotate_and_share_trace(tmp_path, matrices):
+    args, calls = matrices
+    experiment.main([*args, "--rounds", "1", "2"])
+    assert calls == [("v50_auto", 1), ("v50g_auto", 1), ("v50g_auto", 2), ("v50_auto", 2)]
+    trace = tmp_path / "report" / "workload.json"
+    original = trace.read_bytes()
+    experiment.main([*args, "--variants", "v50_auto", "--rounds", "3"])
+    assert trace.read_bytes() == original
+    assert calls[-1] == ("v50_auto", 3)
 
 
 def test_missing_current_checkout_is_actionable(matrices, tmp_path, monkeypatch, capsys):
-    args, calls, _, _ = matrices
+    args, calls = matrices
     monkeypatch.setattr(experiment, "ROOT", tmp_path)
     with pytest.raises(SystemExit):
         experiment.main(args)
-    assert "current FlexEngine checkout" in capsys.readouterr().err
+    assert "current WeaveInfer checkout" in capsys.readouterr().err
     assert calls == []
 
 
-def test_long_replay_has_independent_trace_and_selected_sources(tmp_path, matrices):
-    args, calls, source, other = matrices
-    args = [*args[2:], "--baseline-331", str(source), "--baseline-33", str(other),
-            "--variants", "v33_state_aware", "v331_state_aware",
-            "--rounds", "1", "--burst-period-ms", "1500", "--bursts", "8"]
+def test_long_replay_has_independent_trace(tmp_path, matrices):
+    args, calls = matrices
+    args = [*args, "--rounds", "1", "--burst-period-ms", "1500", "--bursts", "8"]
     experiment.main([*args, "--max-output-tokens", "64"])
     trace = json.loads((tmp_path / "report" / "workload.json").read_text())
-    assert calls == [(other, "v33_state_aware", 1), (source, "v331_state_aware", 1)]
     assert trace["trace_identity"] != experiment.IDENTITY and trace["arrival_window_s"] == 12
     assert trace["requests"] == experiment.mixed_workload(1500, bursts=8, max_output_tokens=64)
     assert len({r["request_id"] for r in trace["requests"]}) == 48
@@ -237,12 +213,13 @@ def test_long_replay_has_independent_trace_and_selected_sources(tmp_path, matric
 
 
 @pytest.mark.parametrize("extra", [
+    ["--baseline", "."], ["--baseline-42", "."], ["--variants", "v42_auto"],
     ["--max-num-seqs", "0"], ["--max-num-seqs", "-1"],
     ["--bursts", "0"], ["--max-output-tokens", "-1"], ["--max-output-tokens", "513"],
     ["--burst-period-ms", "900"], ["--rounds", "1", "0"], ["--rounds", "1", "1"],
 ])
 def test_invalid_replay_never_launches(matrices, extra):
-    args, calls, _, _ = matrices
+    args, calls = matrices
     with pytest.raises(SystemExit):
         experiment.main(args + extra)
     assert calls == []
@@ -259,7 +236,7 @@ def test_patch_requires_exact_api_version(tmp_path):
 
 @pytest.mark.parametrize("variant", ["v50_auto", "v50g_auto"])
 def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, monkeypatch, variant):
-    from flexengine.serving.cli.server import build_parser
+    from weaveinfer.serving.cli.server import build_parser
 
     commands = []
     probe = MagicMock()
@@ -275,8 +252,6 @@ def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, m
 
     monkeypatch.setattr(experiment, "running_server", capture)
     args = [
-        "--baseline",
-        str(experiment.ROOT),
         "--models",
         MODEL,
         "--variants",
@@ -309,18 +284,6 @@ def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, m
     assert len(commands) == 2
 
 
-@pytest.mark.parametrize(("version", "prefix"), [("3.4.0", "v34"), ("4.0.0", "v40"), ("4.1.0", "v41"), ("4.2.0", "v42")])
-def test_hybrid_runs_use_distinct_sources_and_the_same_trace(matrices, monkeypatch, version, prefix):
-    monkeypatch.setattr(experiment, "__version__", version)
-    args, calls, source, other = matrices
-    experiment.main(["--baseline-331", str(source), "--baseline-332", str(other),
-                     *args[2:], "--rounds", "1"])
-    assert calls == [(source, "v331_auto", 1), (other, "v332_auto", 1),
-                     (experiment.ROOT, prefix + "_auto", 1), (experiment.ROOT, prefix + "g_auto", 1)]
-    with pytest.raises(SystemExit):
-        experiment.main(["--baseline-331", str(source), *args[2:], "--variants", "v332_auto"])
-
-
 @pytest.mark.parametrize(("baseline", "graph"), [("v34_auto", "v34g_auto"), ("v42_auto", "v50g_auto")])
 def test_graph_measurements_must_include_a_replay_after_warmup(tmp_path, baseline, graph):
     _fixture(tmp_path, baseline)
@@ -336,7 +299,7 @@ def test_graph_measurements_must_include_a_replay_after_warmup(tmp_path, baselin
 
 
 def test_held_out_decode_report_requires_each_bucket_once(tmp_path):
-    from flexengine.research.analysis.hybrid_versions import export_decode
+    from weaveinfer.research.analysis.hybrid_versions import export_decode
 
     rows = []
     for model in (MODEL, "Qwen/Qwen3.5-9B"):
@@ -357,3 +320,11 @@ def test_held_out_decode_report_requires_each_bucket_once(tmp_path):
     log.write_text("\n".join(rows).replace('"graph_ms": 1', '"graph_ms": 0'))
     with pytest.raises(ValueError, match="nonpositive"):
         export_decode(log, tmp_path)
+
+
+def test_current_server_env(monkeypatch):
+    monkeypatch.setenv("WEAVEINFER_MODEL", "override")
+    env = experiment._server_env("new")
+    assert env["WEAVEINFER_TRACE_IDENTITY"] == "new"
+    assert env["PYTHONPATH"] == str(experiment.ROOT / "src")
+    assert "WEAVEINFER_MODEL" not in env

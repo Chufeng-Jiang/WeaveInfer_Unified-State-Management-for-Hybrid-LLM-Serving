@@ -6,8 +6,8 @@ from collections import Counter, defaultdict
 from dataclasses import asdict
 from itertools import combinations
 
-from flexengine.benchmarks import state
-from flexengine.benchmarks.verify import verify_case, verify_server, verify_trace
+from weaveinfer.benchmarks import state
+from weaveinfer.benchmarks.verify import verify_case, verify_server, verify_trace
 
 
 def collect(root, plan):
@@ -66,7 +66,7 @@ def collect(root, plan):
                         row.update(
                             values, status="completed" if values["failures"] == 0 else "partial", audited=True
                         )
-                    if engine == "flexengine":
+                    if engine == "weaveinfer":
                         verify_trace(trial / "server/trace/requests.jsonl", ids)
                 except Exception as exc:
                     raise ValueError(f"invalid {engine}/{tag}/{trial.name}: {exc}") from exc

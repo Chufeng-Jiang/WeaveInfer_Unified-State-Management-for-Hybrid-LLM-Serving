@@ -1,1 +1,1 @@
-"""FlexEngine execution graphs."""
+"""WeaveInfer execution graphs."""

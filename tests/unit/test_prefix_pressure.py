@@ -4,8 +4,8 @@ from dataclasses import replace
 import pytest
 from conftest import TinyAdapter
 
-from flexengine.core.request import State
-from flexengine.engine.runtime import Engine
+from weaveinfer.core.request import State
+from weaveinfer.engine.runtime import Engine
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def test_full_prefix_pool_can_serve_a_cold_request(small_pool):
     assert engine.cache.free_blocks == 1
     assert engine.snapshot()["prefix_evictions"] == 1
     if engine.metrics.registry is not None:
-        assert engine.metrics.registry.get_sample_value("flex_prefix_cache_evictions_total") == 1
+        assert engine.metrics.registry.get_sample_value("weaveinfer_prefix_cache_evictions_total") == 1
     assert complete(engine, "ijklmnopX").saved_prefill_tokens == 8
 
 

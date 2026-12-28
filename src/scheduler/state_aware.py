@@ -5,9 +5,9 @@ from collections import deque
 from itertools import chain
 from time import monotonic
 
-from flexengine.execution.capabilities import QWEN_HYBRID, ExecutionCapabilities, packed_plan
-from flexengine.scheduler.controller import PolicyController
-from flexengine.scheduler.policies import Chunk, Scheduler
+from weaveinfer.execution.capabilities import QWEN_HYBRID, ExecutionCapabilities, packed_plan
+from weaveinfer.scheduler.controller import PolicyController
+from weaveinfer.scheduler.policies import Chunk, Scheduler
 
 
 class StateAwareScheduler(Scheduler):

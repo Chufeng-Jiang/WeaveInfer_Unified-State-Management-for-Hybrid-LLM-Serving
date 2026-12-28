@@ -4,13 +4,13 @@ import hashlib
 import json
 import shutil
 
-from flexengine.benchmarks.config import NEMOTRON
-from flexengine.benchmarks.state import atomic
-from flexengine.research.benchmark.production_workload import make_tokenizer, prompts
+from weaveinfer.benchmarks.config import NEMOTRON
+from weaveinfer.benchmarks.state import atomic
+from weaveinfer.research.benchmark.production_workload import make_tokenizer, prompts
 
 
 def prepare(root, plan, tag, base, original):
-    """Verify against the same lexical generator even when FlexEngine is not in this run."""
+    """Verify against the same lexical generator even when WeaveInfer is not in this run."""
     revision = plan.revisions[NEMOTRON]
     folder = root / "nano-no-auto-bos"
     folder.mkdir(parents=True, exist_ok=True)

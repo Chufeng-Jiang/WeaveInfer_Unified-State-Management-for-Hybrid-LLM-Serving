@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import torch
 
-from flexengine.models.batch import SlotAdapter
-from flexengine.models.linear_state import run_delta
-from flexengine.models.slot_rows import slot_attention
+from weaveinfer.models.batch import SlotAdapter
+from weaveinfer.models.linear_state import run_delta
+from weaveinfer.models.slot_rows import slot_attention
 
 
 class OlmoAdapter(SlotAdapter):
@@ -62,7 +62,7 @@ class OlmoAdapter(SlotAdapter):
             if kind == "linear_attention":
                 h = layer.input_layernorm(x)
                 if rows:
-                    from flexengine.kernels.deltanet.hybrid_qwen import delta_decode
+                    from weaveinfer.kernels.deltanet.hybrid_qwen import delta_decode
 
                     pool = cache.state_pool
                     output = delta_decode(layer.linear_attn, h[:count], pool.conv, pool.recurrent,

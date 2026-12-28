@@ -4,16 +4,16 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.execution.capabilities import ExecutionCapabilities
-from flexengine.execution.state import BatchExecution
-from flexengine.scheduler.cost_model.model import _execution_path
-from flexengine.serving.cli.server import apply_args, build_parser
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.execution.capabilities import ExecutionCapabilities
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.scheduler.cost_model.model import _execution_path
+from weaveinfer.serving.cli.server import apply_args, build_parser
 
 
 def test_packed_arithmetic_configuration(monkeypatch):
-    monkeypatch.delenv("FLEX_PACKED_NUMERICS", raising=False)
-    monkeypatch.setenv("FLEX_PACKED_PREFILL", "true")
+    monkeypatch.delenv("WEAVEINFER_PACKED_NUMERICS", raising=False)
+    monkeypatch.setenv("WEAVEINFER_PACKED_PREFILL", "true")
     auto = EngineConfig.from_env()
     assert auto.packed_numerics == "auto"
     for mode in ("fast", "grouped"):
@@ -33,15 +33,15 @@ def test_packed_arithmetic_configuration(monkeypatch):
 def test_grouped_history_and_attention_match_native(device):
     from transformers import Qwen3_5ForCausalLM, Qwen3_5TextConfig
 
-    from flexengine.engine.runtime import Engine
-    from flexengine.models.linear_state import (
+    from weaveinfer.engine.runtime import Engine
+    from weaveinfer.models.linear_state import (
         gather_linear_states,
         pack_rows,
         paged_attention,
         run_delta,
     )
-    from flexengine.models.qwen.adapter import QwenAdapter
-    from flexengine.scheduler.policies import Chunk
+    from weaveinfer.models.qwen.adapter import QwenAdapter
+    from weaveinfer.scheduler.policies import Chunk
 
     torch.manual_seed(420)
     config = Qwen3_5TextConfig(
@@ -73,7 +73,7 @@ def test_grouped_history_and_attention_match_native(device):
                     outputs.append(torch.stack(adapter.forward(chunks, cache, BatchExecution(engine.execution))))
                 else:
                     # Run just the variable-length mixer and masked attention on CPU.
-                    from flexengine.models.qwen.grouped import GroupedPrefill
+                    from weaveinfer.models.qwen.grouped import GroupedPrefill
                     states = gather_linear_states(config, chunks, cache)
                     ids = torch.tensor([v for c in chunks for v in c.input_ids])
                     pos = torch.tensor([i for c in chunks for i in range(c.start, c.start + len(c.input_ids))])
@@ -113,7 +113,7 @@ def test_grouped_history_and_attention_match_native(device):
 def test_group_admission_shares_margin_only_for_matching_length():
     from types import SimpleNamespace
 
-    from flexengine.scheduler.state_aware import StateAwareScheduler
+    from weaveinfer.scheduler.state_aware import StateAwareScheduler
 
     cost = SimpleNamespace(
         family="qwen3_5_text", weights=8 * 2**30,

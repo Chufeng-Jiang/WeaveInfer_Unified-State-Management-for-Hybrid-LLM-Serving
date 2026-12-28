@@ -10,11 +10,11 @@ import sys
 from itertools import product
 from pathlib import Path
 
-from flexengine.core.config import EngineConfig, matched_kv_blocks
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.runner import build_or_load_workload
-from flexengine.research.experiments.artifacts import ROOT, running_server
-from flexengine.research.experiments.matrix import (
+from weaveinfer.core.config import EngineConfig, matched_kv_blocks
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.runner import build_or_load_workload
+from weaveinfer.research.experiments.artifacts import ROOT, running_server
+from weaveinfer.research.experiments.matrix import (
     RunSpec,
     is_complete,
     load_matrix,
@@ -27,7 +27,7 @@ from flexengine.research.experiments.matrix import (
 def server_command(spec: RunSpec, trace_dir: Path, *, port: int = 8000) -> list[str]:
     blocks = matched_kv_blocks(1024, 16, spec.block_size)
     command = [
-        sys.executable, "-m", "flexengine.serving.cli.server", "--model", spec.model,
+        sys.executable, "-m", "weaveinfer.serving.cli.server", "--model", spec.model,
         "--port", str(port), "--policy", spec.policy, "--attention", spec.attention,
         "--trace-dir", str(trace_dir), "--token-budget", str(spec.token_budget),
         # E3 varies the budget without a separate per-request chunk ceiling.
@@ -63,9 +63,9 @@ def run_spec(
 ) -> None:
     if min(repetitions, requests, max_output_tokens) < 1:
         raise ValueError("repetitions, requests and max_output_tokens must be positive")
-    port = int(os.getenv("FLEX_BENCH_PORT", "8000"))
+    port = int(os.getenv("WEAVEINFER_BENCH_PORT", "8000"))
     if not 1 <= port <= 65535:
-        raise ValueError("FLEX_BENCH_PORT must be in [1, 65535]")
+        raise ValueError("WEAVEINFER_BENCH_PORT must be in [1, 65535]")
     base_url = f"http://127.0.0.1:{port}"
     output_root = output_root.resolve()
     identity = f"{spec.workload}-prefix{spec.prefix_ratio}-n{requests}"
@@ -78,9 +78,9 @@ def run_spec(
     )
     environment = os.environ.copy()
     if spec.model.startswith("Qwen/Qwen2.5"):
-        environment.setdefault("FLEX_DTYPE", "float16")
-    environment["FLEX_MAX_OUTPUT_TOKENS"] = str(max_output_tokens)
-    environment["FLEX_TRACE_IDENTITY"] = identity
+        environment.setdefault("WEAVEINFER_DTYPE", "float16")
+    environment["WEAVEINFER_MAX_OUTPUT_TOKENS"] = str(max_output_tokens)
+    environment["WEAVEINFER_TRACE_IDENTITY"] = identity
     if not warm:
         environment["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
 
@@ -89,11 +89,11 @@ def run_spec(
     settings = warm or spec_dict(spec)
     manifest = {
         "spec": {k: v for k, v in settings.items() if k != "repetitions"},
-        "model_revision": MODEL_REVISIONS.get(spec.model, environment.get("FLEX_MODEL_REVISION")),
+        "model_revision": MODEL_REVISIONS.get(spec.model, environment.get("WEAVEINFER_MODEL_REVISION")),
         "requests": requests, "max_output_tokens": max_output_tokens, "seed": 42,
         "trace_identity": identity, "trace_sha256": hashlib.sha256(trace.read_bytes()).hexdigest(),
         "engine_env": {k: environment[k] for name in EngineConfig.__dataclass_fields__
-                       if (k := f"FLEX_{name.upper()}") in environment},
+                       if (k := f"WEAVEINFER_{name.upper()}") in environment},
     }
     encoded = json.dumps(manifest, sort_keys=True, indent=2)
     fingerprint = hashlib.sha256(encoded.encode()).hexdigest()
@@ -119,7 +119,7 @@ def run_spec(
     ):
         for run_dir, key in pending:
             command = [
-                sys.executable, "-m", "flexengine.research.benchmark.runner", "--model", spec.model,
+                sys.executable, "-m", "weaveinfer.research.benchmark.runner", "--model", spec.model,
                 "--url", f"{base_url}/v1/completions", "--workload", spec.workload,
                 "--prefix-ratio", str(spec.prefix_ratio), "--concurrency", str(spec.concurrency),
                 "--requests", str(requests), "--max-output-tokens", str(max_output_tokens), "--seed", "42",

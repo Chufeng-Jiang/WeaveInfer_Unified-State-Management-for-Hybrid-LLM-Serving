@@ -10,11 +10,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from flexengine import __version__
-from flexengine.benchmarks import cli, runner, state
-from flexengine.benchmarks.config import Plan
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.experiments.managed import command
+from weaveinfer import __version__
+from weaveinfer.benchmarks import cli, runner, state
+from weaveinfer.benchmarks.config import Plan
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.experiments.managed import command
 
 MODEL = "Qwen/Qwen3.5-4B"
 CONFIG = Path(__file__).resolve().parents[2] / "benchmarks/configs/phase1.json"
@@ -39,7 +39,7 @@ def run(tmp_path, monkeypatch):
         conf,
         {
             "models": {"q": MODEL},
-            "engines": {"flexengine": "installed", "vllm": "0.36.0"},
+            "engines": {"weaveinfer": "installed", "vllm": "0.36.0"},
             "shapes": [[128, 1], [128, 2]],
             "concurrency": [1],
             "requests": 2,
@@ -69,8 +69,8 @@ def run(tmp_path, monkeypatch):
         )
         trace = folder / "trace"
         index = 0
-        flex = cap.engine == "flexengine"
-        if flex:
+        is_weaveinfer = cap.engine == "weaveinfer"
+        if is_weaveinfer:
             trace.mkdir()
             state.atomic(
                 trace / "run_metadata.json",
@@ -92,7 +92,7 @@ def run(tmp_path, monkeypatch):
             if control["requests"] == control["fail_at"]:
                 return httpx.Response(429, text="overloaded")
             frame = {"id": str(index), "choices": [{"text": "a", "finish_reason": "stop"}]}
-            if flex:
+            if is_weaveinfer:
                 row = {
                     "request_id": str(index),
                     "state": "finished",
@@ -146,13 +146,13 @@ def run(tmp_path, monkeypatch):
 def test_offline_plan_and_explicit_replay_dispatch(tmp_path, monkeypatch, capsys):
     import sys
 
-    from flexengine.research.benchmark import runner as replay
-    from flexengine.serving.cli import main
+    from weaveinfer.research.benchmark import runner as replay
+    from weaveinfer.serving.cli import main
 
-    monkeypatch.setattr(sys, "argv", ["flexengine"])
+    monkeypatch.setattr(sys, "argv", ["weaveinfer"])
     main(["benchmark", "run", "--config", str(CONFIG), "--run-id", "plan", "--root", str(tmp_path), "--dry-run"])
     data = json.loads(capsys.readouterr().out)
-    assert (data["cases"], data["requests"], data["versions"]["flexengine"]) == (252, 16128, __version__)
+    assert (data["cases"], data["requests"], data["versions"]["weaveinfer"]) == (252, 16128, __version__)
     assert not list(tmp_path.iterdir())
     received = []
     monkeypatch.setattr(replay, "main", received.extend)
@@ -184,7 +184,7 @@ def test_partial_summary_retries_only_failed_case_and_joins_steps(run):
     assert [r["attempt"] for r in rows] == ["try01", "try02"]
     assert all(r["steps"] == "2" and r["excluded_warmup_steps"] == "1" for r in rows)
     html = (dest / "dashboard.html").read_text()
-    assert "q/128/1/1/flexengine" in html and "q/128/2/1/vllm" in html
+    assert "q/128/1/1/weaveinfer" in html and "q/128/2/1/vllm" in html
     assert "每组 2 条请求" in html and 'rowspan="3"' not in html
     file = next(root.rglob("complete.json")).parent / "r1/requests.jsonl"
     file.write_text(file.read_text() + "\n")
@@ -225,7 +225,7 @@ def test_explicit_tokenizer_and_matrix_validation(tmp_path):
     with pytest.raises(ValueError, match="SGLang"):
         command(plan.capacity("nano", "vllm"), **kwargs)
     with pytest.raises(ValueError, match="duplicate"):
-        Plan({"a": MODEL}, {"flexengine": __version__}, [[128, 32]], [4, 4])
+        Plan({"a": MODEL}, {"weaveinfer": __version__}, [[128, 32]], [4, 4])
 
 
 def test_verified_steps_reject_lost_trace(run):
@@ -267,8 +267,8 @@ def test_unsupported_launch_is_retained_and_excluded(tmp_path):
 
 
 def test_nemotron_alignment_uses_selected_root_and_generated_prompts(tmp_path, monkeypatch):
-    from flexengine.benchmarks import tokenizer
-    from flexengine.benchmarks.config import NEMOTRON
+    from weaveinfer.benchmarks import tokenizer
+    from weaveinfer.benchmarks.config import NEMOTRON
 
     class FakeTokenizer(Words):
         all_special_ids = (1,)
@@ -307,7 +307,7 @@ def test_unmarked_summary_never_commits_a_case(run):
     assert len(list(root.rglob("summary.json"))) == 2
 
 
-def test_report_replaces_stale_step_data_when_no_flexengine_case_succeeded(run):
+def test_report_replaces_stale_step_data_when_no_weaveinfer_case_succeeded(run):
     root, ctrl, invoke = run
     ctrl["startup_failure"] = True
     assert invoke("run") == 1

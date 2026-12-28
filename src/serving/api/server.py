@@ -15,12 +15,12 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from flexengine import __version__
-from flexengine.core.config import EngineConfig
-from flexengine.core.errors import BusyError, UnavailableError
-from flexengine.core.request import TERMINAL
-from flexengine.engine.runtime import Engine
-from flexengine.models.registry import load_adapter
+from weaveinfer import __version__
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.errors import BusyError, UnavailableError
+from weaveinfer.core.request import TERMINAL
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.models.registry import load_adapter
 
 
 class CompletionRequest(BaseModel):
@@ -65,7 +65,7 @@ def create_app(config: EngineConfig | None = None, engine: Engine | None = None)
         finally:
             runtime.stop()
 
-    app = FastAPI(title="FlexEngine", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="WeaveInfer", version=__version__, lifespan=lifespan)
 
     @app.get("/healthz")
     def healthz(request: Request):

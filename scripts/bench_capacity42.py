@@ -1,4 +1,4 @@
-"""Single-GPU sustained HTTP throughput and separate SLO probes for FlexEngine 4.x.
+"""Single-GPU sustained HTTP throughput and separate SLO probes for WeaveInfer.
 
 PYTHONPATH=src python scripts/bench_capacity42.py --model Qwen/Qwen3.5-4B --output results/cap-4b
 Append --rates 128 20 24 28 32 --probe-requests 160 --probes-once for short
@@ -20,12 +20,12 @@ import math
 from contextlib import contextmanager
 from pathlib import Path
 
-from flexengine import __version__
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production import canonical_json, run_case, verify_requests
-from flexengine.research.benchmark.production_http import summarize
-from flexengine.research.benchmark.production_workload import Case, make_tokenizer
-from flexengine.research.experiments.managed import server
+from weaveinfer import __version__
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.production import canonical_json, run_case, verify_requests
+from weaveinfer.research.benchmark.production_http import summarize
+from weaveinfer.research.benchmark.production_workload import Case, make_tokenizer
+from weaveinfer.research.experiments.managed import server
 
 
 def parse_args(argv=None):
@@ -166,7 +166,7 @@ def analyze(args, case, runs):
 
 
 def run(args):
-    case = Case(args.model, "flexengine", args.concurrency, args.input_length, args.output_length,
+    case = Case(args.model, "weaveinfer", args.concurrency, args.input_length, args.output_length,
                 args.prefix_share, "burst", "low")
     model_path = None
     if args.hub:

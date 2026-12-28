@@ -6,10 +6,10 @@ CPU too; mark GPU tests for CI separation because HF version matrix differs.
 import pytest
 import torch
 
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("backend", ["blockwise", "materialized"])
@@ -43,10 +43,10 @@ def test_tiny_random_qwen2_logits_match_full_and_incremental(backend):
 @pytest.mark.gpu
 def test_real_qwen_optional():
     import os
-    if os.getenv("FLEX_RUN_REAL_MODEL_TESTS") != "1":
-        pytest.skip("Set FLEX_RUN_REAL_MODEL_TESTS=1 to load real Qwen2.5 weights")
-    from flexengine.models.qwen.adapter import QwenAdapter
-    model_id = os.getenv("FLEX_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+    if os.getenv("WEAVEINFER_RUN_REAL_MODEL_TESTS") != "1":
+        pytest.skip("Set WEAVEINFER_RUN_REAL_MODEL_TESTS=1 to load real Qwen2.5 weights")
+    from weaveinfer.models.qwen.adapter import QwenAdapter
+    model_id = os.getenv("WEAVEINFER_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
     adapter = QwenAdapter.from_pretrained(model_id, device="cuda:0", dtype="float16")
     ids = adapter.tokenizer.encode("What is 2 + 2?", add_special_tokens=False)
     cache = PagedKVCache(CacheLayout(adapter.layers, 200, 16, adapter.nkv, adapter.dim),

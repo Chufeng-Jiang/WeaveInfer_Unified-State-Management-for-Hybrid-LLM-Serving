@@ -1,1 +1,1 @@
-"""FlexEngine scheduler cost model."""
+"""WeaveInfer scheduler cost model."""

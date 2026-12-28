@@ -8,9 +8,9 @@ from collections import OrderedDict, deque
 
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.errors import BusyError
-from flexengine.core.request import Request, State
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.errors import BusyError
+from weaveinfer.core.request import Request, State
 
 
 class RequestManager:

@@ -5,10 +5,10 @@ from itertools import accumulate
 
 import torch
 
-from flexengine.execution.state import BatchExecution
-from flexengine.models.linear_state import gather_linear_states
-from flexengine.models.projection import project_rows
-from flexengine.models.slot_rows import SlotRows
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.models.linear_state import gather_linear_states
+from weaveinfer.models.projection import project_rows
+from weaveinfer.models.slot_rows import SlotRows
 
 
 def batch_inputs(chunks, device):

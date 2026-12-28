@@ -7,9 +7,9 @@ from pathlib import Path
 
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.models.registry import load_adapter
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.models.registry import load_adapter
 
 
 def main():

@@ -1,10 +1,10 @@
-# FlexEngine — Architecture-Aware LLM Inference for Hybrid Models
+# WeaveInfer: Unified State Management for Hybrid LLM Serving
 
 **English** · [简体中文](README.zh-CN.md) · [State management](#hybrid-state-management) · [Scheduling](#architecture-aware-scheduling) · [Results](#experimental-results) · [Quick start](#quick-start)
 
-FlexEngine is a single-GPU research engine for Transformers and hybrid decoders. It explores two questions in LLM serving. **Which state can concurrent requests safely share? How much new work can a batch accept before the next decode deadline?**
+WeaveInfer is a single-GPU LLM serving engine that manages **KV pages, convolution state and recurrent state** together across Transformers and hybrid decoders. Requests share prefix computations and update private state as they diverge. The scheduler uses restore costs and decode deadlines to decide how much prefill fits in the next batch.
 
-**5.0** · **7 models across 4 families** · [577 tests passed on RTX 5090](TEST_RESULTS.txt) · [vLLM and SGLang comparison](#flexengine-vs-vllm-vs-sglang)
+**5.0** · **7 models across 4 families** · [FlexEngine 5.0 · 577 tests passed on RTX 5090](TEST_RESULTS.txt) · [vLLM and SGLang comparison](#flexengine-vs-vllm-vs-sglang)
 
 ![Requests A and B share read-only KV pages but update private recurrent slots. The scheduler estimates whether a prefill chunk for C fits alongside both decodes.](docs/figures/hybrid-serving.svg)
 
@@ -53,9 +53,11 @@ The [adapter registry](src/models/registry.py) selects a decoder without executi
 
 ## Experimental results
 
-**5.0 passed all 577 regression tests** on a single RTX 5090, including real-weight tests across the seven models. The performance studies below used earlier releases on the same GPU model. A matched 5.0 throughput comparison is still outstanding.
+Before the rename, **FlexEngine 5.0 passed all 577 regression tests** on a single RTX 5090, including real-weight tests across the seven models. The performance studies below used earlier releases on the same GPU model. A matched 5.0 throughput comparison is still outstanding.
 
 ### FlexEngine vs. vLLM vs. SGLang
+
+These measurements predate the WeaveInfer rename. Tables, charts and archived runs retain the original **FlexEngine** name.
 
 **One RTX 5090, BF16, 16 concurrent clients.** Each prompt contained 512 tokens with a 50% shared prefix and a limit of 128 output tokens. Each engine had exclusive use of the GPU and ran the same model revision and request trace. The table shows actual output throughput in tok/s. Higher is better.
 
@@ -112,12 +114,14 @@ The 4B default preserves per-request projection shapes and recurrence order. It 
 
 ## Quick start
 
+Upgrading from FlexEngine? Run `python -m pip uninstall flexengine-runtime` in the project environment before installing WeaveInfer. Use `weaveinfer` for Python imports, CLI commands and benchmark engine IDs. Update environment variables to `WEAVEINFER_*` and Prometheus queries to `weaveinfer_*`. Start a new benchmark manifest for the renamed code.
+
 Use Linux or WSL2, Python 3.10+ and a CUDA build of PyTorch compatible with your GPU. Run from the repository root. The first launch requires access to the pinned weights or a populated Hugging Face cache.
 
 ```bash
 python -m pip install -e '.[dev,triton]'
-flexengine check-env
-flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
+weaveinfer check-env
+weaveinfer serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
   --attention triton --policy auto --prefix-cache --checkpoint-policy adaptive \
   --checkpoint-interval 64 --max-num-seqs 4 --hybrid-state-slots 4 \
   --prefill-chunk-size 256 --token-budget 512 --trace-dir results/first-trace
@@ -141,7 +145,7 @@ Use `GET /healthz` for scheduler and cache counters, `GET /metrics` for Promethe
 Stop the previous server before reusing port 8080. Size the pools for the available GPU memory.
 
 ```bash
-flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
+weaveinfer serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
   --policy auto --attention triton --cost-microbench --cuda-graph --hybrid-kernels \
   --packed-prefill --prefix-cache --checkpoint-policy adaptive --checkpoint-slots 4 \
   --checkpoint-interval 64 --cold-slots 4 --max-num-seqs 16 --hybrid-state-slots 16 \
@@ -154,14 +158,14 @@ flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
 
 </details>
 
-See [EngineConfig](src/core/config.py) and `flexengine serve --help` for defaults, policy selection and attention backends. Install the `flashinfer` extra for FlashInfer.
+See [EngineConfig](src/core/config.py) and `weaveinfer serve --help` for defaults, policy selection and attention backends. Install the `flashinfer` extra for FlashInfer.
 
 ## Benchmarks and tests
 
-Preview the [252-case matrix](benchmarks/configs/phase1.json) without loading weights or launching servers. The plan uses the installed FlexEngine version. See the [benchmark guide](benchmarks/configs/README.md) for collection, resume, validation and reporting.
+Preview the [252-case matrix](benchmarks/configs/phase1.json) without loading weights or launching servers. The plan uses the installed WeaveInfer version. See the [benchmark guide](benchmarks/configs/README.md) for collection, resume, validation and reporting.
 
 ```bash
-flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
+weaveinfer benchmark run --config benchmarks/configs/phase1.json --dry-run
 ```
 
 <details>
@@ -170,7 +174,7 @@ flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
 Replay against the running 4B server.
 
 ```bash
-flexengine benchmark replay --url http://127.0.0.1:8080/v1/completions \
+weaveinfer benchmark replay --url http://127.0.0.1:8080/v1/completions \
   --model Qwen/Qwen3.5-4B --requests 20 --concurrency 2 --workload w1 \
   --max-output-tokens 32 --output results/client
 ```
@@ -178,14 +182,14 @@ flexengine benchmark replay --url http://127.0.0.1:8080/v1/completions \
 For the managed suite, stop the existing service and use a fresh output directory on an idle GPU.
 
 ```bash
-flexengine production plan --engine flexengine --model Qwen/Qwen3.5-4B \
+weaveinfer production plan --engine weaveinfer --model Qwen/Qwen3.5-4B \
   --concurrency 4 --input-length 128 --output-length 32 --prefix-share 50 \
   --arrival burst --pressure low --requests 16 --repeats 3 --smoke --output results/example.jsonl
-flexengine suite results/example.jsonl --smoke --output results/example --rate 8
-flexengine production analyze results/example --output results/example-report
+weaveinfer suite results/example.jsonl --smoke --output results/example --rate 8
+weaveinfer production analyze results/example --output results/example-report
 ```
 
-Use `flexengine compare-versions --help` for pinned source comparisons and `flexengine soak --help` for lifecycle stress tests. [Profiling artifacts](docs/PROFILING.md)
+Use `weaveinfer compare-versions --help` to compare CUDA Graph on and off in the current checkout and `weaveinfer soak --help` for lifecycle stress tests. [Profiling artifacts](docs/PROFILING.md)
 
 </details>
 

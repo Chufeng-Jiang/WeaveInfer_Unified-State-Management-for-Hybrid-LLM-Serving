@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from flexengine.core.config import use_grouped_prefill
+from weaveinfer.core.config import use_grouped_prefill
 
 QWEN_HYBRID = "qwen3_5_text"
 SLOT_FAMILIES = frozenset((QWEN_HYBRID, "olmo_hybrid", "nemotron_h"))

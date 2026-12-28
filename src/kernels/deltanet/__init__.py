@@ -1,1 +1,1 @@
-"""FlexEngine kernels deltanet."""
+"""WeaveInfer kernels deltanet."""

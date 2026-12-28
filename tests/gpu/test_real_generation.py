@@ -5,16 +5,16 @@ from queue import Empty
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.models.qwen.adapter import QwenAdapter
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.models.qwen.adapter import QwenAdapter
 
 
 @pytest.mark.gpu
 def test_official_qwen_completes_text_generation_and_reclaims_kv():
-    if os.getenv("FLEX_RUN_REAL_MODEL_TESTS") != "1":
-        pytest.skip("Set FLEX_RUN_REAL_MODEL_TESTS=1 to load official Qwen2.5 weights")
-    model_id = os.getenv("FLEX_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+    if os.getenv("WEAVEINFER_RUN_REAL_MODEL_TESTS") != "1":
+        pytest.skip("Set WEAVEINFER_RUN_REAL_MODEL_TESTS=1 to load official Qwen2.5 weights")
+    model_id = os.getenv("WEAVEINFER_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
     torch.cuda.reset_peak_memory_stats()
     adapter = QwenAdapter.from_pretrained(
         model_id, device="cuda:0", dtype="float16", attention_backend="materialized"

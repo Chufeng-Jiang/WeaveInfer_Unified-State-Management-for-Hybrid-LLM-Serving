@@ -11,10 +11,10 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.scheduler.policies import Chunk
 
 
 class FakeRMS(nn.Module):

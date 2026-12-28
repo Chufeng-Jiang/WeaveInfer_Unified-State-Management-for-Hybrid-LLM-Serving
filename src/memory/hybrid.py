@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from flexengine.memory.allocator import CacheExhausted, PagedKVCache
-from flexengine.memory.state_pool import Slot, StateLayout, StatePool
-from flexengine.models.linear_state import LinearState
+from weaveinfer.memory.allocator import CacheExhausted, PagedKVCache
+from weaveinfer.memory.state_pool import Slot, StateLayout, StatePool
+from weaveinfer.models.linear_state import LinearState
 
 
 class StateExhausted(CacheExhausted):

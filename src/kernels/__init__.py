@@ -1,1 +1,1 @@
-"""FlexEngine kernels."""
+"""WeaveInfer kernels."""

@@ -7,12 +7,12 @@ import time
 import traceback
 from pathlib import Path
 
-from flexengine.benchmarks import state, tokenizer
-from flexengine.benchmarks.config import NEMOTRON
-from flexengine.benchmarks.verify import verify_case, verify_server, verify_trace
-from flexengine.research.benchmark.production import run_case
-from flexengine.research.benchmark.production_workload import make_tokenizer
-from flexengine.research.experiments.managed import server
+from weaveinfer.benchmarks import state, tokenizer
+from weaveinfer.benchmarks.config import NEMOTRON
+from weaveinfer.benchmarks.verify import verify_case, verify_server, verify_trace
+from weaveinfer.research.benchmark.production import run_case
+from weaveinfer.research.benchmark.production_workload import make_tokenizer
+from weaveinfer.research.experiments.managed import server
 
 
 def wait_idle():
@@ -29,7 +29,7 @@ def wait_idle():
 
 def measure(trial, base, case, seed, plan, tok):
     folder = trial / "cases" / case.id
-    trace = trial / "server/trace" if case.engine == "flexengine" else None
+    trace = trial / "server/trace" if case.engine == "weaveinfer" else None
     print("CASE", case.id, flush=True)
     try:
         result = run_case(

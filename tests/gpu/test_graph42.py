@@ -11,8 +11,8 @@ def test_graph_norm_matches_qwen_offset_and_rotary_rounding(batch):
     pytest.importorskip("triton")
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5RMSNorm
 
-    from flexengine.kernels.deltanet.qwen_graph import decode_norm
-    from flexengine.models.qwen.adapter import QwenAdapter
+    from weaveinfer.kernels.deltanet.qwen_graph import decode_norm
+    from weaveinfer.models.qwen.adapter import QwenAdapter
 
     torch.manual_seed(4052 + batch)
     for width in (2560, 4096):
@@ -38,8 +38,8 @@ def test_graph_norm_matches_qwen_offset_and_rotary_rounding(batch):
 @pytest.mark.parametrize("length", [64, 128])
 @torch.inference_mode()
 def test_native_chunk_graph_replay_overwrites_history(length):
-    from flexengine.execution.graphs.chunk_graph import ChunkGraph, native_chunk
-    from flexengine.memory.state_pool import StateLayout, StatePool
+    from weaveinfer.execution.graphs.chunk_graph import ChunkGraph, native_chunk
+    from weaveinfer.memory.state_pool import StateLayout, StatePool
 
     torch.manual_seed(4200 + length)
     pool = StatePool(StateLayout((0,), (128, 4), (4, 16, 16)), 2, "cuda", torch.bfloat16)

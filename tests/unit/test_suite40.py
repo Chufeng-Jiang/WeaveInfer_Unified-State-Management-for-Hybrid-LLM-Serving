@@ -5,13 +5,13 @@ from dataclasses import replace
 
 import pytest
 
-from flexengine.core.config import EngineConfig
-from flexengine.research.benchmark.production_workload import Case
-from flexengine.research.experiments import suite
-from flexengine.research.experiments.managed import command
-from flexengine.serving.cli.server import apply_args, build_parser
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.research.benchmark.production_workload import Case
+from weaveinfer.research.experiments import suite
+from weaveinfer.research.experiments.managed import command
+from weaveinfer.serving.cli.server import apply_args, build_parser
 
-CASE = Case("Qwen/Qwen3.5-4B", "flexengine", 4, 128, 32, 50, "burst", "low")
+CASE = Case("Qwen/Qwen3.5-4B", "weaveinfer", 4, 128, 32, 50, "burst", "low")
 
 
 def _cmd(tmp_path, case):

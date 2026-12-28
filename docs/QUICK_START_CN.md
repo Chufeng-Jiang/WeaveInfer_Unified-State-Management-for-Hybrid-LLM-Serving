@@ -1,4 +1,4 @@
-# FlexEngine 5.0 快速开始
+# WeaveInfer 5.0 快速开始
 
 [历次实验和版本结论](experiments/README.zh-CN.md) · [English](experiments/README.md)
 
@@ -9,7 +9,7 @@
 ```bash
 nvidia-smi
 python -m pip install -e '.[dev,triton]'
-flexengine check-env
+weaveinfer check-env
 ```
 
 由 4.x 升级时重新执行安装命令，以更新包映射和 CLI。源码现在直接位于 `src/core/`、`src/engine/` 等目录。仅使用[当前模块路径](ARCHITECTURE.md)。默认模型和实验使用[固定修订号](../src/models/revisions.py)，首次运行需要相应的 Hugging Face 权重或可用的本地缓存。
@@ -17,7 +17,7 @@ flexengine check-env
 ## 启动服务
 
 ```bash
-flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
+weaveinfer serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
   --attention triton --policy auto --prefix-cache --checkpoint-policy adaptive \
   --checkpoint-interval 64 --max-num-seqs 4 --hybrid-state-slots 4 \
   --prefill-chunk-size 256 --token-budget 512 --trace-dir results/quickstart
@@ -51,10 +51,10 @@ bash scripts/test_all.sh -q
 
 ## 跑基准
 
-对正在运行的服务进行单次 HTTP 回放时使用 `flexengine benchmark replay --help`。在独立 GPU 上自动启动服务并进行矩阵测量时，先查看计划。下列命令不会加载模型。
+对正在运行的服务进行单次 HTTP 回放时使用 `weaveinfer benchmark replay --help`。在独立 GPU 上自动启动服务并进行矩阵测量时，先查看计划。下列命令不会加载模型。
 
 ```bash
-flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
+weaveinfer benchmark run --config benchmarks/configs/phase1.json --dry-run
 ```
 
 [单轮实验指南](../benchmarks/configs/README.md)说明如何开始、续跑、核验和生成报告。每次使用单独的运行目录。[4.2 的 RTX 5090 对照结果](experiments/archive/RTX5090_phase1/README.md)保留原始版本标识，5.0 的测试结果不能用来推断吞吐差异。

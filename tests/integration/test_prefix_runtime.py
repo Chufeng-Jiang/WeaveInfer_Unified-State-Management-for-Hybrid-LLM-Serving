@@ -2,8 +2,8 @@ from dataclasses import replace
 
 from conftest import TinyAdapter
 
-from flexengine.core.request import State
-from flexengine.engine.runtime import Engine
+from weaveinfer.core.request import State
+from weaveinfer.engine.runtime import Engine
 
 
 def finish(engine: Engine, request, limit: int = 80) -> None:

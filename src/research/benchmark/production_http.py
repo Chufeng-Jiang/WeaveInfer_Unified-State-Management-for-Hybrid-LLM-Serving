@@ -7,7 +7,7 @@ import time
 from itertools import pairwise
 from pathlib import Path
 
-from flexengine.research.benchmark.statistics import percentile
+from weaveinfer.research.benchmark.statistics import percentile
 
 
 async def exchange(client, body, url, planned, semaphore, timeout, *, serial, offset, ttft_slo, itl_slo):
@@ -109,7 +109,7 @@ async def replay(case, requests, url, model, timeout, ttft_slo, itl_slo, warmup)
 
 
 def _lookup(source, wanted):
-    # In FlexEngine the worker enqueues 'done' just before appending the
+    # In WeaveInfer the worker enqueues 'done' just before appending the
     # terminal trace record. The client can observe DONE first.
     deadline = time.monotonic() + 2.0
     while True:

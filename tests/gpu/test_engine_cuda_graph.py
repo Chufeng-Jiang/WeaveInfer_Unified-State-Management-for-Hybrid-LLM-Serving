@@ -3,15 +3,15 @@ import os
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.request import State
-from flexengine.engine.runtime import Engine
-from flexengine.models.qwen.adapter import QwenAdapter
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.request import State
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.models.qwen.adapter import QwenAdapter
 
 pytestmark = [
     pytest.mark.gpu,
     pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required"),
-    pytest.mark.skipif(os.getenv("FLEX_RUN_REAL_MODEL_TESTS") != "1", reason="real model test disabled"),
+    pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_REAL_MODEL_TESTS") != "1", reason="real model test disabled"),
 ]
 
 

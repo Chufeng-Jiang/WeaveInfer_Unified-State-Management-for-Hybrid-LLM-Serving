@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import torch
 
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.memory.checkpoints import Checkpoints
-from flexengine.memory.hybrid import HybridStateManager
-from flexengine.memory.prefix import PrefixCache
-from flexengine.memory.state_pool import StateLayout
-from flexengine.scheduler.cost_model.model import ArchitectureCost
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.memory.checkpoints import Checkpoints
+from weaveinfer.memory.hybrid import HybridStateManager
+from weaveinfer.memory.prefix import PrefixCache
+from weaveinfer.memory.state_pool import StateLayout
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost
 
 
 class EngineResources:
@@ -62,7 +62,7 @@ class EngineResources:
                 self.hybrid_state.pool.fast_copy = features.hybrid_kernels
             if snapshots:
                 if config.cold_slots and config.hybrid_cache_budget_mib:
-                    from flexengine.memory.cold import ColdStore
+                    from weaveinfer.memory.cold import ColdStore
 
                     total_bytes += ColdStore.staging_size(
                         self.hybrid_state.pool, config.cold_slots, config.cold_dtype

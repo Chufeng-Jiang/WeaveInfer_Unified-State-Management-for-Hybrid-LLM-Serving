@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 
-from flexengine.operations.paths import ROOT
+from weaveinfer.operations.paths import ROOT
 
 HEALTH_URL = "http://127.0.0.1:8000/healthz"
 

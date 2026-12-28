@@ -1,7 +1,7 @@
 import pytest
 
-from flexengine.core.request import Request, State
-from flexengine.scheduler.policies import Scheduler
+from weaveinfer.core.request import Request, State
+from weaveinfer.scheduler.policies import Scheduler
 
 
 def req(name, prompt, cached=0, generated=None):

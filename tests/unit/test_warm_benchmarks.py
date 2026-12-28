@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from flexengine.research.analysis.results import collect_warm
-from flexengine.research.experiments.runner import load_warm_matrix
+from weaveinfer.research.analysis.results import collect_warm
+from weaveinfer.research.experiments.runner import load_warm_matrix
 
 
 def test_warm_matrix_has_unique_ablation_specs():
@@ -41,7 +41,7 @@ def test_upgrade_analyzer_reports_ci_and_p99(tmp_path):
 
 
 def test_common_experiment_artifact_helpers(tmp_path):
-    from flexengine.research.experiments.artifacts import add_workload_trace, runs_complete
+    from weaveinfer.research.experiments.artifacts import add_workload_trace, runs_complete
 
     destination = tmp_path / "config"
     assert not runs_complete(destination, 2)

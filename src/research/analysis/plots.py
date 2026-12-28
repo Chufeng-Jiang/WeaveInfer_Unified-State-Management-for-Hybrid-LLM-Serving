@@ -1,6 +1,6 @@
 """Reconstruct summary tables/figures from one or more benchmark folders.
 
-Pass folders produced by `flexengine.research.benchmark.runner`. Requires matplotlib.
+Pass folders produced by `weaveinfer.research.benchmark.runner`. Requires matplotlib.
 Can also aggregate server-side `requests.jsonl` when --server-traces is set.
 Never inserts fabricated experimental data.
 """
@@ -66,7 +66,7 @@ def main():
     with (out/"aggregate.csv").open("w",newline="",encoding="utf8") as f:
         writer=csv.DictWriter(f,fieldnames=list(rows[0]))
         writer.writeheader(); writer.writerows(rows)
-    md=["# FlexEngine Benchmark Results", "", "**Generated from recorded files; no synthetic measurements inserted.**", "",
+    md=["# WeaveInfer Benchmark Results", "", "**Generated from recorded files; no synthetic measurements inserted.**", "",
         "| Run | Completed/Offered | TTFT P95 (ms) | Server ITL P95 (ms) | SLO Goodput (req/s) |",
         "|---|---:|---:|---:|---:|"]
     def show(x): return "—" if x is None else f"{x:.2f}" if isinstance(x,float) else str(x)
@@ -83,13 +83,13 @@ def main():
         fig,ax=plt.subplots(figsize=(max(7,len(rows)*1.2),4.2))
         ax.bar(labels,[r["slo_goodput"] or 0 for r in rows])
         ax.set_ylabel("SLO goodput (requests/sec)")
-        ax.set_title("FlexEngine: SLO Goodput by Run")
+        ax.set_title("WeaveInfer: SLO Goodput by Run")
         ax.tick_params(axis="x",rotation=35)
         fig.tight_layout(); fig.savefig(out/"slo_goodput.png",dpi=170); plt.close(fig)
         fig,ax=plt.subplots(figsize=(max(7,len(rows)*1.2),4.2))
         ax.bar(labels,[r["ttft_p95_ms"] or 0 for r in rows])
         ax.set_ylabel("TTFT P95 (ms)")
-        ax.set_title("FlexEngine: Time to First Token (P95)")
+        ax.set_title("WeaveInfer: Time to First Token (P95)")
         ax.tick_params(axis="x",rotation=35)
         fig.tight_layout(); fig.savefig(out/"ttft_p95.png",dpi=170); plt.close(fig)
     print("Created",out/"aggregate.csv", "and",out/"RESULTS.md")

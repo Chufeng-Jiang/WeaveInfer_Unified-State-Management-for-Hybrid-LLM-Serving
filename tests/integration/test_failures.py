@@ -6,9 +6,9 @@ from dataclasses import replace
 from conftest import TinyAdapter
 from fastapi.testclient import TestClient
 
-from flexengine.core.request import State
-from flexengine.engine.runtime import Engine
-from flexengine.serving.api.server import create_app
+from weaveinfer.core.request import State
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.serving.api.server import create_app
 
 
 class FailingAdapter(TinyAdapter):

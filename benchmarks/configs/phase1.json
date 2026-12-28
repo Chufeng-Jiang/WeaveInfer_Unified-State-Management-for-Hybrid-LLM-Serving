@@ -8,7 +8,7 @@
     "olmo": "allenai/Olmo-Hybrid-7B",
     "nano": "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
   },
-  "engines": {"flexengine": "installed", "vllm": "0.36.0", "sglang": "1.0.1"},
+  "engines": {"weaveinfer": "installed", "vllm": "0.36.0", "sglang": "1.0.1"},
   "shapes": [[128, 32], [512, 128], [2048, 128]],
   "concurrency": [1, 4, 8, 16],
   "requests": 64,

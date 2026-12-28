@@ -11,10 +11,10 @@ from time import perf_counter
 
 import torch
 
-from flexengine.memory.allocator import CacheExhausted
-from flexengine.memory.cold import ColdSnapshot, ColdStore
-from flexengine.memory.radix import RadixTree, eviction_group, utility
-from flexengine.memory.state_pool import Slot
+from weaveinfer.memory.allocator import CacheExhausted
+from weaveinfer.memory.cold import ColdSnapshot, ColdStore
+from weaveinfer.memory.radix import RadixTree, eviction_group, utility
+from weaveinfer.memory.state_pool import Slot
 
 
 @dataclass

@@ -17,9 +17,9 @@ from pathlib import Path
 
 import httpx
 
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.runner import save_workload_trace
-from flexengine.research.experiments.artifacts import ROOT, running_server
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.runner import save_workload_trace
+from weaveinfer.research.experiments.artifacts import ROOT, running_server
 
 DENSE = ("Qwen/Qwen3-4B", "Qwen/Qwen3-8B")
 MODELS = (*DENSE, "Qwen/Qwen3.5-0.8B", "Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B",
@@ -69,7 +69,7 @@ def workload() -> list[dict]:
 
 def _server_command(model, policy, port, traces):
     return [
-        sys.executable, "-m", "flexengine.serving.cli.server", "--host", "127.0.0.1", "--port", str(port),
+        sys.executable, "-m", "weaveinfer.serving.cli.server", "--host", "127.0.0.1", "--port", str(port),
         "--model", model, "--model-revision", MODEL_REVISIONS[model], "--policy", policy,
         "--trace-dir", str(traces), "--prefix-cache", "--checkpoint-policy", "adaptive",
         "--checkpoint-interval", "32", "--prefill-chunk-size", "32", "--attention", "triton",
@@ -80,7 +80,7 @@ def _server_command(model, policy, port, traces):
 
 def _client_command(model, base_url, trace, directory, count):
     return [
-        sys.executable, "-m", "flexengine.research.benchmark.runner", "--url", f"{base_url}/v1/completions",
+        sys.executable, "-m", "weaveinfer.research.benchmark.runner", "--url", f"{base_url}/v1/completions",
         "--model", model, "--mode", "trace", "--workload-trace", str(trace), "--trace-identity", TRACE_ID,
         "--requests", str(count), "--warmup-requests", "1", "--concurrency", str(count),
         "--max-output-tokens", "6", "--ttft-slo-ms", "2000", "--itl-slo-ms", "200",
@@ -109,7 +109,7 @@ def _validate(row, summary, health, metrics, records, count):
     )
     if health["status"] != "ok" or health["fault"] or health["waiting"] or health["running"]:
         raise RuntimeError("unhealthy server or requests still in flight")
-    totals = [float(line.split()[1]) for line in metrics.splitlines() if line.startswith("flex_requests_total ")]
+    totals = [float(line.split()[1]) for line in metrics.splitlines() if line.startswith("weaveinfer_requests_total ")]
     if totals != [count + 1]:
         raise RuntimeError("request metrics missing or inconsistent with workload")
     if (summary["failures"] or summary["offered_requests"] != count or row["completed"] != count
@@ -126,7 +126,7 @@ def _validate(row, summary, health, metrics, records, count):
     elif (state.get("backend") != "pool" or state["active"] or state["leases"] or state["pending"]
           or not 0 < state["peak_active"] <= 2 or state["reserved_bytes"] <= 0
           or state["snapshots"] + state["free"] != state["capacity"]
-          or "flex_hybrid_state_slots{" not in metrics):
+          or "weaveinfer_hybrid_state_slots{" not in metrics):
         raise RuntimeError("invalid hybrid state accounting, see health.json and metrics.prom")
 
 
@@ -136,7 +136,7 @@ def _run_pair(row, port, trace, directory, count):
     traces = directory / "engine-trace"
     server = _server_command(model, policy, port, traces)
     client = _client_command(model, base, trace, directory, count)
-    env = {**os.environ, "FLEX_TRACE_IDENTITY": TRACE_ID, "FLEX_TTFT_SLO_MS": "2000", "FLEX_ITL_SLO_MS": "200"}
+    env = {**os.environ, "WEAVEINFER_TRACE_IDENTITY": TRACE_ID, "WEAVEINFER_TTFT_SLO_MS": "2000", "WEAVEINFER_ITL_SLO_MS": "200"}
     with running_server(server, log_path=directory / "server.log", timeout=600,
                         health_url=f"{base}/healthz", env=env):
         ready = _fetch(f"{base}/readyz", directory / "ready.json").json()

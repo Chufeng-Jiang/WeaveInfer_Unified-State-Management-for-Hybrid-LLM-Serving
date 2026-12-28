@@ -3,9 +3,9 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "flexengine-runtime"
+name = "weaveinfer-runtime"
 version = "5.0.0"
-description = "A modular, single-GPU dense and hybrid inference engine for systems experiments"
+description = "WeaveInfer: Unified State Management for Hybrid LLM Serving"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -21,16 +21,16 @@ dependencies = [
 ]
 
 [project.scripts]
-flexengine = "flexengine.serving.cli:main"
-flexengine-serve = "flexengine.serving.cli.server:main"
-flexengine-check-env = "flexengine.operations.tooling.environment:check_main"
-flexengine-export-env = "flexengine.operations.tooling.environment:export_main"
-flexengine-cross-arch = "flexengine.research.experiments.cross_arch:main"
-flexengine-benchmark = "flexengine.benchmarks.cli:main"
-flexengine-run-proposal = "flexengine.research.experiments.runner:main"
-flexengine-run-warm-benchmarks = "flexengine.research.experiments.runner:warm_main"
-flexengine-analyze-proposal = "flexengine.research.analysis.results:main"
-flexengine-analyze-warm-benchmarks = "flexengine.research.analysis.results:warm_main"
+weaveinfer = "weaveinfer.serving.cli:main"
+weaveinfer-serve = "weaveinfer.serving.cli.server:main"
+weaveinfer-check-env = "weaveinfer.operations.tooling.environment:check_main"
+weaveinfer-export-env = "weaveinfer.operations.tooling.environment:export_main"
+weaveinfer-cross-arch = "weaveinfer.research.experiments.cross_arch:main"
+weaveinfer-benchmark = "weaveinfer.benchmarks.cli:main"
+weaveinfer-run-proposal = "weaveinfer.research.experiments.runner:main"
+weaveinfer-run-warm-benchmarks = "weaveinfer.research.experiments.runner:warm_main"
+weaveinfer-analyze-proposal = "weaveinfer.research.analysis.results:main"
+weaveinfer-analyze-warm-benchmarks = "weaveinfer.research.analysis.results:warm_main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.7", "numpy>=1.24", "matplotlib>=3.7", "requests>=2.31"]
@@ -38,7 +38,7 @@ triton = ["triton>=3.0"]
 flashinfer = ["flashinfer-python>=0.2"]
 
 [tool.setuptools.package-dir]
-flexengine = "src"
+weaveinfer = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -50,4 +50,4 @@ line-length = 115
 extend-exclude = [".venv-vllm"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["flexengine"]
+known-first-party = ["weaveinfer"]

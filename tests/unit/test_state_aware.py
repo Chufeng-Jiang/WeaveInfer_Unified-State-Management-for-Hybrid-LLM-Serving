@@ -7,13 +7,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.request import Request
-from flexengine.execution.capabilities import ExecutionCapabilities
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.scheduler import policies, state_aware
-from flexengine.scheduler.cost_model.model import ArchitectureCost
-from flexengine.scheduler.state_aware import StateAwareScheduler
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.request import Request
+from weaveinfer.execution.capabilities import ExecutionCapabilities
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.scheduler import policies, state_aware
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost
+from weaveinfer.scheduler.state_aware import StateAwareScheduler
 
 
 def profile(device="cpu"):

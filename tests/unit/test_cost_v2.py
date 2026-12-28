@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.scheduler.cost_model.model import ArchitectureCost
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost
 
 
 def make_cost(device="cpu"):
@@ -139,7 +139,7 @@ def test_offline_gpu_identity_checked_before_loading(tmp_path, gpu, key, other):
 
 
 def test_same_trace_replay_predicts_before_observing_and_keeps_warmup_history():
-    from flexengine.research.analysis.replay_cost import replay
+    from weaveinfer.research.analysis.replay_cost import replay
 
     rows = [
         {"prefill_tokens": 0, "decode_tokens": 1, "context_tokens": 16,

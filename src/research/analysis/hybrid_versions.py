@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from statistics import median
 
-from flexengine.research.analysis.compare_versions import _check, _number, _read, _rows, _write, compare
-from flexengine.research.benchmark.statistics import percentile
+from weaveinfer.research.analysis.compare_versions import _check, _number, _read, _rows, _write, compare
+from weaveinfer.research.benchmark.statistics import percentile
 
 LABELS = {"v331_auto": "3.3.1", "v332_auto": "3.3.2", "v34_auto": "3.4 eager", "v34g_auto": "3.4 graph"}
 

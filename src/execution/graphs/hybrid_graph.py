@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import torch
 
-from flexengine.execution.graphs.cuda_graph import DecodeGraphManager
-from flexengine.models.linear_state import gather_linear_states
+from weaveinfer.execution.graphs.cuda_graph import DecodeGraphManager
+from weaveinfer.models.linear_state import gather_linear_states
 
 
 class HybridGraphs(DecodeGraphManager):

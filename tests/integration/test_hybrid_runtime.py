@@ -5,9 +5,9 @@ import pytest
 import torch
 from conftest import TinyAdapter
 
-from flexengine.core.errors import BusyError
-from flexengine.core.request import State
-from flexengine.engine.runtime import Engine
+from weaveinfer.core.errors import BusyError
+from weaveinfer.core.request import State
+from weaveinfer.engine.runtime import Engine
 
 
 class HybridAdapter(TinyAdapter):

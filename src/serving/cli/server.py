@@ -3,11 +3,11 @@ import os
 
 import uvicorn
 
-from flexengine.core.config import POLICIES
+from weaveinfer.core.config import POLICIES
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Launch FlexEngine as a local service")
+    p = argparse.ArgumentParser(description="Launch WeaveInfer as a local service")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--model", default=None)
@@ -58,59 +58,59 @@ def build_parser() -> argparse.ArgumentParser:
 
 def apply_args(args: argparse.Namespace) -> None:
     if args.model:
-        os.environ["FLEX_MODEL"] = args.model
+        os.environ["WEAVEINFER_MODEL"] = args.model
     if args.model_revision:
-        os.environ["FLEX_MODEL_REVISION"] = args.model_revision
+        os.environ["WEAVEINFER_MODEL_REVISION"] = args.model_revision
     if args.policy:
-        os.environ["FLEX_SCHEDULER_POLICY"] = args.policy
+        os.environ["WEAVEINFER_SCHEDULER_POLICY"] = args.policy
     if args.attention:
-        os.environ["FLEX_ATTENTION_BACKEND"] = args.attention
+        os.environ["WEAVEINFER_ATTENTION_BACKEND"] = args.attention
     if args.trace_dir:
-        os.environ["FLEX_TRACE_DIR"] = args.trace_dir
+        os.environ["WEAVEINFER_TRACE_DIR"] = args.trace_dir
     for argument, environment in (
-        ("policy_window", "FLEX_POLICY_WINDOW"),
-        ("policy_min_dwell", "FLEX_POLICY_MIN_DWELL"),
-        ("ttft_slo_ms", "FLEX_TTFT_SLO_MS"),
-        ("itl_slo_ms", "FLEX_ITL_SLO_MS"),
-        ("cost_profile", "FLEX_COST_PROFILE"),
-        ("hybrid_state_backend", "FLEX_HYBRID_STATE_BACKEND"),
-        ("hybrid_state_slots", "FLEX_HYBRID_STATE_SLOTS"),
-        ("hybrid_cache_budget_mib", "FLEX_HYBRID_CACHE_BUDGET_MIB"),
-        ("checkpoint_policy", "FLEX_CHECKPOINT_POLICY"),
-        ("checkpoint_slots", "FLEX_CHECKPOINT_SLOTS"),
-        ("cold_slots", "FLEX_COLD_SLOTS"),
-        ("cold_dtype", "FLEX_COLD_DTYPE"),
-        ("packed_numerics", "FLEX_PACKED_NUMERICS"),
-        ("checkpoint_interval", "FLEX_CHECKPOINT_INTERVAL"),
-        ("token_budget", "FLEX_MAX_NUM_BATCHED_TOKENS"),
-        ("prefill_chunk_size", "FLEX_PREFILL_CHUNK_SIZE"),
-        ("block_size", "FLEX_KV_BLOCK_SIZE"),
-        ("num_blocks", "FLEX_KV_NUM_BLOCKS"),
-        ("max_model_len", "FLEX_MAX_MODEL_LEN"),
-        ("max_num_seqs", "FLEX_MAX_NUM_SEQS"),
-        ("prefix_cache_max_entries", "FLEX_PREFIX_CACHE_MAX_ENTRIES"),
+        ("policy_window", "WEAVEINFER_POLICY_WINDOW"),
+        ("policy_min_dwell", "WEAVEINFER_POLICY_MIN_DWELL"),
+        ("ttft_slo_ms", "WEAVEINFER_TTFT_SLO_MS"),
+        ("itl_slo_ms", "WEAVEINFER_ITL_SLO_MS"),
+        ("cost_profile", "WEAVEINFER_COST_PROFILE"),
+        ("hybrid_state_backend", "WEAVEINFER_HYBRID_STATE_BACKEND"),
+        ("hybrid_state_slots", "WEAVEINFER_HYBRID_STATE_SLOTS"),
+        ("hybrid_cache_budget_mib", "WEAVEINFER_HYBRID_CACHE_BUDGET_MIB"),
+        ("checkpoint_policy", "WEAVEINFER_CHECKPOINT_POLICY"),
+        ("checkpoint_slots", "WEAVEINFER_CHECKPOINT_SLOTS"),
+        ("cold_slots", "WEAVEINFER_COLD_SLOTS"),
+        ("cold_dtype", "WEAVEINFER_COLD_DTYPE"),
+        ("packed_numerics", "WEAVEINFER_PACKED_NUMERICS"),
+        ("checkpoint_interval", "WEAVEINFER_CHECKPOINT_INTERVAL"),
+        ("token_budget", "WEAVEINFER_MAX_NUM_BATCHED_TOKENS"),
+        ("prefill_chunk_size", "WEAVEINFER_PREFILL_CHUNK_SIZE"),
+        ("block_size", "WEAVEINFER_KV_BLOCK_SIZE"),
+        ("num_blocks", "WEAVEINFER_KV_NUM_BLOCKS"),
+        ("max_model_len", "WEAVEINFER_MAX_MODEL_LEN"),
+        ("max_num_seqs", "WEAVEINFER_MAX_NUM_SEQS"),
+        ("prefix_cache_max_entries", "WEAVEINFER_PREFIX_CACHE_MAX_ENTRIES"),
     ):
         value = getattr(args, argument)
         if value is not None:
             os.environ[environment] = str(value)
     if args.prefix_cache is not None:
-        os.environ["FLEX_PREFIX_CACHE"] = str(args.prefix_cache).lower()
+        os.environ["WEAVEINFER_PREFIX_CACHE"] = str(args.prefix_cache).lower()
     for option in ("hybrid_kernels", "packed_prefill", "selective_lm_head", "cold_prefetch", "profile_kernels"):
         value = getattr(args, option)
         if value is not None:
-            os.environ[f"FLEX_{option.upper()}"] = str(value).lower()
+            os.environ[f"WEAVEINFER_{option.upper()}"] = str(value).lower()
     if args.cost_microbench is not None:
-        os.environ["FLEX_COST_MICROBENCH"] = str(args.cost_microbench).lower()
+        os.environ["WEAVEINFER_COST_MICROBENCH"] = str(args.cost_microbench).lower()
     if args.batched_decode is not None:
-        os.environ["FLEX_BATCHED_DECODE"] = str(args.batched_decode).lower()
+        os.environ["WEAVEINFER_BATCHED_DECODE"] = str(args.batched_decode).lower()
     if args.cuda_graph is not None:
-        os.environ["FLEX_CUDA_GRAPH"] = str(args.cuda_graph).lower()
+        os.environ["WEAVEINFER_CUDA_GRAPH"] = str(args.cuda_graph).lower()
 
 
 def main():
     args = build_parser().parse_args()
     apply_args(args)
-    uvicorn.run("flexengine.serving.api.server:app", host=args.host, port=args.port, reload=False, workers=1)
+    uvicorn.run("weaveinfer.serving.api.server:app", host=args.host, port=args.port, reload=False, workers=1)
 
 
 if __name__ == "__main__":

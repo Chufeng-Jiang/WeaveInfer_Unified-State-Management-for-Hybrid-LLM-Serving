@@ -7,8 +7,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from flexengine.research.experiments import artifacts, runner
-from flexengine.research.experiments.matrix import RunSpec, load_matrix
+from weaveinfer.research.experiments import artifacts, runner
+from weaveinfer.research.experiments.matrix import RunSpec, load_matrix
 
 
 def _arg(command, name):
@@ -36,7 +36,7 @@ def fake_service(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.subprocess, "Popen", popen)
     monkeypatch.setattr(runner.subprocess, "run", measure)
     monkeypatch.setattr(runner, "ROOT", tmp_path)
-    monkeypatch.setenv("FLEX_BENCH_PORT", "8080")
+    monkeypatch.setenv("WEAVEINFER_BENCH_PORT", "8080")
     return popen, get, clients
 
 

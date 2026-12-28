@@ -4,7 +4,7 @@ import csv
 import json
 import math
 
-from flexengine.benchmarks.config import ENGINE_NAMES
+from weaveinfer.benchmarks.config import ENGINE_NAMES
 
 METRICS = {
     "output_tok_s": [
@@ -107,7 +107,7 @@ PAGE = r"""<!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>单卡推理对比 · FlexEngine</title>
+<title>单卡推理对比 · WeaveInfer</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6f9;color:#14233d;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -123,7 +123,7 @@ select{max-width:100%;min-width:0;background:white;color:inherit;font:inherit;pa
 select:focus-visible{outline:3px solid #2475cf;outline-offset:2px}
 #unit{color:#244879;font-weight:650}
 .meta{margin:15px 0 9px}
-.flexengine{--color:#08786e}.vllm{--color:#375acb}.sglang{--color:#bb5a16}
+.weaveinfer{--color:#08786e}.vllm{--color:#375acb}.sglang{--color:#bb5a16}
 #legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--color)}
 #charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:14px}
 section{background:white;border:1px solid #d9e1ec;border-radius:12px;padding:0 14px 7px}

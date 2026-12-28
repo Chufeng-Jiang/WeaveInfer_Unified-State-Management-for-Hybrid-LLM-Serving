@@ -1,7 +1,7 @@
 # Isolated matched vLLM baseline
 
 This comparison uses a separate Python 3.12 environment, `.venv-vllm`; it does
-not modify FlexEngine's environment. The installation follows the current
+not modify WeaveInfer's environment. The installation follows the current
 [official vLLM GPU installation guide](https://docs.vllm.ai/en/latest/getting_started/installation/gpu/index.html?device=cuda):
 
 ```bash
@@ -22,7 +22,7 @@ bash src/research/benchmark/baselines/vllm/run_server.sh
 For each of three repetitions run:
 
 ```bash
-flexengine benchmark replay \
+weaveinfer benchmark replay \
   --url http://127.0.0.1:8001/v1/completions \
   --model Qwen/Qwen2.5-0.5B-Instruct --workload w1 \
   --concurrency 4 --requests 8 --max-output-tokens 32 --seed 42 \

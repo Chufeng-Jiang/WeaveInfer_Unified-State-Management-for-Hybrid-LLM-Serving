@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 import torch
 
-from flexengine.observability.environment import collect_environment
+from weaveinfer.observability.environment import collect_environment
 
 
 @contextmanager
@@ -46,7 +46,7 @@ class TraceWriter:
             "config": vars(config),
             "model": str(model) if model is not None else config.model,
             "model_revision": config.model_revision,
-            "trace_identity": os.getenv("FLEX_TRACE_IDENTITY")
+            "trace_identity": os.getenv("WEAVEINFER_TRACE_IDENTITY")
             or os.path.basename(os.path.abspath(self.directory)),
         })
         with open(os.path.join(self.directory, "run_metadata.json"), "w", encoding="utf8") as f:

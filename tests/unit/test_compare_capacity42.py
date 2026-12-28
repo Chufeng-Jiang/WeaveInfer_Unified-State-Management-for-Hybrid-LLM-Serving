@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 import pytest
 
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production_http import summarize
-from flexengine.research.benchmark.production_workload import Case
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.production_http import summarize
+from weaveinfer.research.benchmark.production_workload import Case
 
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2]), *sys.path]):
     from scripts import bench_capacity42 as capacity
@@ -19,7 +19,7 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2]), *sys.p
 
 MODEL = "Qwen/Qwen3.5-4B"
 ENV = {"model": MODEL, "revision": MODEL_REVISIONS[MODEL], "gpu": "test", "torch": "torch", "cuda": "cuda"}
-CASE = Case(MODEL, "flexengine", 2, 128, 32, 50, "burst", "low")
+CASE = Case(MODEL, "weaveinfer", 2, 128, 32, 50, "burst", "low")
 
 
 def write(path, data):

@@ -2,8 +2,8 @@
 import pytest
 import torch
 
-from flexengine.memory.allocator import CacheExhausted
-from flexengine.memory.state_pool import StateLayout, StatePool
+from weaveinfer.memory.allocator import CacheExhausted
+from weaveinfer.memory.state_pool import StateLayout, StatePool
 
 
 def _pool(device="cpu"):
@@ -81,7 +81,7 @@ def test_partial_clone_failure_rolls_back_entire_batch(monkeypatch):
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
 def test_fast_snapshot_batch_events_stream_handoff_and_rollback(monkeypatch):
     pytest.importorskip("triton")
-    from flexengine.kernels.state_copy import copy_slot_pairs
+    from weaveinfer.kernels.state_copy import copy_slot_pairs
 
     pool = _pool("cuda")
     src, other = pool.acquire("src"), pool.acquire("other")

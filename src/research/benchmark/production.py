@@ -19,9 +19,9 @@ from dataclasses import asdict
 from itertools import product
 from pathlib import Path
 
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production_http import join_tokens, replay, summarize
-from flexengine.research.benchmark.production_workload import DIMENSIONS, Case, arrivals, make_tokenizer, prompts
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.production_http import join_tokens, replay, summarize
+from weaveinfer.research.benchmark.production_workload import DIMENSIONS, Case, arrivals, make_tokenizer, prompts
 
 
 def canonical_json(obj):
@@ -212,13 +212,13 @@ def _comparisons(records):
             groups[tuple(record[k] for k in controls)].append(record)
     for group in groups.values():
         for target in group:
-            if target["engine"] != "flexengine":
+            if target["engine"] != "weaveinfer":
                 continue
             for ref in group:
-                if ref["engine"] == "flexengine":
+                if ref["engine"] == "weaveinfer":
                     continue
                 pair = {key: target[key] for key in controls}
-                pair.update(baseline=ref["engine"], flex4_dir=target["directory"], baseline_dir=ref["directory"])
+                pair.update(baseline=ref["engine"], weaveinfer_dir=target["directory"], baseline_dir=ref["directory"])
                 for metric in ("output_tok_s", "goodput_rps", "ttft_p95_ms", "sse_gap_p95_ms", "token_itl_p95_ms"):
                     a, b = target.get(metric), ref.get(metric)
                     pair[metric + "_change_pct"] = 100 * (a / b - 1) if a is not None and b else None
@@ -256,9 +256,9 @@ def _selected(path):
 
 def _diagnostics(folder, item):
     """Write a separate row for every server lifetime, including restarts."""
-    if folder.name != "client" or item["engine"] != "flexengine":
+    if folder.name != "client" or item["engine"] != "weaveinfer":
         return
-    from flexengine.research.analysis.production_engine import collect
+    from weaveinfer.research.analysis.production_engine import collect
 
     independent = item["independent_servers"]
     for index in range(1, 1 + (item["repeats"] if independent else 1)):
@@ -269,7 +269,7 @@ def _diagnostics(folder, item):
             continue
         client = folder / f"r{index}" if independent else None
         stats = collect(root, client_round=client)
-        if item["engine"] == "flexengine" and not item["failures"]:
+        if item["engine"] == "weaveinfer" and not item["failures"]:
             expected = item["requested_per_round"] if independent else item["requests"]
             if stats["matched_requests"] != expected:
                 raise ValueError(f"request records missing from {root}")

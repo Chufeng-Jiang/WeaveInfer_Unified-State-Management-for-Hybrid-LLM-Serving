@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from flexengine.execution.capabilities import ExecutionCapabilities
+from weaveinfer.execution.capabilities import ExecutionCapabilities
 
 if TYPE_CHECKING:
-    from flexengine.execution.graphs.chunk_graph import ChunkGraph
+    from weaveinfer.execution.graphs.chunk_graph import ChunkGraph
 
 SamplingRows = tuple[int, ...] | None
 

@@ -95,7 +95,7 @@ WARM_METRICS = ("requests_per_sec", "goodput_requests_per_sec", "ttft_p99_ms", "
 
 def collect_warm(root: Path, repetitions: int = 1) -> list[dict]:
     """Aggregate complete warm-serving runs with bootstrap confidence intervals."""
-    from flexengine.research.benchmark.statistics import bootstrap_ci
+    from weaveinfer.research.benchmark.statistics import bootstrap_ci
 
     rows = []
     for config_dir in sorted(path for path in root.iterdir() if path.is_dir()):

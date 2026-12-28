@@ -4,13 +4,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.memory.state_pool import StateLayout, StatePool
-from flexengine.models.linear_state import LinearState, gather_linear_states
-from flexengine.models.olmo import OlmoAdapter
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.memory.state_pool import StateLayout, StatePool
+from weaveinfer.models.linear_state import LinearState, gather_linear_states
+from weaveinfer.models.olmo import OlmoAdapter
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("count", [1, 3, 4, 7])
@@ -144,7 +144,7 @@ def test_snapshot_restores_the_exact_prefix_before_private_decode(family):
 
 @torch.inference_mode()
 def test_native_batched_mixer_reorders_rows_and_preserves_pool_isolation():
-    from flexengine.models.linear_state import run_delta, run_delta_decode
+    from weaveinfer.models.linear_state import run_delta, run_delta_decode
 
     torch.manual_seed(71)
     adapter = _tiny_decoder("qwen")

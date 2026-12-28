@@ -11,8 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from flexengine.benchmarks import state
-from flexengine.benchmarks.config import Plan
+from weaveinfer.benchmarks import state
+from weaveinfer.benchmarks.config import Plan
 
 
 def options(args, root):
@@ -30,14 +30,14 @@ def options(args, root):
 
 
 def verify(root, plan, dest=None):
-    from flexengine.benchmarks.audit import audit
-    from flexengine.benchmarks.steps import write_steps
+    from weaveinfer.benchmarks.audit import audit
+    from weaveinfer.benchmarks.steps import write_steps
 
     if dest is None:
         summary = audit(root, plan)
         summary["step_groups"] = write_steps(root, plan)
     else:
-        from flexengine.benchmarks import dashboard
+        from weaveinfer.benchmarks import dashboard
 
         # Validate every raw trace before publishing any new report files.
         dest.mkdir(parents=True, exist_ok=True)
@@ -56,7 +56,7 @@ def verify(root, plan, dest=None):
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if args[:1] == ["replay"]:
-        from flexengine.research.benchmark import runner
+        from weaveinfer.research.benchmark import runner
 
         return runner.main(args[1:])
     parser = argparse.ArgumentParser(description=__doc__)
@@ -68,7 +68,7 @@ def main(argv=None):
     run.add_argument("--hub", type=Path, help="Local HF hub with pinned snapshots")
     run.add_argument("--vllm-python", type=Path)
     run.add_argument("--sglang-python", type=Path)
-    run.add_argument("--source", type=Path, help="Optional checkout of a pinned FlexEngine release")
+    run.add_argument("--source", type=Path, help="Optional checkout of a pinned WeaveInfer release")
     resume = sub.add_parser("resume", help="Retry incomplete cases with the original frozen configuration")
     validate = sub.add_parser("validate", help="Check request traces and recompute metrics without CUDA")
     report = sub.add_parser("report", help="Validate and export CSV, JSON and standalone HTML")
@@ -106,7 +106,7 @@ def main(argv=None):
                 return verify(root, plan)
             if opts.action == "report":
                 return verify(root, plan, opts.output or root / "report")
-        from flexengine.benchmarks.runner import execute
+        from weaveinfer.benchmarks.runner import execute
 
         return execute(root, plan, paths, limit=opts.limit)
     except (OSError, ValueError, RuntimeError, TypeError, KeyError, IndexError, AttributeError) as exc:

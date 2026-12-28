@@ -21,9 +21,9 @@ import httpx
 
 if __package__ in (None, ""):
     package = Path(__file__).resolve().parents[2]
-    sys.path.insert(0, str(package.parent if package.name == "flexengine" else package))
+    sys.path.insert(0, str(package.parent if package.name == "weaveinfer" else package))
 
-from flexengine.research.benchmark.statistics import summarize_requests, validate_sample_counts
+from weaveinfer.research.benchmark.statistics import summarize_requests, validate_sample_counts
 
 
 def save_workload_trace(path: Path, identity: str, workload: list[dict], *, arrival_window_s=None) -> None:
@@ -323,7 +323,7 @@ async def run(args):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="flexengine benchmark replay")
+    p = argparse.ArgumentParser(prog="weaveinfer benchmark replay")
     p.add_argument("--url", default="http://127.0.0.1:8000/v1/completions")
     p.add_argument("--model", default="Qwen/Qwen3-4B")
     p.add_argument("--mode", choices=["concurrency", "poisson", "trace"], default="concurrency")

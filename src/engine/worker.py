@@ -45,7 +45,7 @@ class InferenceWorker(threading.Thread):
         failed: Callable[[], bool],
         on_failure: Callable[[Exception], None],
     ):
-        super().__init__(name="flexengine-cuda-worker", daemon=True)
+        super().__init__(name="weaveinfer-cuda-worker", daemon=True)
         self.step = step
         self.shutdown = shutdown
         self.idle_seconds = idle_seconds

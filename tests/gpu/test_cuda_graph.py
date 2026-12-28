@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from flexengine.execution.graphs.cuda_graph import DecodeGraphManager
+from weaveinfer.execution.graphs.cuda_graph import DecodeGraphManager
 
 
 def test_bucket_selection_pads_up_without_delaying():

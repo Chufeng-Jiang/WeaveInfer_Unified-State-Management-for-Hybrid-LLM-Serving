@@ -3,19 +3,19 @@ from __future__ import annotations
 
 import torch
 
-from flexengine.execution.capabilities import QWEN_HYBRID, can_pack_batch
-from flexengine.execution.state import BatchExecution
-from flexengine.models.batch import batch_inputs, last_indices
-from flexengine.models.linear_state import (
+from weaveinfer.execution.capabilities import QWEN_HYBRID, can_pack_batch
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.models.batch import batch_inputs, last_indices
+from weaveinfer.models.linear_state import (
     gather_linear_states,
     paged_attention,
     run_delta,
     run_delta_decode,
 )
-from flexengine.models.projection import project_rows
-from flexengine.models.qwen.decode import decode_slots, decode_static
-from flexengine.models.qwen.prefill import packed_forward
-from flexengine.observability.traces import nvtx
+from weaveinfer.models.projection import project_rows
+from weaveinfer.models.qwen.decode import decode_slots, decode_static
+from weaveinfer.models.qwen.prefill import packed_forward
+from weaveinfer.observability.traces import nvtx
 
 
 def rotate_half(x: torch.Tensor) -> torch.Tensor:
@@ -105,7 +105,7 @@ class QwenAdapter:
 
     def _norm(self, x, layer_norm):
         if self.rmsnorm_backend == "triton":
-            from flexengine.kernels.normalization.rmsnorm import triton_rmsnorm
+            from weaveinfer.kernels.normalization.rmsnorm import triton_rmsnorm
             return triton_rmsnorm(x.contiguous(), layer_norm.weight, layer_norm.variance_epsilon)
         return layer_norm(x)
 
@@ -134,7 +134,7 @@ class QwenAdapter:
         k = att.k_proj(h).view(len(h), self.nkv, self.dim)
         v = att.v_proj(h).view(len(h), self.nkv, self.dim)
         if graph_rope is not None:
-            from flexengine.kernels.deltanet.qwen_graph import decode_norm
+            from weaveinfer.kernels.deltanet.qwen_graph import decode_norm
 
             return decode_norm(q, att.q_norm, graph_rope), decode_norm(k, att.k_norm, graph_rope), v, gate
         if self.qk_norm:
@@ -173,7 +173,7 @@ class QwenAdapter:
                 rows += 1
         direct = bool(rows and features.direct_slots and cache.state_pool is not None)
         if direct:
-            from flexengine.kernels.deltanet.hybrid_qwen import delta_decode
+            from weaveinfer.kernels.deltanet.hybrid_qwen import delta_decode
 
             pool = cache.state_pool
             slots = [state.slot.id for state in states[:rows]]
@@ -183,7 +183,7 @@ class QwenAdapter:
         if rows:
             if len({c.request_id for c in chunks}) != len(chunks):
                 raise ValueError("duplicate request in cached decode batch")
-            from flexengine.kernels.attention.paged_attention import triton_paged_decode_batch
+            from weaveinfer.kernels.attention.paged_attention import triton_paged_decode_batch
             tables, blocks, offsets, active = self._decode_pages(chunks[:rows], cache)
             decode_states, other_states = states[:rows], states[rows:]
             remainder, other_lengths = chunks[rows:], lengths[rows:]
@@ -228,7 +228,7 @@ class QwenAdapter:
                 if direct:
                     gate = None
             elif self.attention_backend == "flashinfer" and all(n == 1 for n in lengths):
-                from flexengine.kernels.attention.flashinfer_backend import flashinfer_paged_decode_batch
+                from weaveinfer.kernels.attention.flashinfer_backend import flashinfer_paged_decode_batch
 
                 max_blocks = max(len(cache.tables[c.request_id]) for c in chunks)
                 tables = torch.zeros((len(chunks), max_blocks), dtype=torch.long, device=self.device)

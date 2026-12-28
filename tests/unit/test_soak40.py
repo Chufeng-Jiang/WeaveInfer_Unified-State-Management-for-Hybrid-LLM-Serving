@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from flexengine.research.experiments.soak import _prompts, run
+from weaveinfer.research.experiments.soak import _prompts, run
 
 URL = "http://127.0.0.1:8080"
 
@@ -24,7 +24,7 @@ class FirstEvent(httpx.AsyncByteStream):
         self.server.closed += 1
 
 
-class FakeFlex:
+class FakeWeaveInfer:
     def __init__(self, issue=None):
         self.issue = issue
         self.submitted = self.closed = self.pending = 0
@@ -70,7 +70,7 @@ class FakeFlex:
 
 
 def test_soak_covers_disconnect_and_queue_with_independent_cycles(tmp_path):
-    server = FakeFlex()
+    server = FakeWeaveInfer()
     output = tmp_path / "reports" / "soak.json"
     report = asyncio.run(run(URL, "test", 2, 4, output, transport=httpx.MockTransport(server)))
     assert report == json.loads(output.read_text())
@@ -91,7 +91,7 @@ def test_soak_covers_disconnect_and_queue_with_independent_cycles(tmp_path):
 def test_leaks_and_missing_cancellation_leave_failed_artifact(tmp_path, issue, match):
     output = tmp_path / "bad.json"
     with pytest.raises(ValueError, match=match):
-        asyncio.run(run(URL, "test", 1, 1, output, transport=httpx.MockTransport(FakeFlex(issue))))
+        asyncio.run(run(URL, "test", 1, 1, output, transport=httpx.MockTransport(FakeWeaveInfer(issue))))
     assert json.loads(output.read_text())["status"] == "failed"
 
 

@@ -6,6 +6,6 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 COPY benchmarks/configs ./benchmarks/configs
 RUN pip install --no-cache-dir .
-ENV FLEX_DEVICE=cuda:0
+ENV WEAVEINFER_DEVICE=cuda:0
 EXPOSE 8000
-CMD ["uvicorn", "flexengine.serving.api.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["uvicorn", "weaveinfer.serving.api.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

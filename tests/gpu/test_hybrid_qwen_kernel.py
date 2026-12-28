@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.memory.state_pool import StateLayout, StatePool
-from flexengine.models.linear_state import LinearState, run_delta_decode
+from weaveinfer.memory.state_pool import StateLayout, StatePool
+from weaveinfer.models.linear_state import LinearState, run_delta_decode
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")]
 
@@ -16,7 +16,7 @@ def test_pool_decode_matches_transformers_after_slot_remapping(graph):
     pytest.importorskip("triton")
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5GatedDeltaNet
 
-    from flexengine.kernels.deltanet.hybrid_qwen import delta_decode
+    from weaveinfer.kernels.deltanet.hybrid_qwen import delta_decode
 
     torch.manual_seed(331)
     config = SimpleNamespace(
@@ -75,7 +75,7 @@ def test_pool_decode_matches_transformers_after_slot_remapping(graph):
 @torch.inference_mode()
 def test_strided_slot_convolution_with_bias_and_tail():
     pytest.importorskip("triton")
-    from flexengine.kernels.deltanet.hybrid_qwen import slot_conv1d
+    from weaveinfer.kernels.deltanet.hybrid_qwen import slot_conv1d
 
     torch.manual_seed(135)
     channels = 167

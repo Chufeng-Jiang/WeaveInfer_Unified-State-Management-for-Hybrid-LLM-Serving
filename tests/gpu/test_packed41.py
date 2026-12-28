@@ -1,6 +1,6 @@
 """Matched mixed-step Qwen3.5 comparison on a single GPU with shared weights.
 
-FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -qs tests/gpu/test_packed41.py
+WEAVEINFER_RUN_SCHEDULER_TESTS=1 python -m pytest -qs tests/gpu/test_packed41.py
 """
 import gc
 import json
@@ -13,17 +13,17 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.execution.state import BatchExecution
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
     pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA"),
-    pytest.mark.skipif(os.getenv("FLEX_RUN_SCHEDULER_TESTS") != "1", reason="real Qwen3.5 weights disabled"),
+    pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_SCHEDULER_TESTS") != "1", reason="real Qwen3.5 weights disabled"),
 ]
 
 N = 16

@@ -4,9 +4,9 @@ import os
 import pytest
 import torch
 
-from flexengine.execution.state import BatchExecution
-from flexengine.memory.cold import ColdStore
-from flexengine.memory.state_pool import StateLayout, StatePool
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.memory.cold import ColdStore
+from weaveinfer.memory.state_pool import StateLayout, StatePool
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")]
 
@@ -92,7 +92,7 @@ def _measure_compression(engine, sequences, prefix, steps):
     """A live control plus three CPU forks share the same immutable KV pages."""
     from types import SimpleNamespace
 
-    from flexengine.scheduler.policies import Chunk
+    from weaveinfer.scheduler.policies import Chunk
 
     manager = engine.hybrid_state
     pool = manager.pool
@@ -166,9 +166,9 @@ def _measure_compression(engine, sequences, prefix, steps):
 def test_compressed_forks_share_private_decode_suffixes():
     from transformers import Qwen3_5ForCausalLM, Qwen3_5TextConfig
 
-    from flexengine.core.config import EngineConfig
-    from flexengine.engine.runtime import Engine
-    from flexengine.models.qwen.adapter import QwenAdapter
+    from weaveinfer.core.config import EngineConfig
+    from weaveinfer.engine.runtime import Engine
+    from weaveinfer.models.qwen.adapter import QwenAdapter
 
     torch.manual_seed(350)
     cfg = Qwen3_5TextConfig(
@@ -188,7 +188,7 @@ def test_compressed_forks_share_private_decode_suffixes():
     assert report["rows"] == 40
 
 
-@pytest.mark.skipif(os.getenv("FLEX_RUN_COLD_QUALITY") != "1", reason="requires real Qwen3.5 weights")
+@pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_COLD_QUALITY") != "1", reason="requires real Qwen3.5 weights")
 @pytest.mark.parametrize("model", ["Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B"])
 @torch.inference_mode()
 def test_real_cold_quality(model):
@@ -196,10 +196,10 @@ def test_real_cold_quality(model):
     import gc
     import json
 
-    from flexengine.core.config import EngineConfig
-    from flexengine.engine.runtime import Engine
-    from flexengine.models.qwen.adapter import QwenAdapter
-    from flexengine.models.revisions import MODEL_REVISIONS
+    from weaveinfer.core.config import EngineConfig
+    from weaveinfer.engine.runtime import Engine
+    from weaveinfer.models.qwen.adapter import QwenAdapter
+    from weaveinfer.models.revisions import MODEL_REVISIONS
 
     gc.collect()
     torch.cuda.empty_cache()

@@ -4,8 +4,8 @@ import json
 import pytest
 import torch
 
-from flexengine.memory.cold import ColdSnapshot, ColdStore
-from flexengine.memory.state_pool import StateLayout, StatePool
+from weaveinfer.memory.cold import ColdSnapshot, ColdStore
+from weaveinfer.memory.state_pool import StateLayout, StatePool
 
 
 def _pool():

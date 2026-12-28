@@ -3,13 +3,13 @@ import pytest
 import torch
 from transformers import NemotronHConfig, NemotronHForCausalLM
 
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.memory.checkpoints import Checkpoint
-from flexengine.memory.hybrid import HybridStateManager
-from flexengine.memory.state_pool import StateLayout
-from flexengine.models.nemotron import NemotronAdapter
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.memory.checkpoints import Checkpoint
+from weaveinfer.memory.hybrid import HybridStateManager
+from weaveinfer.memory.state_pool import StateLayout
+from weaveinfer.models.nemotron import NemotronAdapter
+from weaveinfer.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("pooled", [True, False])

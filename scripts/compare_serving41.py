@@ -1,4 +1,4 @@
-"""Compare two audited FlexEngine suite directories, retaining failed runs without speedups.
+"""Compare two audited WeaveInfer suite directories, retaining failed runs without speedups.
 
 paired.csv pools raw samples and rounds.csv pairs individual trials. Step counts,
 GPU times and tokens exclude warmups. Mixed steps process prefill AND decode
@@ -14,9 +14,9 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from flexengine.research.benchmark.production import analyze
-from flexengine.research.benchmark.production_http import summarize
-from flexengine.research.benchmark.production_workload import DIMENSIONS
+from weaveinfer.research.benchmark.production import analyze
+from weaveinfer.research.benchmark.production_http import summarize
+from weaveinfer.research.benchmark.production_workload import DIMENSIONS
 
 CASE = tuple(k for k in DIMENSIONS if k != "engine")
 CONTROLS = (*CASE, "revision", "served_model", "rate", "seed", "warmup", "requested_per_round", "timeout",
@@ -188,14 +188,14 @@ def audit(root, models=None, engine=None):
     for run in records:
         if (models and run["model"] not in models) or (engine and run["engine"] != engine):
             continue
-        if not run["engine"].startswith("flex"):
+        if run["engine"] != "weaveinfer":
             continue
         key = tuple(run[k] for k in (*CONTROLS, "repeats"))
         if key in selected or not run["audited"] or run["profiling"]:
             raise ValueError(f"duplicate, unaudited or profiled run: {run['directory']}")
         selected[key] = run
     if not selected or (models and set(models) != {r["model"] for r in selected.values()}):
-        raise ValueError(f"missing requested FlexEngine groups: {root}")
+        raise ValueError(f"missing requested WeaveInfer groups: {root}")
     return selected
 
 
@@ -273,7 +273,7 @@ if __name__ == "__main__":
     for name in ("baseline", "candidate", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--model", dest="models", nargs="+", help="Subset by model ID")
-    parser.add_argument("--engine", help="Subset by suite label, e.g. flexengine")
+    parser.add_argument("--engine", help="Subset by suite label, e.g. weaveinfer")
     parser.add_argument("--mixed-log", type=Path, help="Optional output from tests/gpu/test_packed41.py")
     args = vars(parser.parse_args())
     log = args.pop("mixed_log")

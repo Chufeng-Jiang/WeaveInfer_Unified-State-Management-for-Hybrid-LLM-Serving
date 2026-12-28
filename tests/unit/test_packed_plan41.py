@@ -4,13 +4,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.execution.capabilities import ExecutionCapabilities
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.models.linear_state import pack_rows
-from flexengine.scheduler.policies import Chunk
-from flexengine.scheduler.state_aware import StateAwareScheduler
-from flexengine.serving.cli.server import apply_args, build_parser
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.execution.capabilities import ExecutionCapabilities
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.models.linear_state import pack_rows
+from weaveinfer.scheduler.policies import Chunk
+from weaveinfer.scheduler.state_aware import StateAwareScheduler
+from weaveinfer.serving.cli.server import apply_args, build_parser
 
 
 def _batch():

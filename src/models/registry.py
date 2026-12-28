@@ -1,10 +1,10 @@
 """Text-only native adapters. Unknown architectures cannot run arbitrary Hub code."""
 from __future__ import annotations
 
-from flexengine.models.nemotron import NemotronAdapter
-from flexengine.models.olmo import OlmoAdapter
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
+from weaveinfer.models.nemotron import NemotronAdapter
+from weaveinfer.models.olmo import OlmoAdapter
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
 
 ADAPTERS = {
     "qwen2": QwenAdapter, "qwen3": QwenAdapter, "qwen3_5": QwenAdapter,

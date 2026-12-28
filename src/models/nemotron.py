@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import torch
 
-from flexengine.models.batch import SlotAdapter
-from flexengine.models.slot_rows import slot_attention
+from weaveinfer.models.batch import SlotAdapter
+from weaveinfer.models.slot_rows import slot_attention
 
 
 class NemotronAdapter(SlotAdapter):
@@ -59,7 +59,7 @@ class NemotronAdapter(SlotAdapter):
             if layer.block_type == "linear_attention":
                 parts = []
                 if rows:
-                    from flexengine.kernels.mamba.hybrid_mamba import mamba_decode
+                    from weaveinfer.kernels.mamba.hybrid_mamba import mamba_decode
 
                     pool = cache.state_pool
                     parts.append(mamba_decode(layer.mixer, h[:count], pool.conv, pool.recurrent,

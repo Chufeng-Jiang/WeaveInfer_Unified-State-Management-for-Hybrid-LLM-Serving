@@ -5,16 +5,16 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.request import Request
-from flexengine.execution.capabilities import ExecutionCapabilities, can_pack_batch
-from flexengine.execution.executor import ModelExecutor
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.models.projection import project_rows
-from flexengine.scheduler.cost_model.model import ArchitectureCost
-from flexengine.scheduler.policies import Chunk
-from flexengine.scheduler.state_aware import StateAwareScheduler
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.request import Request
+from weaveinfer.execution.capabilities import ExecutionCapabilities, can_pack_batch
+from weaveinfer.execution.executor import ModelExecutor
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.models.projection import project_rows
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost
+from weaveinfer.scheduler.policies import Chunk
+from weaveinfer.scheduler.state_aware import StateAwareScheduler
 
 
 def qwen_config(**changes):

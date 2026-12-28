@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from flexengine.research.analysis.production_engine import collect
+from weaveinfer.research.analysis.production_engine import collect
 
 
 def _save(root, name, records):

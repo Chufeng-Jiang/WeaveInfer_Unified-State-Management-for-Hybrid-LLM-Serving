@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from flexengine.scheduler.controller import PolicyController
+from weaveinfer.scheduler.controller import PolicyController
 
 
 def _observe(controller, steps=1, **changes):

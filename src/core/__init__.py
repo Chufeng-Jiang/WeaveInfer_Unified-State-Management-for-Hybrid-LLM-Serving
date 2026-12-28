@@ -1,1 +1,1 @@
-"""FlexEngine core."""
+"""WeaveInfer core."""

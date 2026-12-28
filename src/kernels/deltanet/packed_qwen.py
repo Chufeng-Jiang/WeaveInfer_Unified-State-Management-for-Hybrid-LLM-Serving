@@ -6,7 +6,7 @@ import triton
 import triton.language as tl
 from triton.language.extra.cuda import libdevice
 
-from flexengine.kernels.deltanet.hybrid_qwen import _norm_gate
+from weaveinfer.kernels.deltanet.hybrid_qwen import _norm_gate
 
 
 @triton.jit

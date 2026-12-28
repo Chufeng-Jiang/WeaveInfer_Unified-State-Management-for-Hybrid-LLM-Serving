@@ -38,7 +38,7 @@ def _group_delta(mixer, hidden, pool, layer, group, graph):
     """Group the native convolution and chunked update across independent rows."""
     from transformers.models.qwen3_5.modeling_qwen3_5 import causal_conv1d_fn
 
-    from flexengine.execution.graphs.chunk_graph import native_chunk
+    from weaveinfer.execution.graphs.chunk_graph import native_chunk
 
     length = group.length
     states = pool.recurrent[:, layer]
@@ -113,7 +113,7 @@ class GroupedPrefill:
             offset = span.stop
 
     def mixer(self, mixer, hidden, layer):
-        from flexengine.kernels.deltanet.hybrid_qwen import delta_decode
+        from weaveinfer.kernels.deltanet.hybrid_qwen import delta_decode
 
         parts = []
         if self.decode:
@@ -124,7 +124,7 @@ class GroupedPrefill:
         return torch.cat(parts) if len(parts) > 1 else parts[0]
 
     def attention(self, q, gate, cache, layer):
-        from flexengine.kernels.attention.paged_attention import triton_paged_decode_batch
+        from weaveinfer.kernels.attention.paged_attention import triton_paged_decode_batch
 
         parts = []
         if self.decode:

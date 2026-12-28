@@ -7,12 +7,12 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from flexengine.core.config import EngineConfig
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.memory.state_pool import StateLayout, StatePool
-from flexengine.models.linear_state import LinearState
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.memory.state_pool import StateLayout, StatePool
+from weaveinfer.models.linear_state import LinearState
+from weaveinfer.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
@@ -24,7 +24,7 @@ pytestmark = [
 @torch.inference_mode()
 def test_mamba_selective_update_rectangular_tail_and_inactive_lanes(dtype):
     pytest.importorskip("triton")
-    from flexengine.kernels.mamba.hybrid_mamba import selective_update
+    from weaveinfer.kernels.mamba.hybrid_mamba import selective_update
 
     torch.manual_seed(299)
     device = "cuda"
@@ -67,7 +67,7 @@ def _tiny_model(family):
     if family == "olmo":
         from transformers import OlmoHybridConfig, OlmoHybridForCausalLM
 
-        from flexengine.models.olmo import OlmoAdapter
+        from weaveinfer.models.olmo import OlmoAdapter
 
         cfg = OlmoHybridConfig(
             **common, num_hidden_layers=4, linear_num_key_heads=2, linear_num_value_heads=4,
@@ -80,7 +80,7 @@ def _tiny_model(family):
     else:
         from transformers import NemotronHConfig, NemotronHForCausalLM
 
-        from flexengine.models.nemotron import NemotronAdapter
+        from weaveinfer.models.nemotron import NemotronAdapter
 
         cfg = NemotronHConfig(
             **common, layers_block_type=["linear_attention", "mlp", "full_attention", "linear_attention", "mlp"],
@@ -155,14 +155,14 @@ def _leased_forward(adapter, manager, chunks, execution):
     return torch.stack(logits)
 
 
-@pytest.mark.skipif(os.getenv("FLEX_RUN_CROSS_ARCH_TESTS") != "1", reason="requires real cross-architecture weights")
+@pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_CROSS_ARCH_TESTS") != "1", reason="requires real cross-architecture weights")
 @pytest.mark.parametrize("model", ["allenai/Olmo-Hybrid-7B", "nvidia/NVIDIA-Nemotron-Nano-9B-v2"])
 @torch.inference_mode()
 def test_real_slot_kernel_against_native(model):
     """One set of weights, two pools. Force the same tokens after every comparison."""
-    from flexengine.memory.hybrid import HybridStateManager
-    from flexengine.models.registry import load_adapter
-    from flexengine.models.revisions import MODEL_REVISIONS
+    from weaveinfer.memory.hybrid import HybridStateManager
+    from weaveinfer.models.registry import load_adapter
+    from weaveinfer.models.revisions import MODEL_REVISIONS
 
     gc.collect()
     torch.cuda.empty_cache()
@@ -244,7 +244,7 @@ def test_real_slot_kernel_against_native(model):
 @torch.inference_mode()
 def test_arch_graph_replays_dynamic_mapping_and_masks_padding(family):
     pytest.importorskip("triton")
-    from flexengine.execution.graphs.hybrid_graph import HybridGraphs
+    from weaveinfer.execution.graphs.hybrid_graph import HybridGraphs
 
     torch.manual_seed(188)
     adapter = _tiny_model(family)

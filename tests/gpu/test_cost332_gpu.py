@@ -1,4 +1,4 @@
-"""FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -q -s tests/gpu/test_cost332_gpu.py"""
+"""WEAVEINFER_RUN_SCHEDULER_TESTS=1 python -m pytest -q -s tests/gpu/test_cost332_gpu.py"""
 
 import os
 from dataclasses import replace
@@ -7,12 +7,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.scheduler.cost_model.model import ArchitectureCost
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost
 
 pytestmark = [
     pytest.mark.gpu,
-    pytest.mark.skipif(os.getenv("FLEX_RUN_SCHEDULER_TESTS") != "1", reason="GPU calibration test disabled"),
+    pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_SCHEDULER_TESTS") != "1", reason="GPU calibration test disabled"),
 ]
 
 

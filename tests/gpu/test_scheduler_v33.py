@@ -1,4 +1,4 @@
-"""Opt in with FLEX_RUN_SCHEDULER_TESTS=1 for real Qwen3.5 scheduling parity."""
+"""Opt in with WEAVEINFER_RUN_SCHEDULER_TESTS=1 for real Qwen3.5 scheduling parity."""
 import gc
 import json
 import math
@@ -9,15 +9,15 @@ from pathlib import Path
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.request import State
-from flexengine.engine.runtime import Engine
-from flexengine.models.registry import load_adapter
-from flexengine.models.revisions import MODEL_REVISIONS
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.request import State
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.models.registry import load_adapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
 
 pytestmark = [
     pytest.mark.gpu,
-    pytest.mark.skipif(os.getenv("FLEX_RUN_SCHEDULER_TESTS") != "1", reason="real scheduler tests disabled"),
+    pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_SCHEDULER_TESTS") != "1", reason="real scheduler tests disabled"),
 ]
 
 PROMPTS = ("The capital of France is", "The capital of Italy is", "The capital of Japan is")

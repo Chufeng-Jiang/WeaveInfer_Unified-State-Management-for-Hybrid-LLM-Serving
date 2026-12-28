@@ -8,8 +8,8 @@ import re
 from dataclasses import asdict
 from pathlib import Path
 
-from flexengine.benchmarks.config import Plan
-from flexengine.research.experiments.identity import source_digest
+from weaveinfer.benchmarks.config import Plan
+from weaveinfer.research.experiments.identity import source_digest
 
 FILES = ("aggregate.json", "r1/workload.json", "r1/requests.jsonl", "r1/warmup.jsonl", "r1/summary.json")
 

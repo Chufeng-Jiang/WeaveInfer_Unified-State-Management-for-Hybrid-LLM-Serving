@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from flexengine.memory.allocator import CacheExhausted, CacheLayout, PagedKVCache
+from weaveinfer.memory.allocator import CacheExhausted, CacheLayout, PagedKVCache
 
 
 def make_cache(n=10, block=4):

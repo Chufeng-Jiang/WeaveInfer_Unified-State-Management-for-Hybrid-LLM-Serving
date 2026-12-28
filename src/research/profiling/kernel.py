@@ -7,8 +7,8 @@ import time
 
 import torch
 
-from flexengine.kernels.attention.paged import attention_for_request
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.kernels.attention.paged import attention_for_request
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
 
 
 def main():

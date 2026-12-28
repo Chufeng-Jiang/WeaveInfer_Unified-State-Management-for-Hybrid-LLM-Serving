@@ -1,4 +1,4 @@
-"""Audit and aggregate matched FlexEngine runs. Usage: compare_versions <root>.
+"""Audit and aggregate matched WeaveInfer runs. Usage: compare_versions <root>.
 
 Pooled percentiles use measured requests. Prediction errors use GPU steps
 after two serial warmups. Wall rates include each arrival window and drain.
@@ -14,7 +14,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from flexengine.research.benchmark.statistics import percentile
+from weaveinfer.research.benchmark.statistics import percentile
 
 RELEASES = {
     "v32": "3.2.0", "v33": "3.3.0", "v331": "3.3.1", "v332": "3.3.2",

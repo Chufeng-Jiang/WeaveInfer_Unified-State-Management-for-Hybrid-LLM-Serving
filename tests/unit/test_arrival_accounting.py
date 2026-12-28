@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from flexengine.research.benchmark import runner
-from flexengine.research.benchmark.statistics import summarize_requests
+from weaveinfer.research.benchmark import runner
+from weaveinfer.research.benchmark.statistics import summarize_requests
 
 
 def _events(texts):

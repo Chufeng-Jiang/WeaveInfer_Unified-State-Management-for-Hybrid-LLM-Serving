@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.memory.state_pool import StateLayout, StatePool
-from flexengine.models.linear_state import LinearState, run_delta
+from weaveinfer.memory.state_pool import StateLayout, StatePool
+from weaveinfer.models.linear_state import LinearState, run_delta
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")]
 
@@ -16,7 +16,7 @@ def test_ragged_delta_matches_native_with_poisoned_fresh_history(dim):
     pytest.importorskip("triton")
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5GatedDeltaNet
 
-    from flexengine.kernels.deltanet.packed_qwen import delta_chunks
+    from weaveinfer.kernels.deltanet.packed_qwen import delta_chunks
 
     torch.manual_seed(41)
     cfg = SimpleNamespace(hidden_size=128, linear_num_value_heads=4, linear_num_key_heads=2,

@@ -1,1 +1,1 @@
-"""FlexEngine kernels normalization."""
+"""WeaveInfer kernels normalization."""

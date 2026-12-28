@@ -1,4 +1,4 @@
-"""FLEX_RUN_SCHEDULER_TESTS=1 pytest -s tests/gpu/test_batched_qwen331.py"""
+"""WEAVEINFER_RUN_SCHEDULER_TESTS=1 pytest -s tests/gpu/test_batched_qwen331.py"""
 import gc
 import os
 from dataclasses import replace
@@ -7,16 +7,16 @@ from itertools import pairwise
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.execution.state import BatchExecution
-from flexengine.models.registry import load_adapter
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.models.registry import load_adapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
-    pytest.mark.skipif(os.getenv("FLEX_RUN_SCHEDULER_TESTS") != "1", reason="real scheduler tests disabled"),
+    pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_SCHEDULER_TESTS") != "1", reason="real scheduler tests disabled"),
 ]
 
 PROMPTS = {

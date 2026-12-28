@@ -1,4 +1,4 @@
-"""Matched HTTP replay for separate FlexEngine source trees on one GPU."""
+"""Matched HTTP replay for the current WeaveInfer checkout on one GPU."""
 from __future__ import annotations
 
 import argparse
@@ -7,18 +7,16 @@ import os
 import socket
 import subprocess
 import sys
-from importlib.machinery import PathFinder
 from pathlib import Path
 
 import httpx
 
-from flexengine import __version__
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.analysis.compare_versions import RELEASES, VERSIONS, controls
-from flexengine.research.analysis.compare_versions import VARIANTS as SUPPORTED
-from flexengine.research.benchmark.runner import save_workload_trace
-from flexengine.research.experiments.artifacts import ROOT, running_server
-from flexengine.research.experiments.cross_arch import workload
+from weaveinfer import __version__
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.analysis.compare_versions import RELEASES, VERSIONS, controls
+from weaveinfer.research.benchmark.runner import save_workload_trace
+from weaveinfer.research.experiments.artifacts import ROOT, running_server
+from weaveinfer.research.experiments.cross_arch import workload
 
 MODELS = ("Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B")
 IDENTITY = "hybrid-scheduler-v33-mixed-24"
@@ -54,11 +52,10 @@ def mixed_workload(period_ms=PERIOD_MS, bursts=4, max_output_tokens=OUTPUT):
     return requests
 
 
-def _server_env(source, identity):
-    # Isolate editable installs and any ambient server flags.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("FLEX_")}
-    return {**env, "PYTHONPATH": str(source / "src"), "FLEX_TRACE_IDENTITY": identity,
-            "FLEX_TTFT_SLO_MS": "2000", "FLEX_ITL_SLO_MS": "200", "FLEX_DTYPE": "bfloat16"}
+def _server_env(identity):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("WEAVEINFER_")}
+    return {**env, "PYTHONPATH": str(ROOT / "src"), "WEAVEINFER_TRACE_IDENTITY": identity,
+            "WEAVEINFER_TTFT_SLO_MS": "2000", "WEAVEINFER_ITL_SLO_MS": "200", "WEAVEINFER_DTYPE": "bfloat16"}
 
 
 def _warmup(client, folder, model):
@@ -77,7 +74,7 @@ def _warmup(client, folder, model):
     (folder / "warmup.json").write_text(json.dumps(info, indent=2), encoding="utf8")
 
 
-def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM_SEQS):
+def run_one(root, model, variant, repetition, port, max_num_seqs=MAX_NUM_SEQS):
     version, policy = variant.split("_", 1)
     trace = json.loads((root / "workload.json").read_text())
     identity = trace["trace_identity"]
@@ -88,7 +85,7 @@ def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM
     trace_dir = folder / "engine-trace"
     base = f"http://127.0.0.1:{port}"
     server = [
-        sys.executable, "-m", "flexengine.serving.cli.server", "--host", "127.0.0.1", "--port", str(port),
+        sys.executable, "-m", "weaveinfer.serving.cli.server", "--host", "127.0.0.1", "--port", str(port),
         "--model", model, "--model-revision", MODEL_REVISIONS[model], "--policy", policy,
         "--trace-dir", str(trace_dir), "--prefix-cache", "--checkpoint-policy", "adaptive",
         "--checkpoint-interval", "64", "--checkpoint-slots", "4", "--prefill-chunk-size", "256",
@@ -100,7 +97,7 @@ def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM
     server.append("--cuda-graph" if options.pop("cuda_graph", False) else "--no-cuda-graph")
     server.extend("--" + name.replace("_", "-") for name, enabled in options.items() if enabled)
     client_cmd = [
-        sys.executable, "-m", "flexengine.research.benchmark.runner", "--url", base + "/v1/completions",
+        sys.executable, "-m", "weaveinfer.research.benchmark.runner", "--url", base + "/v1/completions",
         "--model", model, "--mode", "trace", "--workload-trace", str(root / "workload.json"),
         "--trace-identity", identity, "--requests", str(count), "--concurrency", str(count),
         "--max-output-tokens", str(max_output_tokens), "--warmup-requests", "0", "--ttft-slo-ms", "2000",
@@ -111,18 +108,18 @@ def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", port)) == 0:
             raise RuntimeError(f"port {port} is already in use")
-    with running_server(server, log_path=folder / "server.log", cwd=source, timeout=400,
-                        health_url=base + "/healthz", env=_server_env(source, identity)), httpx.Client(
+    with running_server(server, log_path=folder / "server.log", cwd=ROOT, timeout=400,
+                        health_url=base + "/healthz", env=_server_env(identity)), httpx.Client(
                             base_url=base, timeout=180, trust_env=False) as client:
         actual = client.get("/openapi.json").raise_for_status().json()["info"]["version"]
         ready = client.get("/readyz").raise_for_status().json()
         if actual != expected or ready["model"] != model or not ready["ready"]:
             raise RuntimeError(f"Unexpected model or version {ready}, {actual}")
-        (folder / "server.json").write_text(json.dumps({"version": actual, "source": str(source),
+        (folder / "server.json").write_text(json.dumps({"version": actual, "source": str(ROOT),
                                                         "command": server}, indent=2), encoding="utf8")
         _warmup(client, folder, model)
         with (folder / "client.log").open("w", encoding="utf8") as log:
-            subprocess.run(client_cmd, cwd=ROOT, env=_server_env(ROOT, identity), check=True, timeout=660,
+            subprocess.run(client_cmd, cwd=ROOT, env=_server_env(identity), check=True, timeout=660,
                            stdout=log, stderr=subprocess.STDOUT)
         health = client.get("/healthz").raise_for_status().json()
         (folder / "health.json").write_text(json.dumps(health, indent=2), encoding="utf8")
@@ -141,11 +138,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     current = next((key for key, release in RELEASES.items() if release == __version__), None)
     if current is None:
-        parser.error(f"unregistered FlexEngine version {__version__}")
-    baselines = [key for key in RELEASES if key != current]
-    for key in baselines:
-        option = "--baseline" if key == "v32" else f"--baseline-{key[1:]}"
-        parser.add_argument(option, dest=key, type=Path, help=f"Frozen {RELEASES[key]} source tree")
+        parser.error(f"unregistered WeaveInfer version {__version__}")
+    defaults = [f"{current}_auto"]
+    if current + "g" in VERSIONS:
+        defaults.append(f"{current}g_auto")
     parser.add_argument("--bursts", type=int, default=4)
     parser.add_argument("--max-num-seqs", type=int, default=MAX_NUM_SEQS,
                         help="Server active request limit and number of hybrid state slots (default 4)")
@@ -154,26 +150,13 @@ def main(argv=None):
     parser.add_argument("--burst-period-ms", type=int, default=PERIOD_MS)
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--models", nargs="+", choices=MODELS, default=MODELS)
-    parser.add_argument("--variants", nargs="+", choices=tuple(SUPPORTED))
+    parser.add_argument("--variants", nargs="+", choices=defaults)
     parser.add_argument("--rounds", nargs="+", type=int, default=[1, 2, 3])
     opts = parser.parse_args(argv)
     root = opts.output.resolve()
-    sources = {key: path.resolve() for key in baselines if (path := getattr(opts, key)) is not None}
-    if not sources:
-        parser.error("provide at least one baseline source tree")
-    sources[current] = ROOT
-    defaults = []
-    for key, path in sources.items():
-        spec = PathFinder.find_spec("flexengine", [str(path / "src")])
-        if spec is None or spec.origin is None:
-            hint = " (run compare-versions from the current FlexEngine checkout)" if key == current else ""
-            parser.error(f"{RELEASES[key]} source tree not found: {path}{hint}")
-        defaults.append(f"{key}_state_aware" if key == "v32" else f"{key}_auto")
-        if key + "g" in VERSIONS:
-            defaults.append(f"{key}g_auto")
+    if not (ROOT / "src" / "weaveinfer.py").is_file():
+        parser.error("run compare-versions from the current WeaveInfer checkout")
     variants = opts.variants or defaults
-    if any(v.split("_", 1)[0].removesuffix("g") not in sources for v in variants):
-        parser.error("requested version is missing its baseline path")
     if opts.max_num_seqs < 1:
         parser.error("max-num-seqs must be positive")
     if not 1 <= opts.port <= 65535 or min(opts.rounds) < 1:
@@ -203,9 +186,8 @@ def main(argv=None):
     for rep in opts.rounds:
         offset = (rep - 1) % len(variants)
         for variant in variants[offset:] + variants[:offset]:
-            source = sources[variant.split("_", 1)[0].removesuffix("g")]
             for model in opts.models[::1 if rep % 2 else -1]:
-                run_one(root, source, model, variant, rep, opts.port, max_num_seqs=opts.max_num_seqs)
+                run_one(root, model, variant, rep, opts.port, max_num_seqs=opts.max_num_seqs)
 
 
 if __name__ == "__main__":

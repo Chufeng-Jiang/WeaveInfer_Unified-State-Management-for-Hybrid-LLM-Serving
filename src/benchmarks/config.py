@@ -9,12 +9,12 @@ from dataclasses import asdict, dataclass
 from itertools import product
 from pathlib import Path
 
-from flexengine import __version__
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production_workload import Case
+from weaveinfer import __version__
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.production_workload import Case
 
 NEMOTRON = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
-ENGINE_NAMES = {"flexengine": "FlexEngine", "vllm": "vLLM", "sglang": "SGLang"}
+ENGINE_NAMES = {"weaveinfer": "WeaveInfer", "vllm": "vLLM", "sglang": "SGLang"}
 
 
 @dataclass(frozen=True)
@@ -39,8 +39,8 @@ class Plan:
     @classmethod
     def load(cls, path: Path):
         data = json.loads(path.read_text(encoding="utf8"))
-        if data.get("engines", {}).get("flexengine") == "installed":
-            data["engines"]["flexengine"] = __version__
+        if data.get("engines", {}).get("weaveinfer") == "installed":
+            data["engines"]["weaveinfer"] = __version__
         return cls(**data)
 
     def __post_init__(self):
@@ -49,7 +49,7 @@ class Plan:
         if any(not re.fullmatch(r"[a-zA-Z0-9_-]+", tag) for tag in self.models):
             raise ValueError("invalid model tag")
         if not self.engines or self.engines.keys() - ENGINE_NAMES.keys():
-            raise ValueError("expected flexengine, vllm or sglang")
+            raise ValueError("expected weaveinfer, vllm or sglang")
         if any(not re.fullmatch(r"[0-9][\w.+-]*", v) for v in self.engines.values()):
             raise ValueError("pin each engine version")
         if self.arrival not in ("poisson", "burst"):

@@ -6,9 +6,9 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.scheduler.cost_model import operators as cost_operators
-from flexengine.scheduler.cost_model.model import ArchitectureCost
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.scheduler.cost_model import operators as cost_operators
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost
 
 
 def make_cost(device="cpu", family="qwen3_5_text"):

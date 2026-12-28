@@ -1,1 +1,1 @@
-"""FlexEngine kernels mamba."""
+"""WeaveInfer kernels mamba."""

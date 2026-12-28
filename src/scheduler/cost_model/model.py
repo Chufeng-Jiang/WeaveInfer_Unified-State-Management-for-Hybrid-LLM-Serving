@@ -11,8 +11,8 @@ from typing import NamedTuple
 
 import torch
 
-from flexengine.execution.capabilities import ExecutionCapabilities
-from flexengine.scheduler.cost_model.operators import OperatorModel, Terms
+from weaveinfer.execution.capabilities import ExecutionCapabilities
+from weaveinfer.scheduler.cost_model.operators import OperatorModel, Terms
 
 
 class CostEstimate(NamedTuple):
@@ -117,7 +117,7 @@ class ArchitectureCost:
         if self.execution_path is not None and self.execution_path != path:
             raise RuntimeError("Cannot change execution path in an existing cost profile")
         if getattr(config, "cost_microbench", False) and self.microbench is None:
-            from flexengine.scheduler.cost_model.operators import measure_cuda
+            from weaveinfer.scheduler.cost_model.operators import measure_cuda
 
             self.microbench = measure_cuda(self.device, config.dtype)
             self.bandwidth = self.microbench["bytes_per_ms"]

@@ -8,7 +8,7 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from flexengine.models.revisions import MODEL_REVISIONS
+from weaveinfer.models.revisions import MODEL_REVISIONS
 
 # (BF16 text GiB, KV KiB/token, FP32 recurrent + BF16 convolution MiB).
 # See docs/experiments/archive/FLEXENGINE_3_2_CN.md for the measured layouts.
@@ -24,7 +24,7 @@ LAYOUT = {
 PRESSURE = {"low": 1.25, "medium": 0.80, "high": 0.50}
 DIMENSIONS = {
     "model": tuple(LAYOUT),
-    "engine": ("flexengine", "vllm", "sglang"),
+    "engine": ("weaveinfer", "vllm", "sglang"),
     "concurrency": (1, 2, 4, 8, 16, 32),
     "input_length": (128, 512, 2048, 4096, 8192),
     "output_length": (32, 128, 256),

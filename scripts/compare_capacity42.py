@@ -13,10 +13,10 @@ import json
 import math
 from pathlib import Path
 
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production import verify_requests
-from flexengine.research.benchmark.production_http import summarize
-from flexengine.research.benchmark.production_workload import DIMENSIONS, Case
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.benchmark.production import verify_requests
+from weaveinfer.research.benchmark.production_http import summarize
+from weaveinfer.research.benchmark.production_workload import DIMENSIONS, Case
 
 if __name__ == "__main__" and not __package__:
     import bench_capacity42 as capacity

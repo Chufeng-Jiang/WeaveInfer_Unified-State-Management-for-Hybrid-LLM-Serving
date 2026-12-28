@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from flexengine.memory.allocator import CacheExhausted
-from flexengine.memory.hybrid import StateExhausted
-from flexengine.scheduler.policies import Chunk
-from flexengine.scheduler.state_aware import StateAwareScheduler
+from weaveinfer.memory.allocator import CacheExhausted
+from weaveinfer.memory.hybrid import StateExhausted
+from weaveinfer.scheduler.policies import Chunk
+from weaveinfer.scheduler.state_aware import StateAwareScheduler
 
 
 class BatchPlanner:

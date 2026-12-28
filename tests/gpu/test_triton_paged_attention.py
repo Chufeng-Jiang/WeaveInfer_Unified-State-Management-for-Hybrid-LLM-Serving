@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from flexengine.kernels.attention.paged import attention_for_request
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.kernels.attention.paged import attention_for_request
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")]
 

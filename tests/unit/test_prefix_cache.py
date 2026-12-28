@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.memory.prefix import PrefixCache
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.memory.prefix import PrefixCache
 
 IDENTITY = ("model", "revision", 1, 1, 1, 4, "float32")
 

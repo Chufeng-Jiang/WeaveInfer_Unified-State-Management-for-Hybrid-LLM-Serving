@@ -6,13 +6,13 @@ from time import monotonic
 import pytest
 import torch
 
-from flexengine.core.request import Request
-from flexengine.execution.capabilities import ExecutionCapabilities
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.scheduler.cost_model.model import ArchitectureCost, CostEstimate
-from flexengine.scheduler.policies import Chunk
-from flexengine.scheduler.state_aware import StateAwareScheduler
+from weaveinfer.core.request import Request
+from weaveinfer.execution.capabilities import ExecutionCapabilities
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.scheduler.cost_model.model import ArchitectureCost, CostEstimate
+from weaveinfer.scheduler.policies import Chunk
+from weaveinfer.scheduler.state_aware import StateAwareScheduler
 
 
 def _make(conf, gib, family="qwen3_5_text"):
@@ -120,11 +120,11 @@ def test_decode_page_table_keeps_row_order_checks_shared_pages_and_bounds(conf):
 def test_cli_can_disable_batched_execution_per_engine(conf, monkeypatch):
     from conftest import TinyAdapter
 
-    from flexengine.core.config import EngineConfig
-    from flexengine.engine.runtime import Engine
-    from flexengine.serving.cli.server import apply_args, build_parser
+    from weaveinfer.core.config import EngineConfig
+    from weaveinfer.engine.runtime import Engine
+    from weaveinfer.serving.cli.server import apply_args, build_parser
 
-    monkeypatch.setenv("FLEX_BATCHED_DECODE", "true")
+    monkeypatch.setenv("WEAVEINFER_BATCHED_DECODE", "true")
     assert EngineConfig.from_env().batched_decode
     apply_args(build_parser().parse_args(["--no-batched-decode"]))
     cfg = EngineConfig.from_env()

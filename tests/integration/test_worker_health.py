@@ -6,10 +6,10 @@ import pytest
 from conftest import TinyAdapter
 from fastapi.testclient import TestClient
 
-from flexengine.core.errors import UnavailableError
-from flexengine.core.request import State
-from flexengine.engine.runtime import Engine
-from flexengine.serving.api.server import create_app
+from weaveinfer.core.errors import UnavailableError
+from weaveinfer.core.request import State
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.serving.api.server import create_app
 
 
 @pytest.mark.parametrize("target", ["steps", "requests"])

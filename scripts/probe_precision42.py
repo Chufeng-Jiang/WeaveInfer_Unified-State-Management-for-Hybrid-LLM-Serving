@@ -1,4 +1,4 @@
-"""Ablate the sources of Qwen3.5 mixed-batch drift on a frozen FlexEngine build.
+"""Ablate the sources of Qwen3.5 mixed-batch drift on a frozen WeaveInfer build.
 
 Run in a clean process with --model Qwen/Qwen3.5-4B. The probes use the
 same teacher-forced workload as test_packed41. Times measured under hooks
@@ -17,13 +17,13 @@ from unittest.mock import patch
 
 import torch
 
-from flexengine import __version__
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.kernels.attention.paged import attention_for_request
-from flexengine.models.linear_state import run_delta
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
+from weaveinfer import __version__
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.kernels.attention.paged import attention_for_request
+from weaveinfer.models.linear_state import run_delta
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
 
 
 def emit(kind, **values):
@@ -36,9 +36,9 @@ class ProbeAdapter(QwenAdapter):
     mode = "packed"
 
     def _packed_forward(self, chunks, cache, states, x, positions, execution):
-        from flexengine.kernels.attention import paged_attention
-        from flexengine.kernels.deltanet import packed_qwen
-        from flexengine.kernels.deltanet.hybrid_qwen import delta_decode
+        from weaveinfer.kernels.attention import paged_attention
+        from weaveinfer.kernels.deltanet import packed_qwen
+        from weaveinfer.kernels.deltanet.hybrid_qwen import delta_decode
 
         lengths = [len(c.input_ids) for c in chunks]
         n = next(i for i, size in enumerate(lengths) if size > 1)

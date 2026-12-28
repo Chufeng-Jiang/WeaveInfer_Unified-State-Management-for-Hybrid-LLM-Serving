@@ -10,12 +10,12 @@ from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.research.analysis.production_engine import collect
-from flexengine.research.benchmark.production import run_case
-from flexengine.research.benchmark.production_workload import DIMENSIONS, Case
-from flexengine.research.experiments.identity import source_digest
-from flexengine.research.experiments.managed import server
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.research.analysis.production_engine import collect
+from weaveinfer.research.benchmark.production import run_case
+from weaveinfer.research.benchmark.production_workload import DIMENSIONS, Case
+from weaveinfer.research.experiments.identity import source_digest
+from weaveinfer.research.experiments.managed import server
 
 
 def _save(path, obj):
@@ -65,8 +65,8 @@ def _verify(case, record, *, smoke):
 
 def execute(entry, opts):
     case = Case(**{k: entry[k] for k in DIMENSIONS})
-    if opts.profile_kernels and (not opts.smoke or case.engine != "flexengine"):
-        raise ValueError("profiling requires a separate FlexEngine smoke plan")
+    if opts.profile_kernels and (not opts.smoke or case.engine != "weaveinfer"):
+        raise ValueError("profiling requires a separate WeaveInfer smoke plan")
     if not _verify(case, entry, smoke=opts.smoke):
         return "filtered"
     identity = _identity(entry, opts)
@@ -96,23 +96,23 @@ def execute(entry, opts):
     workload = {"output": folder / "client", "requests": entry["requests"], "repeats": entry["repeats"],
                     "smoke": opts.smoke, "warmup": opts.warmup, "rate": opts.rate, "seed": opts.seed, "tokenizer_path": path,
                     "timeout": opts.timeout, "trace": opts.trace, "ttft_slo_ms": opts.ttft_slo_ms, "itl_slo_ms": opts.itl_slo_ms}
-    is_flex = case.engine == "flexengine"
+    is_weaveinfer = case.engine == "weaveinfer"
     print("START", case.id, folder, flush=True)
 
     @contextmanager
     def lifetime(i, client):
         destination = folder / f"server-{i}"
         with server(case, destination, case.kv_blocks, **kwargs) as url:
-            yield url + "/v1/completions", destination / "trace" if is_flex else None
-        if is_flex:
+            yield url + "/v1/completions", destination / "trace" if is_weaveinfer else None
+        if is_weaveinfer:
             _save(destination / "diagnostics.json", collect(destination, client_round=client))
 
     try:
         if opts.smoke and not opts.restart:
             with server(case, folder, case.kv_blocks, **kwargs) as url:
                 report = run_case(case, **workload, url=url + "/v1/completions",
-                                  engine_trace=folder / "trace" if is_flex else None)
-            if is_flex:
+                                  engine_trace=folder / "trace" if is_weaveinfer else None)
+            if is_weaveinfer:
                 _save(folder / "diagnostics.json", collect(folder))
         else:
             report = run_case(case, **workload, round_context=lifetime)
@@ -142,8 +142,8 @@ def main(argv=None):
     p.add_argument("--sglang-python", type=Path)
     p.add_argument("--port", type=int, default=8080)
     p.add_argument("--smoke", action="store_true")
-    p.add_argument("--fixed", action="store_true", help="Fixed checkpoint intervals on FlexEngine")
-    p.add_argument("--profile-kernels", action="store_true", help="Intrusive Flex4 profiling for separate short runs")
+    p.add_argument("--fixed", action="store_true", help="Fixed checkpoint intervals on WeaveInfer")
+    p.add_argument("--profile-kernels", action="store_true", help="Intrusive WeaveInfer profiling for separate short runs")
     p.add_argument("--restart", action="store_true", help="Restart even between smoke rounds")
     p.add_argument("--cold-slots", type=int, default=4)
     p.add_argument("--cold-dtype", choices=("fp32", "bf16", "int8"), default="fp32")

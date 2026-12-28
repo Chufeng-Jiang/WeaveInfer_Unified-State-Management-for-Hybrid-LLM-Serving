@@ -6,7 +6,7 @@ import math
 import os
 from dataclasses import dataclass
 
-from flexengine.models.revisions import MODEL_REVISIONS
+from weaveinfer.models.revisions import MODEL_REVISIONS
 
 
 def matched_kv_blocks(base_blocks: int, base_block_size: int, candidate_block_size: int) -> int:
@@ -119,7 +119,7 @@ class EngineConfig:
     @classmethod
     def from_env(cls) -> EngineConfig:
         def env(key: str, cast, default):
-            value = os.getenv(f"FLEX_{key.upper()}")
+            value = os.getenv(f"WEAVEINFER_{key.upper()}")
             return cast(value) if value is not None else default
 
         defaults = cls()

@@ -8,22 +8,22 @@ import time
 
 import torch
 
-from flexengine.core.batch import ExecutionBatch
-from flexengine.core.config import EngineConfig
-from flexengine.core.errors import UnavailableError
-from flexengine.core.request import TERMINAL, Event, Request, State
-from flexengine.engine.output_processor import OutputProcessor
-from flexengine.engine.request_manager import RequestManager
-from flexengine.engine.resources import EngineResources
-from flexengine.engine.worker import CancellationGate, InferenceWorker
-from flexengine.execution.executor import ModelExecutor
-from flexengine.execution.state import ExecutionState
-from flexengine.observability.metrics import RuntimeMetrics
-from flexengine.observability.step import step_record
-from flexengine.observability.traces import TraceWriter, nvtx
-from flexengine.scheduler.policies import Scheduler
-from flexengine.scheduler.reservation import BatchPlanner
-from flexengine.scheduler.state_aware import StateAwareScheduler
+from weaveinfer.core.batch import ExecutionBatch
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.errors import UnavailableError
+from weaveinfer.core.request import TERMINAL, Event, Request, State
+from weaveinfer.engine.output_processor import OutputProcessor
+from weaveinfer.engine.request_manager import RequestManager
+from weaveinfer.engine.resources import EngineResources
+from weaveinfer.engine.worker import CancellationGate, InferenceWorker
+from weaveinfer.execution.executor import ModelExecutor
+from weaveinfer.execution.state import ExecutionState
+from weaveinfer.observability.metrics import RuntimeMetrics
+from weaveinfer.observability.step import step_record
+from weaveinfer.observability.traces import TraceWriter, nvtx
+from weaveinfer.scheduler.policies import Scheduler
+from weaveinfer.scheduler.reservation import BatchPlanner
+from weaveinfer.scheduler.state_aware import StateAwareScheduler
 
 logger = logging.getLogger(__name__)
 

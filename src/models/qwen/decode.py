@@ -7,15 +7,15 @@ import torch
 @torch.inference_mode()
 def decode_slots(adapter, input_ids, positions, block_tables, slot_ids, active_mask, cache, *, graph_optimized=False):
     """Replay-safe decode. All writes depend on the device-side active mask."""
-    from flexengine.kernels.attention.paged_attention import scatter_decode_kv, triton_paged_decode_batch
-    from flexengine.kernels.deltanet.hybrid_qwen import delta_decode
+    from weaveinfer.kernels.attention.paged_attention import scatter_decode_kv, triton_paged_decode_batch
+    from weaveinfer.kernels.deltanet.hybrid_qwen import delta_decode
 
     active = active_mask.bool()
     pool = cache.state_pool
     x = adapter.model.model.embed_tokens(input_ids)
     norm, rope = adapter._norm, None
     if graph_optimized:
-        from flexengine.kernels.deltanet.qwen_graph import decode_norm
+        from weaveinfer.kernels.deltanet.qwen_graph import decode_norm
 
         norm = decode_norm
         # One set of factors per graph launch, shared by all full attention layers.
@@ -62,10 +62,10 @@ def decode_static(adapter, input_ids, positions, block_tables, active_mask, cach
         cache.v[idx, block_ids, offsets] = torch.where(active[:, None, None], v, old_v)
 
         if adapter.attention_backend == "triton":
-            from flexengine.kernels.attention.paged_attention import triton_paged_decode_batch
+            from weaveinfer.kernels.attention.paged_attention import triton_paged_decode_batch
             output = triton_paged_decode_batch(q, cache, idx, block_tables, positions, active_mask)
         elif adapter.attention_backend == "flashinfer":
-            from flexengine.kernels.attention.flashinfer_backend import flashinfer_paged_decode_batch
+            from weaveinfer.kernels.attention.flashinfer_backend import flashinfer_paged_decode_batch
             output = flashinfer_paged_decode_batch(q, cache, idx, block_tables, positions, active_mask)
         else:
             token_positions = torch.arange(max_tokens, device=adapter.device)

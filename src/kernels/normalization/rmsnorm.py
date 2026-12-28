@@ -11,7 +11,7 @@ def triton_rmsnorm(x, weight, eps: float):
         import triton
         import triton.language as tl
     except ImportError as ex:
-        raise RuntimeError("Install flexengine[triton] to enable Triton RMSNorm") from ex
+        raise RuntimeError("Install weaveinfer[triton] to enable Triton RMSNorm") from ex
     import torch
 
     if not x.is_cuda or x.ndim != 2 or not x.is_contiguous():

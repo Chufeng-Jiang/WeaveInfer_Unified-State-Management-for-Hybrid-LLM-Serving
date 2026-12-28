@@ -1,19 +1,19 @@
 """Qwen3.5 mixed and grouped prefill. Return hidden rows and the final token indices."""
 from __future__ import annotations
 
-from flexengine.models.linear_state import pack_rows
+from weaveinfer.models.linear_state import pack_rows
 
 
 def packed_forward(adapter, chunks, cache, states, x, positions, execution):
     """Share the GEMMs across ragged rows without merging sequence histories."""
-    from flexengine.kernels.attention.paged_attention import scatter_decode_kv, triton_paged_decode_batch
-    from flexengine.kernels.deltanet.packed_qwen import delta_chunks
+    from weaveinfer.kernels.attention.paged_attention import scatter_decode_kv, triton_paged_decode_batch
+    from weaveinfer.kernels.deltanet.packed_qwen import delta_chunks
 
     plan = pack_rows(chunks, states, cache)
     rows, token_meta, tables, active, ends = plan
     grouped = None
     if execution.capabilities.grouped_prefill:
-        from flexengine.models.qwen.grouped import GroupedPrefill
+        from weaveinfer.models.qwen.grouped import GroupedPrefill
         grouped = GroupedPrefill(chunks, cache, rows, tables, positions, active, execution.chunk_graphs)
     pool = cache.state_pool
     linear_idx = full_idx = 0

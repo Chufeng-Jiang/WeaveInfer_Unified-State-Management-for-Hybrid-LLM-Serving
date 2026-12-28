@@ -1,4 +1,4 @@
-"""Join FlexEngine diagnostics to measured HTTP request IDs, excluding warmups.
+"""Join WeaveInfer diagnostics to measured HTTP request IDs, excluding warmups.
 
 All rates except explicitly named percentages are fractions. Null means the
 measurement was unavailable. A CUDA graph replay is not a kernel count.
@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 from statistics import fmean
 
-from flexengine.research.benchmark.statistics import percentile
+from weaveinfer.research.benchmark.statistics import percentile
 
 _COUNTERS = ("offloads", "restores", "prefetches", "prefetch_hits", "prefetch_waits",
              "cancelled_prefetches", "h2d_bytes", "d2h_bytes")

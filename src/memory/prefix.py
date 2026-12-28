@@ -6,7 +6,7 @@ from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 from time import perf_counter_ns
 
-from flexengine.memory.allocator import PagedKVCache
+from weaveinfer.memory.allocator import PagedKVCache
 
 
 @dataclass(frozen=True)

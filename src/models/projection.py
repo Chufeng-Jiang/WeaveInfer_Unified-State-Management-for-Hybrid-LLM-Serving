@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import torch
 
-from flexengine.execution.state import BatchExecution
+from weaveinfer.execution.state import BatchExecution
 
 
 def project_rows(hidden, ends, norm, lm_head, batch: BatchExecution):

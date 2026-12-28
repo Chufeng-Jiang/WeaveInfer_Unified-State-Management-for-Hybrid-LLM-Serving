@@ -1,4 +1,4 @@
-"""Join each completed FlexEngine run to per-case traces, skipping warmups.
+"""Join each completed WeaveInfer run to per-case traces, skipping warmups.
 
 GPU times are sums of CUDA-event durations. The phase prefix on a field
 identifies a class of steps. For example, mixed_decode_tokens counts decode
@@ -10,9 +10,9 @@ import csv
 import math
 from collections import Counter, defaultdict
 
-from flexengine.benchmarks.state import attempts, check, selected
-from flexengine.benchmarks.state import obj as read
-from flexengine.benchmarks.state import records as lines
+from weaveinfer.benchmarks.state import attempts, check, selected
+from weaveinfer.benchmarks.state import obj as read
+from weaveinfer.benchmarks.state import records as lines
 
 KINDS = ("decode", "mixed", "prefill")
 CUMULATIVE = ("packed_prefill_steps", "grouped_prefill_steps", "chunk_graph_replays")
@@ -54,7 +54,7 @@ STEP_COLUMNS = (
 
 def index_run(run, paths, plan):
     server = read(run / "server/server.json")
-    check(server["engine"] == "flexengine" and server["version"] == plan.engines["flexengine"], run)
+    check(server["engine"] == "weaveinfer" and server["version"] == plan.engines["weaveinfer"], run)
     cases, owners, expected = {}, {}, {}
     for path in sorted(paths):
         summary = read(path)
@@ -63,7 +63,7 @@ def index_run(run, paths, plan):
             case == summary["id"]
             and summary["model"] == plan.models[run.parent.name]
             and summary["revision"] == server["revision"]
-            and summary["engine"] == "flexengine"
+            and summary["engine"] == "weaveinfer"
             and summary["completed"] == summary["requests"]
             and not summary["failures"],
             path,
@@ -183,10 +183,10 @@ def render(run, summary, counts):
 
 def write_steps(root, plan, dest=None):
     eligible = defaultdict(list)
-    if "flexengine" in plan.engines:
+    if "weaveinfer" in plan.engines:
         for tag in plan.models:
-            trials = attempts(root, "flexengine", tag)
-            for case, _ in plan.matrix(tag, "flexengine"):
+            trials = attempts(root, "weaveinfer", tag)
+            for case, _ in plan.matrix(tag, "weaveinfer"):
                 trial = selected(trials, case, plan)
                 if trial:
                     eligible[trial].append(trial / "cases" / case.id / "r1/summary.json")

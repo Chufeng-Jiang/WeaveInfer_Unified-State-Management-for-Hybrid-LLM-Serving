@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.memory.allocator import CacheExhausted
-from flexengine.memory.state_pool import StateLayout, StatePool
+from weaveinfer.memory.allocator import CacheExhausted
+from weaveinfer.memory.state_pool import StateLayout, StatePool
 
 
 def tiny_pool(capacity=3, device="cpu"):

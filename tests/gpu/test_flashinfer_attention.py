@@ -1,18 +1,18 @@
 import pytest
 import torch
 
-from flexengine.kernels.attention.flashinfer_backend import (
+from weaveinfer.kernels.attention.flashinfer_backend import (
     flashinfer_available,
     flashinfer_backend_stats,
     flashinfer_paged_decode_batch,
     flashinfer_workspace,
 )
-from flexengine.kernels.attention.paged import attention_for_request
-from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from weaveinfer.kernels.attention.paged import attention_for_request
+from weaveinfer.memory.allocator import CacheLayout, PagedKVCache
 
 
 def test_flashinfer_unavailable_fails_closed(monkeypatch):
-    monkeypatch.setattr("flexengine.kernels.attention.flashinfer_backend._FLASHINFER", None)
+    monkeypatch.setattr("weaveinfer.kernels.attention.flashinfer_backend._FLASHINFER", None)
     q = torch.zeros(1, 2, 4)
     cache = PagedKVCache(CacheLayout(1, 2, 4, 1, 4))
 

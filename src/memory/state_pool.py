@@ -14,7 +14,7 @@ from typing import Literal
 
 import torch
 
-from flexengine.memory.allocator import CacheExhausted
+from weaveinfer.memory.allocator import CacheExhausted
 
 
 @dataclass(frozen=True)
@@ -149,13 +149,13 @@ class StatePool:
     def warmup_copy(self) -> None:
         """Compile supported copy kernels without allocating or mutating slots."""
         if self.fast_copy and self.conv.is_cuda:
-            from flexengine.kernels.state_copy import warmup_slot_copy
+            from weaveinfer.kernels.state_copy import warmup_slot_copy
 
             warmup_slot_copy(self.conv, self.recurrent)
 
     def _copy_slots(self, pairs: list[tuple[int, int]]) -> None:
         if self.fast_copy and self.conv.is_cuda:
-            from flexengine.kernels.state_copy import copy_slot_pairs
+            from weaveinfer.kernels.state_copy import copy_slot_pairs
 
             copy_slot_pairs(self.conv, self.recurrent, pairs)
         else:

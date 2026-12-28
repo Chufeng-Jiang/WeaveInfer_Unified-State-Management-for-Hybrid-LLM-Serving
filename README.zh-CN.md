@@ -1,10 +1,10 @@
-# FlexEngine — 混合大语言模型的架构感知推理引擎
+# WeaveInfer：面向混合架构大语言模型服务的统一状态管理
 
 [English](README.md) · **简体中文** · [混合状态管理](#混合状态管理) · [架构感知调度](#架构感知调度) · [实验结果](#实验结果) · [快速开始](#快速开始)
 
-FlexEngine 是一个研究 Transformer 和混合模型推理的单 GPU 引擎，重点解决两个问题。**并发请求可以安全地共享哪些状态？在下一次解码截止前，当前批次还能容纳多少预填充工作？**
+WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transformer 与混合模型的 **KV 页、卷积状态和递归状态**。多个请求可以共享前缀，并在生成内容分叉后独立更新状态。调度器结合恢复成本与解码时限，决定下一批可以接纳多少预填充工作。
 
-**5.0** · **4 个模型家族，7 款模型** · [RTX 5090 上 577 项测试全部通过](TEST_RESULTS.txt) · [与 vLLM、SGLang 的对比](#flexengine-vs-vllm-vs-sglang)
+**5.0** · **4 个模型家族，7 款模型** · [FlexEngine 5.0 在 RTX 5090 上通过 577 项测试](TEST_RESULTS.txt) · [与 vLLM、SGLang 的对比](#flexengine-vs-vllm-vs-sglang)
 
 ![请求 A 和 B 共享只读 KV 页，分别更新私有递归状态。调度器判断请求 C 的预填充块能否与两条解码请求一起执行。](docs/figures/hybrid-serving.zh-CN.svg)
 
@@ -53,9 +53,11 @@ FlexEngine 是一个研究 Transformer 和混合模型推理的单 GPU 引擎，
 
 ## 实验结果
 
-**5.0 在单张 RTX 5090 上通过全部 577 项回归测试**，覆盖七款模型的真实权重。下列性能数据来自同型号 GPU 上的历史版本。5.0 尚未进行同条件吞吐对比。
+更名前，**FlexEngine 5.0 在单张 RTX 5090 上通过全部 577 项回归测试**，覆盖七款模型的真实权重。下列性能数据来自同型号 GPU 上的历史版本。5.0 尚未进行同条件吞吐对比。
 
 ### FlexEngine vs. vLLM vs. SGLang
+
+以下数据采集于项目更名前。表格、图表和原始记录沿用当时的名称 **FlexEngine**。
 
 **单张 RTX 5090，BF16，客户端并发 16。** 每条输入 512 token，最多生成 128 token，前缀共享 50%。三款引擎依次独占 GPU，使用同一模型修订和请求轨迹。表中为实际输出吞吐量（tok/s），越高越好。
 
@@ -112,12 +114,14 @@ Qwen3.5-9B 上，三方每条请求都生成了 128 个 token。FlexEngine 达�
 
 ## 快速开始
 
+从 FlexEngine 升级时，请先在项目环境中执行 `python -m pip uninstall flexengine-runtime`，再按下方步骤安装。Python 导入、命令行和基准测试引擎名统一使用 `weaveinfer`。环境变量前缀改为 `WEAVEINFER_`，Prometheus 指标前缀改为 `weaveinfer_`。更名后的实验请新建测试清单。
+
 使用 Linux 或 WSL2、Python 3.10 及以上版本，并安装与 GPU 兼容的 CUDA 版 PyTorch。在仓库根目录运行以下命令。首次启动需能下载固定版本的模型权重，或提前准备好 Hugging Face 缓存。
 
 ```bash
 python -m pip install -e '.[dev,triton]'
-flexengine check-env
-flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
+weaveinfer check-env
+weaveinfer serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
   --attention triton --policy auto --prefix-cache --checkpoint-policy adaptive \
   --checkpoint-interval 64 --max-num-seqs 4 --hybrid-state-slots 4 \
   --prefill-chunk-size 256 --token-budget 512 --trace-dir results/first-trace
@@ -141,7 +145,7 @@ curl -N http://127.0.0.1:8080/v1/completions -H 'Content-Type: application/json'
 复用 8080 端口前先停止上一个服务，并根据可用显存调整缓存池容量。
 
 ```bash
-flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
+weaveinfer serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
   --policy auto --attention triton --cost-microbench --cuda-graph --hybrid-kernels \
   --packed-prefill --prefix-cache --checkpoint-policy adaptive --checkpoint-slots 4 \
   --checkpoint-interval 64 --cold-slots 4 --max-num-seqs 16 --hybrid-state-slots 16 \
@@ -154,14 +158,14 @@ flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
 
 </details>
 
-默认参数、调度策略和注意力后端见 [EngineConfig](src/core/config.py) 和 `flexengine serve --help`。使用 FlashInfer 需安装 `flashinfer` 可选依赖。
+默认参数、调度策略和注意力后端见 [EngineConfig](src/core/config.py) 和 `weaveinfer serve --help`。使用 FlashInfer 需安装 `flashinfer` 可选依赖。
 
 ## 基准与测试
 
-预览 [252 组测试矩阵](benchmarks/configs/phase1.json)。此命令使用当前安装的 FlexEngine 版本，不加载权重，也不启动服务。采集、续跑、校验与生成报告的步骤见[基准指南](benchmarks/configs/README.md)。
+预览 [252 组测试矩阵](benchmarks/configs/phase1.json)。此命令使用当前安装的 WeaveInfer 版本，不加载权重，也不启动服务。采集、续跑、校验与生成报告的步骤见[基准指南](benchmarks/configs/README.md)。
 
 ```bash
-flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
+weaveinfer benchmark run --config benchmarks/configs/phase1.json --dry-run
 ```
 
 <details>
@@ -170,7 +174,7 @@ flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
 对上方已经启动的 4B 服务回放请求。
 
 ```bash
-flexengine benchmark replay --url http://127.0.0.1:8080/v1/completions \
+weaveinfer benchmark replay --url http://127.0.0.1:8080/v1/completions \
   --model Qwen/Qwen3.5-4B --requests 20 --concurrency 2 --workload w1 \
   --max-output-tokens 32 --output results/client
 ```
@@ -178,14 +182,14 @@ flexengine benchmark replay --url http://127.0.0.1:8080/v1/completions \
 使用自动管理服务的套件前，请先停止现有服务，确保 GPU 空闲并使用新的输出目录。
 
 ```bash
-flexengine production plan --engine flexengine --model Qwen/Qwen3.5-4B \
+weaveinfer production plan --engine weaveinfer --model Qwen/Qwen3.5-4B \
   --concurrency 4 --input-length 128 --output-length 32 --prefix-share 50 \
   --arrival burst --pressure low --requests 16 --repeats 3 --smoke --output results/example.jsonl
-flexengine suite results/example.jsonl --smoke --output results/example --rate 8
-flexengine production analyze results/example --output results/example-report
+weaveinfer suite results/example.jsonl --smoke --output results/example --rate 8
+weaveinfer production analyze results/example --output results/example-report
 ```
 
-用 `flexengine compare-versions --help` 查看固定版本对照参数，用 `flexengine soak --help` 查看生命周期压力测试选项。[性能分析文件](docs/PROFILING.md)
+用 `weaveinfer compare-versions --help` 查看当前代码的 CUDA Graph 开关对照参数，用 `weaveinfer soak --help` 查看生命周期压力测试选项。[性能分析文件](docs/PROFILING.md)
 
 </details>
 

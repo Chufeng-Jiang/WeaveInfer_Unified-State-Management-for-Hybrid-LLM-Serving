@@ -14,7 +14,7 @@ from time import perf_counter
 
 import torch
 
-from flexengine.memory.state_pool import Slot, StatePool
+from weaveinfer.memory.state_pool import Slot, StatePool
 
 _FORMATS = {"fp32": torch.float32, "bf16": torch.bfloat16, "int8": torch.int8}
 

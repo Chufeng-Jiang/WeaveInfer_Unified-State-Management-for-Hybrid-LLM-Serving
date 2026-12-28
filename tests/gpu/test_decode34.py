@@ -7,12 +7,12 @@ from statistics import median
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.execution.state import BatchExecution
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
-from flexengine.scheduler.policies import Chunk
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.execution.state import BatchExecution
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
+from weaveinfer.scheduler.policies import Chunk
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")]
 
@@ -107,7 +107,7 @@ def _launch_profile(engines, chunks):
               flush=True)
 
 
-@pytest.mark.skipif(os.getenv("FLEX_RUN_SCHEDULER_TESTS") != "1", reason="real weights disabled")
+@pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_SCHEDULER_TESTS") != "1", reason="real weights disabled")
 @pytest.mark.parametrize("model", ["Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B"])
 @torch.inference_mode()
 def test_real_qwen_mixed_and_graph(model):
@@ -202,7 +202,7 @@ def test_real_qwen_mixed_and_graph(model):
                 state = e.cache.recurrent[key]
                 assert state.slot.owner == key and state.has_previous_state()
                 e.hybrid_state.pool.validate(state.slot)
-        if os.getenv("FLEX_PROFILE_34") == "1":
+        if os.getenv("WEAVEINFER_PROFILE_34") == "1":
             _launch_profile(engines, [Chunk(k, [ids[k]], len(tokens[k]) + 37) for k in names])
     finally:
         for e in engines.values():
@@ -232,7 +232,7 @@ HELD_OUT = (
 )
 
 
-@pytest.mark.skipif(os.getenv("FLEX_RUN_SCHEDULER_TESTS") != "1", reason="real weights disabled")
+@pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_SCHEDULER_TESTS") != "1", reason="real weights disabled")
 @pytest.mark.parametrize("model", ["Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B"])
 @torch.inference_mode()
 def test_real_qwen_all_graph_sizes(model):

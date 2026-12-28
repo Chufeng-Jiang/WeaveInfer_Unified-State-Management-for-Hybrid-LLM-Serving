@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING, NamedTuple
 import torch
 from torch.nn import functional as F
 
-from flexengine.kernels.attention.paged import attention_for_request
-from flexengine.observability.traces import nvtx
+from weaveinfer.kernels.attention.paged import attention_for_request
+from weaveinfer.observability.traces import nvtx
 
 if TYPE_CHECKING:
-    from flexengine.memory.state_pool import Slot, StatePool
+    from weaveinfer.memory.state_pool import Slot, StatePool
 
 
 class _LayerViews(NamedTuple):

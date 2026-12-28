@@ -4,14 +4,14 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.core.request import Request
-from flexengine.engine.runtime import Engine
-from flexengine.execution.executor import sampling_rows
-from flexengine.execution.state import BatchExecution, ExecutionState
-from flexengine.models.projection import project_rows
-from flexengine.scheduler.policies import Chunk
-from flexengine.serving.cli.server import apply_args, build_parser
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.core.request import Request
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.execution.executor import sampling_rows
+from weaveinfer.execution.state import BatchExecution, ExecutionState
+from weaveinfer.models.projection import project_rows
+from weaveinfer.scheduler.policies import Chunk
+from weaveinfer.serving.cli.server import apply_args, build_parser
 
 
 def test_projection_selects_only_ready_rows():
@@ -76,7 +76,7 @@ def test_projection_rows_follow_live_chunks_and_are_reset(conf, enabled):
 
 def test_hybrid_execution_options(monkeypatch):
     for key in ("HYBRID_KERNELS", "SELECTIVE_LM_HEAD", "COST_MICROBENCH"):
-        monkeypatch.setenv("FLEX_" + key, "false")
+        monkeypatch.setenv("WEAVEINFER_" + key, "false")
     args = build_parser().parse_args(["--hybrid-kernels", "--cost-microbench", "--no-selective-lm-head"])
     apply_args(args)
     cfg = EngineConfig.from_env()

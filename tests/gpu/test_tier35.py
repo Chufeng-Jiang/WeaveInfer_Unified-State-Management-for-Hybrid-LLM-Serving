@@ -7,15 +7,15 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.core.config import EngineConfig
-from flexengine.engine.runtime import Engine
-from flexengine.models.qwen.adapter import QwenAdapter
-from flexengine.models.revisions import MODEL_REVISIONS
+from weaveinfer.core.config import EngineConfig
+from weaveinfer.engine.runtime import Engine
+from weaveinfer.models.qwen.adapter import QwenAdapter
+from weaveinfer.models.revisions import MODEL_REVISIONS
 
 pytestmark = [
     pytest.mark.gpu,
     pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA"),
-    pytest.mark.skipif(os.getenv("FLEX_RUN_COLD_QUALITY") != "1", reason="real cold quality checks disabled"),
+    pytest.mark.skipif(os.getenv("WEAVEINFER_RUN_COLD_QUALITY") != "1", reason="real cold quality checks disabled"),
 ]
 
 

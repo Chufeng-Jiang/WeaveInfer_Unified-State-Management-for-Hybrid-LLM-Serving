@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.execution.state import ExecutionState
+from weaveinfer.execution.state import ExecutionState
 
 script = run_path(str(Path(__file__).resolve().parents[2] / "scripts" / "bench_decode42.py"))
 
