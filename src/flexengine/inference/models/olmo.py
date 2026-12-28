@@ -5,7 +5,9 @@ from itertools import accumulate
 
 import torch
 
-from flexengine.inference.models.linear_state import gather_linear_states, paged_attention, run_delta
+from flexengine.inference.models.linear_state import gather_linear_states, run_delta
+from flexengine.inference.models.projection import project_rows
+from flexengine.inference.models.slot_rows import SlotRows, slot_attention
 
 
 class OlmoAdapter:
@@ -37,7 +39,7 @@ class OlmoAdapter:
         adapter.tokenizer = tokenizer
         return adapter
 
-    def _attention(self, att, x, chunks, cache, page_layer, positions, rotary):
+    def _attention(self, att, x, chunks, cache, page_layer, positions, rotary, rows):
         # OLMo normalizes across all heads together, before splitting them.
         q = att.q_norm(att.q_proj(x)).view(len(x), self.nq, self.dim)
         k = att.k_norm(att.k_proj(x)).view(len(x), self.nkv, self.dim)
@@ -48,7 +50,8 @@ class OlmoAdapter:
             cos, sin = rotary
             q, k = apply_rotary_pos_emb(q, k, cos[0], sin[0], unsqueeze_dim=1)
 
-        return att.o_proj(paged_attention(q, k, v, chunks, cache, page_layer, positions, self.attention_backend))
+        mixed = slot_attention(q, k, v, chunks, cache, page_layer, positions, self.attention_backend, rows)
+        return att.o_proj(mixed)
 
     @torch.inference_mode()
     def forward(self, chunks, cache):
@@ -59,6 +62,22 @@ class OlmoAdapter:
         ids = torch.tensor([t for c in chunks for t in c.input_ids], device=self.device, dtype=torch.long)
         positions = torch.tensor([c.start + i for c in chunks for i in range(len(c.input_ids))],
                                  device=self.device, dtype=torch.long)
+        rows = SlotRows.from_chunks(chunks, states, cache, self.attention_backend, self.config.hidden_act)
+        x = self._layers(ids, positions, cache, rows, chunks, lengths, states)
+        ends = torch.tensor([i - 1 for i in accumulate(lengths)], device=self.device, dtype=torch.long)
+        if rows:
+            rows.record(cache, len(chunks))
+        return project_rows(x, ends, self.model.model.norm, self.model.lm_head, cache)
+
+    @torch.inference_mode()
+    def decode_slots(self, input_ids, positions, block_tables, slot_ids, active_mask, cache):
+        rows = SlotRows(slot_ids, active_mask.bool(), block_tables)
+        hidden = self._layers(input_ids, positions, cache, rows)
+        return self.model.lm_head(self.model.model.norm(hidden))
+
+    def _layers(self, ids, positions, cache, rows, chunks=(), lengths=(), states=()):
+        count = len(rows.ids) if rows else 0
+        linear_idx = 0
         decoder = self.model.model
         x = decoder.embed_tokens(ids)
         # The official 7B checkpoint has no rotary embedding.
@@ -66,15 +85,25 @@ class OlmoAdapter:
         page_layer = 0
         for kind, layer in zip(self.config.layer_types, decoder.layers, strict=True):
             if kind == "linear_attention":
-                # The native DeltaNet implements OLMo's signed update and rectangular K/V state.
-                x = x + run_delta(layer, layer.input_layernorm(x), lengths, states)
+                h = layer.input_layernorm(x)
+                if rows:
+                    from flexengine.inference.kernels.hybrid_qwen import delta_decode
+
+                    pool = cache.state_pool
+                    output = delta_decode(layer.linear_attn, h[:count], pool.conv, pool.recurrent,
+                                          rows.ids, linear_idx, rows.active)
+                    if count < len(h):
+                        tail = run_delta(layer, h[count:], lengths[count:], states[count:])
+                        output = torch.cat((output, tail))
+                else:
+                    output = run_delta(layer, h, lengths, states)
+                x = x + output
+                linear_idx += 1
                 x = x + layer.mlp(layer.post_attention_layernorm(x))
             else:
                 # Full attention layers normalize after their projections, unlike the DeltaNet layers.
-                mixed = self._attention(layer.self_attn, x, chunks, cache, page_layer, positions, rotary)
+                mixed = self._attention(layer.self_attn, x, chunks, cache, page_layer, positions, rotary, rows)
                 x = x + layer.post_attention_layernorm(mixed)
                 x = x + layer.post_feedforward_layernorm(layer.mlp(x))
                 page_layer += 1
-        ends = torch.tensor([i - 1 for i in accumulate(lengths)], device=self.device, dtype=torch.long)
-        logits = self.model.lm_head(decoder.norm(x.index_select(0, ends)))
-        return list(logits.unbind())
+        return x

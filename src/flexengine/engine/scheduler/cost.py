@@ -11,6 +11,8 @@ from typing import NamedTuple
 
 import torch
 
+from flexengine.engine.scheduler.cost_operators import OperatorModel, Terms
+
 
 class CostEstimate(NamedTuple):
     p50_ms: float
@@ -46,21 +48,29 @@ def _batch_bin(n):
     return n if n <= 8 else 5 + n.bit_length()
 
 
+def _execution_path(config):
+    return {
+        name: getattr(config, name, False)
+        for name in ("cuda_graph", "batched_decode", "hybrid_kernels", "selective_lm_head")
+    }
+
+
 class ArchitectureCost:
     def __init__(self, adapter, kv_per_token: int, state_bytes: int):
         self.family = getattr(adapter.config, "model_type", "unknown")
         self.kv_per_token = kv_per_token
         self.state_bytes = state_bytes
-        # Cold-start priors only. Use parameter bytes read once per batch,
-        # KV reads for decode, and recurrent read/write traffic per sequence.
-        self.weights = sum(t.nbytes for t in adapter.model.parameters())
-        self.linear_layers = sum(
-            k in ("linear_attention", "mamba") for k in getattr(adapter.config, "layer_types", ()) or ()
-        )
+        self.operators = OperatorModel(adapter)
+        self.weights = self.operators.weights
+        self.linear_layers = self.operators.linear_layers
+        self.device = getattr(adapter, "device", None)
+        activation = "mamba_hidden_act" if self.family == "nemotron_h" else "hidden_act"
+        self.silu = getattr(adapter.config, activation, "silu") in ("silu", "swish")
+        self.execution_path = self.microbench = self.last_step = None
         self.hardware = {}
         self.bandwidth = 300e6  # bytes/ms
         self.compute = 50e9  # FLOP/ms
-        device = getattr(adapter, "device", None)
+        device = self.device
         if device is not None and torch.device(device).type == "cuda":
             props = torch.cuda.get_device_properties(device)
             self.hardware = {
@@ -96,11 +106,35 @@ class ArchitectureCost:
         self.offline_samples = 0
         self.save_ms = self.restore_ms = 0.01 + state_bytes / self.bandwidth
 
+    def configure(self, config):
+        """Configure the execution path before collecting or loading samples."""
+        if self.observations or self.offline_samples:
+            raise RuntimeError("Cannot change an active cost profile")
+        path = _execution_path(config)
+        if self.execution_path is not None and self.execution_path != path:
+            raise RuntimeError("Cannot change execution path in an existing cost profile")
+        if getattr(config, "cost_microbench", False) and self.microbench is None:
+            from flexengine.engine.scheduler.cost_operators import measure_cuda
+
+            self.microbench = measure_cuda(self.device, config.dtype)
+            self.bandwidth = self.microbench["bytes_per_ms"]
+            self.compute = self.microbench["flops_per_ms"]
+            self.save_ms = self.restore_ms = 0.01 + self.state_bytes / self.bandwidth
+        self.execution_path = path
+        packed = path["batched_decode"] and config.attention_backend == "triton" and bool(self.hardware)
+        direct = packed and path["hybrid_kernels"] and config.hybrid_state_backend == "pool" and self.silu
+        # Qwen has a native batched fallback with a separate gather/scatter.
+        # OLMo and Nemotron only batch cached rows with the slot kernels.
+        self.operators.direct_slots = direct and self.family in ("qwen3_5_text", "olmo_hybrid", "nemotron_h")
+        self.operators.batch_linear = self.operators.direct_slots or (packed and self.family == "qwen3_5_text")
+
+    def components(self, prefill: int, decode: int = 0, context: int = 0, sequences: int = 1) -> Terms:
+        return self.operators.components(
+            prefill, decode, context, sequences, self.kv_per_token, self.state_bytes, self.bandwidth, self.compute
+        )
+
     def _prior(self, prefill: int, decode: int, context: int, sequences: int) -> float:
-        # Two FLOPs per two-byte parameter per token.
-        memory = (self.weights + self.kv_per_token * context + 2 * self.state_bytes * sequences) / self.bandwidth
-        compute = self.weights * (prefill + decode) / self.compute
-        return 0.05 + max(memory, compute) + self.linear_layers * sequences * 0.025
+        return sum(self.components(prefill, decode, context, sequences))
 
     @staticmethod
     def _key(prefill, decode, context, sequences):
@@ -156,9 +190,10 @@ class ArchitectureCost:
     def predict(self, prefill: int, decode: int = 0, context: int = 0, sequences: int = 1) -> float:
         return self.estimate(prefill, decode, context, sequences).p95_ms
 
-    def _record(self, buckets, anchors, prefill, decode, context, sequences, actual_ms):
+    def _record(self, buckets, anchors, prefill, decode, context, sequences, actual_ms, prior=None):
         key = self._key(prefill, decode, context, sequences)
-        prior = self._prior(prefill, decode, context, sequences)
+        if prior is None:
+            prior = self._prior(prefill, decode, context, sequences)
         buckets[key].append(actual_ms / prior)
         anchors[key] = (prior, sequences)
         return key
@@ -185,11 +220,18 @@ class ArchitectureCost:
             "attention_backend",
             "rmsnorm_backend",
             "hybrid_state_backend",
-            "cuda_graph",
             "kv_block_size",
         ):
             expected = getattr(config, field)
             if previous.get(field) != expected or metadata.get(field, expected) != expected:
+                raise ValueError(f"Incompatible calibration trace: {field}")
+        # Older engines lacked the new switches and always used the original
+        # paths. A trace without them is safe only with those paths disabled.
+        expected_path = _execution_path(config)
+        if self.execution_path is not None and self.execution_path != expected_path:
+            raise ValueError("Incompatible calibration execution path")
+        for field, expected in expected_path.items():
+            if previous.get(field, False) is not expected or metadata.get(field, expected) is not expected:
                 raise ValueError(f"Incompatible calibration trace: {field}")
         device = str(config.device).partition(":")[0]
         for recorded in (previous.get("device"), metadata.get("configured_device", previous.get("device"))):
@@ -214,6 +256,7 @@ class ArchitectureCost:
         root = Path(trace_directory)
         metadata = json.loads((root / "run_metadata.json").read_text(encoding="utf8"))
         device = self._check_metadata(metadata, config)
+        execution_path = _execution_path(config)
 
         # Validate the whole trace before committing any samples. A late mismatch
         # can occur if a trace directory was reused for another model.
@@ -234,6 +277,8 @@ class ArchitectureCost:
                 recorded = step.get("cost_model")
                 if not isinstance(recorded, dict) or any(recorded.get(k) != v for k, v in layout.items()):
                     raise ValueError(f"Incompatible calibration layout at steps.jsonl:{number}")
+                if recorded.get("execution_path") is not None and recorded["execution_path"] != execution_path:
+                    raise ValueError(f"Incompatible execution path at steps.jsonl:{number}")
                 if any(recorded.get(k, v) != v for k, v in self.hardware.items()):
                     raise ValueError(f"Incompatible calibration GPU at steps.jsonl:{number}")
                 if step.get("attention", config.attention_backend) != config.attention_backend:
@@ -278,13 +323,27 @@ class ArchitectureCost:
         self.observations += 1
         kind = (bool(prefill), bool(decode))
         self.last_warmup = kind not in self._warmed
+        estimate = self.estimate(prefill, decode, context, sequences)
+        terms = self.components(prefill, decode, context, sequences)
+        prior = sum(terms)
+        # Use the prediction made BEFORE this observation. Evidence comes
+        # from the whole batch. Do not pretend the terms are timed kernels.
+        self.last_step = {
+            "operation": "mixed" if prefill and decode else "decode" if decode else "prefill",
+            "prior_terms_ms": terms._asdict(),
+            "prior_ms": prior,
+            "p50_ms": estimate.p50_ms,
+            "p95_ms": estimate.p95_ms,
+            "p50_factor": estimate.p50_ms / prior,
+            "observed_factor": None if self.last_warmup else actual_ms / prior,
+            "actual_ms": actual_ms,
+        }
         if self.last_warmup:
             self._warmed.add(kind)
             self.warmup_observations += 1
             return
-        estimate = self.estimate(prefill, decode, context, sequences)
         bins = len(self.samples)
-        key = self._record(self.samples, self._anchors, prefill, decode, context, sequences, actual_ms)
+        key = self._record(self.samples, self._anchors, prefill, decode, context, sequences, actual_ms, prior)
         if len(self.samples) != bins:
             self._nearest.clear()
         self._summaries.pop(key, None)
@@ -317,6 +376,10 @@ class ArchitectureCost:
             **self._layout(),
             **self.hardware,
             "version": 2,
+            "operator_bytes": self.operators.sizes.copy(),
+            "execution_path": self.execution_path,
+            "microbench": self.microbench,
+            "last_step": self.last_step,
             "warmup_observations": self.warmup_observations,
             "last_warmup": self.last_warmup,
             "offline_warmup": self.offline_warmup,

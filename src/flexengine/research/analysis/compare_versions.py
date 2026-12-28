@@ -16,8 +16,10 @@ from pathlib import Path
 
 from flexengine.research.benchmark.statistics import percentile
 
-VERSIONS = {"v32": "3.2.0", "v33": "3.3.0", "v331": "3.3.1"}
+VERSIONS = {"v32": "3.2.0", "v33": "3.3.0", "v331": "3.3.1",
+            "v332": "3.3.2", "v34": "3.4.0", "v34g": "3.4.0"}
 VARIANTS = {
+    "v332_auto": "auto", "v34_auto": "auto", "v34g_auto": "auto",
     "v32_state_aware": "state_aware", "v33_state_aware": "state_aware", "v33_auto": "auto",
     "v32_decode_first": "decode_first", "v33_decode_first": "decode_first",
     "v331_state_aware": "state_aware", "v331_auto": "auto", "v331_decode_first": "decode_first",
@@ -154,6 +156,11 @@ def _load(directory, workload):
     launch = _read(directory / "server.json")
     version = variant.split("_", 1)[0]
     _same(launch, version=VERSIONS[version])
+    if version in ("v34", "v34g"):
+        _same(config, cuda_graph=version == "v34g", hybrid_kernels=True, selective_lm_head=True,
+              batched_decode=True, cost_microbench=True)
+    elif version == "v332":
+        _same(config, cuda_graph=False, cost_microbench=True, batched_decode=True)
     command = launch["command"]
     for option, expected in (("--model", config["model"]), ("--model-revision", config["model_revision"]),
                              ("--policy", policy), ("--attention", config["attention_backend"])):
@@ -181,11 +188,15 @@ def _load(directory, workload):
     _check(math.isclose(summary["arrival_goodput_requests_per_sec"], passed / window), "inconsistent goodput")
 
     steps = _measured_steps(_rows(engine / "steps.jsonl"), warmup, health, policy, config["attention_backend"])
+    if version in ("v34", "v34g"):
+        _check(steps[-1].get("hybrid_kernel_steps", 0) > 0, "hybrid kernels unused")
+        if version == "v34g":
+            _check(any((s.get("cuda_graph_delta") or {}).get("replays", 0) for s in steps), "no measured graph replay")
     errors, p50_errors = [], []
     for step in steps:
         actual = _number(step["gpu_ms"], "gpu_ms")
         errors.append(_number(step["predicted_ms"], "predicted_ms") - actual)
-        if version in ("v33", "v331"):
+        if version != "v32":
             p50_errors.append(_number(step["predicted_p50_ms"], "predicted_p50_ms") - actual)
         else:
             _check("predicted_p50_ms" not in step, "3.3 data in 3.2 directory")
@@ -196,6 +207,9 @@ def _load(directory, workload):
         **{key: meta.get(key) for key in ("gpu", "cuda", "torch", "transformers", "driver")},
         "prompt_tokens": lengths,
     }
+    # Only the explicitly labelled graph variant may differ on this control.
+    if version == "v34g":
+        signature["cuda_graph"] = False
     ids = {s["request_id"] for s in server}
     queue = [_number(s["queue_ms"], "queue_ms") for s in server[2:]]
     after_queue = [_number(s["ttft_ms"] - q, "after_queue_ms") for s, q in zip(server[2:], queue)]

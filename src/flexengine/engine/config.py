@@ -44,6 +44,9 @@ class EngineConfig:
     checkpoint_interval: int = 128
     cuda_graph: bool = False
     batched_decode: bool = True
+    cost_microbench: bool = False
+    hybrid_kernels: bool = False
+    selective_lm_head: bool = True
     scheduler_policy: str = "fcfs"
     policy_window: int = 8
     policy_min_dwell: int = 4
@@ -116,4 +119,7 @@ class EngineConfig:
         kwargs["prefix_cache"] = env("prefix_cache", lambda v: v.lower() in ("true", "yes", "1"), False)
         kwargs["cuda_graph"] = env("cuda_graph", lambda v: v.lower() in ("true", "yes", "1"), False)
         kwargs["batched_decode"] = env("batched_decode", lambda v: v.lower() in ("true", "yes", "1"), True)
+        kwargs["cost_microbench"] = env("cost_microbench", lambda v: v.lower() in ("true", "yes", "1"), False)
+        for key in ("hybrid_kernels", "selective_lm_head"):
+            kwargs[key] = env(key, lambda v: v.lower() in ("true", "yes", "1"), getattr(defaults, key))
         return cls(**kwargs)

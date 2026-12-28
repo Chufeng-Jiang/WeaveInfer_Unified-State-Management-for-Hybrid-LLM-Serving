@@ -28,7 +28,10 @@ def _fixture(root, variant, repeat=1):
         "dtype": "bfloat16", "attention_backend": "triton", "max_num_seqs": 4,
     }
     command = ["serve", "--model", MODEL, "--policy", policy, "--model-revision", "fixed", "--attention", "triton"]
-    api = {"v32": "3.2.0", "v33": "3.3.0", "v331": "3.3.1"}[version]
+    api = experiment.VERSIONS[version]
+    if version in ("v332", "v34", "v34g"):
+        config.update(cuda_graph=version == "v34g", hybrid_kernels=True, selective_lm_head=True,
+                      cost_microbench=True, batched_decode=True)
     _write(folder / "server.json", {"version": api, "command": command})
     _write(engine / "run_metadata.json", {
         "config": config, "model": MODEL, "model_revision": "fixed", "trace_identity": IDENTITY,
@@ -51,7 +54,9 @@ def _fixture(root, variant, repeat=1):
             "step": i, "running": int(i not in (2, 4, 6, 7)), "waiting": 0, "policy": policy,
             "attention": "triton", "predicted_ms": predicted, "gpu_ms": actual,
         }
-        if version in ("v33", "v331"):
+        if version in ("v34", "v34g"):
+            step.update(hybrid_kernel_steps=i, cuda_graph_delta={"replays": int(version == "v34g")})
+        if version != "v32":
             step["predicted_p50_ms"] = predicted - (2 if i != 7 else 1)
         steps.append(step)
     _write(engine / "steps.jsonl", steps)
@@ -197,12 +202,13 @@ def test_three_versions_rotate_in_source_order_and_share_legacy_trace(tmp_path, 
 
 
 def test_long_replay_has_independent_trace_and_selected_sources(tmp_path, matrices):
-    args, calls, _, other = matrices
-    args += ["--baseline-33", str(other), "--variants", "v33_state_aware", "v331_state_aware",
-             "--rounds", "1", "--burst-period-ms", "1500", "--bursts", "8"]
+    args, calls, source, other = matrices
+    args = [*args[2:], "--baseline-331", str(source), "--baseline-33", str(other),
+            "--variants", "v33_state_aware", "v331_state_aware",
+            "--rounds", "1", "--burst-period-ms", "1500", "--bursts", "8"]
     experiment.main([*args, "--max-output-tokens", "64"])
     trace = json.loads((tmp_path / "report" / "workload.json").read_text())
-    assert calls == [(other, "v33_state_aware", 1), (experiment.ROOT, "v331_state_aware", 1)]
+    assert calls == [(other, "v33_state_aware", 1), (source, "v331_state_aware", 1)]
     assert trace["trace_identity"] != experiment.IDENTITY and trace["arrival_window_s"] == 12
     assert trace["requests"] == experiment.mixed_workload(1500, bursts=8, max_output_tokens=64)
     assert len({r["request_id"] for r in trace["requests"]}) == 48
@@ -276,3 +282,50 @@ def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, m
     with pytest.raises(SystemExit):
         experiment.main([*args, "--output", str(tmp_path / "4"), "--max-num-seqs", "8"])
     assert len(commands) == 2
+
+
+def test_hybrid_runs_use_distinct_sources_and_the_same_trace(matrices):
+    args, calls, source, other = matrices
+    experiment.main(["--baseline-331", str(source), "--baseline-332", str(other),
+                     *args[2:], "--rounds", "1"])
+    assert calls == [(source, "v331_auto", 1), (other, "v332_auto", 1),
+                     (experiment.ROOT, "v34_auto", 1), (experiment.ROOT, "v34g_auto", 1)]
+    with pytest.raises(SystemExit):
+        experiment.main(["--baseline-331", str(source), *args[2:], "--variants", "v332_auto"])
+
+
+def test_graph_measurements_must_include_a_replay_after_warmup(tmp_path):
+    _fixture(tmp_path, "v34_auto")
+    run = _fixture(tmp_path, "v34g_auto")
+    assert len(compare(tmp_path)[1]) == 2
+    trace = run / "engine-trace" / "steps.jsonl"
+    steps = list(map(json.loads, trace.read_text().splitlines()))
+    for step in steps[4:]:
+        step["cuda_graph_delta"]["replays"] = 0
+    _write(trace, steps)
+    with pytest.raises(ValueError, match="no measured graph replay"):
+        compare(tmp_path)
+
+
+def test_held_out_decode_report_requires_each_bucket_once(tmp_path):
+    from flexengine.research.analysis.hybrid_versions import export_decode
+
+    rows = []
+    for model in (MODEL, "Qwen/Qwen3.5-9B"):
+        for batch in (1, 2, 4, 8, 16):
+            row = {"model": model, "batch": batch, "rows": batch * 18, "timed_steps": 15,
+                   "native_ms": 3, "slot_ms": 2, "graph_ms": 1}
+            for path in ("slot", "graph"):
+                for key, value in (("top1", 17), ("js_mean", 0.001), ("js_max", 0.1), ("cos_mean", 0.999)):
+                    row[f"{path}_{key}"] = value
+            rows.append("..DECODE34 " + json.dumps(row))
+    log = tmp_path / "decode.log"
+    log.write_text("\n".join(reversed(rows)))
+    assert len(export_decode(log, tmp_path)) == 10
+    for bad in (rows[:-1], rows + [rows[0]]):
+        log.write_text("\n".join(bad))
+        with pytest.raises(ValueError, match="decode buckets"):
+            export_decode(log, tmp_path)
+    log.write_text("\n".join(rows).replace('"graph_ms": 1', '"graph_ms": 0'))
+    with pytest.raises(ValueError, match="nonpositive"):
+        export_decode(log, tmp_path)

@@ -41,6 +41,7 @@ class DecodeGraphManager:
         bucket: int,
         decode: Callable[..., torch.Tensor],
         example_inputs: Mapping[str, torch.Tensor],
+        *, inactive: bool = False,
     ) -> None:
         if bucket not in self.buckets or not self.eligible(bucket):
             raise ValueError("bucket is not eligible for CUDA Graph capture")
@@ -50,7 +51,7 @@ class DecodeGraphManager:
             raise ValueError("capture inputs must use the configured device and bucket batch size")
         static_inputs = {name: tensor.clone() for name, tensor in example_inputs.items()}
         mask_shape = (bucket,) + (1,) * (next(iter(static_inputs.values())).ndim - 1)
-        active_mask = torch.ones(mask_shape, device=self.device)
+        active_mask = torch.full(mask_shape, 0.0 if inactive else 1.0, device=self.device)
         warmup = torch.cuda.Stream(device=self.device)
         warmup.wait_stream(torch.cuda.current_stream(self.device))
         with torch.cuda.stream(warmup):

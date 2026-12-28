@@ -5,7 +5,9 @@ from itertools import accumulate
 
 import torch
 
-from flexengine.inference.models.linear_state import gather_linear_states, paged_attention
+from flexengine.inference.models.linear_state import gather_linear_states
+from flexengine.inference.models.projection import project_rows
+from flexengine.inference.models.slot_rows import SlotRows, slot_attention
 
 
 class NemotronAdapter:
@@ -41,16 +43,16 @@ class NemotronAdapter:
         adapter.tokenizer = tokenizer
         return adapter
 
-    def _attention(self, attn, hidden, chunks, positions, cache, kv_idx):
+    def _attention(self, attn, hidden, chunks, positions, cache, kv_idx, rows):
         # Full attention in Nano v2 has neither RoPE nor Q/K normalization.
         q = attn.q_proj(hidden).view(len(hidden), self.nq, self.dim)
         k = attn.k_proj(hidden).view(len(hidden), self.nkv, self.dim)
         v = attn.v_proj(hidden).view(len(hidden), self.nkv, self.dim)
-        output = paged_attention(q, k, v, chunks, cache, kv_idx, positions, self.attention_backend)
+        output = slot_attention(q, k, v, chunks, cache, kv_idx, positions, self.attention_backend, rows)
         return attn.o_proj(output)
 
     @torch.inference_mode()
-    def forward(self, chunks, cache) -> list[torch.Tensor]:
+    def forward(self, chunks, cache) -> list[torch.Tensor | None]:
         lengths = [len(c.input_ids) for c in chunks]
         if not lengths or min(lengths) == 0:
             raise ValueError("empty forward chunks")
@@ -59,6 +61,22 @@ class NemotronAdapter:
             [c.start + i for c in chunks for i in range(len(c.input_ids))], device=self.device
         )
         states = gather_linear_states(self.config, chunks, cache)
+        rows = SlotRows.from_chunks(chunks, states, cache, self.attention_backend, self.config.mamba_hidden_act)
+        x = self._layers(ids, positions, cache, rows, chunks, lengths, states)
+        ends = torch.tensor([n - 1 for n in accumulate(lengths)], device=self.device)
+        if rows:
+            rows.record(cache, len(chunks))
+        return project_rows(x, ends, self.model.model.norm_f, self.model.lm_head, cache)
+
+    @torch.inference_mode()
+    def decode_slots(self, input_ids, positions, block_tables, slot_ids, active_mask, cache):
+        rows = SlotRows(slot_ids, active_mask.bool(), block_tables)
+        hidden = self._layers(input_ids, positions, cache, rows)
+        return self.model.lm_head(self.model.model.norm_f(hidden))
+
+    def _layers(self, ids, positions, cache, rows, chunks=(), lengths=(), states=()):
+        count = len(rows.ids) if rows else 0
+        linear_idx = 0
         decoder = self.model.model
         x = decoder.embeddings(ids)
         kv_idx = 0
@@ -66,19 +84,26 @@ class NemotronAdapter:
         for layer in decoder.layers:
             h = layer.norm(x.to(layer.norm.weight.dtype))
             if layer.block_type == "linear_attention":
-                # Mamba updates its SSM state in place on single-token decode.
-                # Never concatenate separate requests along a recurrent scan.
-                output = torch.cat([
-                    layer.mixer(part.unsqueeze(0), cache_params=state).squeeze(0)
-                    for part, state in zip(h.split(lengths), states, strict=True)
-                ])
+                parts = []
+                if rows:
+                    from flexengine.inference.kernels.hybrid_mamba import mamba_decode
+
+                    pool = cache.state_pool
+                    parts.append(mamba_decode(layer.mixer, h[:count], pool.conv, pool.recurrent,
+                                              rows.ids, linear_idx, rows.active))
+                # Multi-token and uninitialized rows must retain their own
+                # chunk-scan histories, including when packed after decodes.
+                if count < len(h):
+                    parts.extend(
+                        layer.mixer(part.unsqueeze(0), cache_params=state).squeeze(0)
+                        for part, state in zip(h[count:].split(lengths[count:]), states[count:], strict=True)
+                    )
+                output = parts[0] if len(parts) == 1 else torch.cat(parts)
+                linear_idx += 1
             elif layer.block_type == "full_attention":
-                output = self._attention(layer.mixer, h, chunks, positions, cache, kv_idx)
+                output = self._attention(layer.mixer, h, chunks, positions, cache, kv_idx, rows)
                 kv_idx += 1
             else:
                 output = layer.mixer(h)
             x = x + output
-
-        ends = torch.tensor([n - 1 for n in accumulate(lengths)], device=self.device)
-        last = decoder.norm_f(x.index_select(0, ends))
-        return list(self.model.lm_head(last).unbind())
+        return x

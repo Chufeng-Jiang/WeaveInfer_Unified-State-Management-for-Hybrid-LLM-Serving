@@ -9,6 +9,7 @@ from flexengine.inference.models.linear_state import (
     run_delta,
     run_delta_decode,
 )
+from flexengine.inference.models.projection import project_rows
 from flexengine.operations.observability.traces import nvtx
 
 
@@ -131,7 +132,7 @@ class QwenAdapter:
         return q, k, v, gate
 
     @torch.inference_mode()
-    def forward(self, chunks, cache) -> list[torch.Tensor]:
+    def forward(self, chunks, cache) -> list[torch.Tensor | None]:
         """chunks: list of objects with request_id, input_ids, start.
 
         Each request owns independent positions and KV pages; projections/MLP
@@ -155,6 +156,15 @@ class QwenAdapter:
                 if len(c.input_ids) != 1 or c.start <= 0 or not state.has_previous_state():
                     break
                 rows += 1
+        direct = bool(rows and cache.hybrid_kernels and cache.state_pool is not None)
+        if direct:
+            from flexengine.inference.kernels.hybrid_qwen import delta_decode
+
+            pool = cache.state_pool
+            slots = [state.slot.id for state in states[:rows]]
+            if len(set(slots)) != rows:
+                raise ValueError("duplicate decode slot")
+            slot_ids = torch.tensor(slots, device=self.device, dtype=torch.long)
         if rows:
             if len({c.request_id for c in chunks}) != len(chunks):
                 raise ValueError("duplicate request in cached decode batch")
@@ -162,14 +172,19 @@ class QwenAdapter:
             tables, blocks, offsets, active = self._decode_pages(chunks[:rows], cache)
             decode_states, other_states = states[:rows], states[rows:]
             remainder, other_lengths = chunks[rows:], lengths[rows:]
-        idx = -1
+        idx = linear_idx = -1
         for layer in self.model.model.layers:
             if self.hybrid and layer.block_type == "linear_attention":
                 # Never convolve across request boundaries. The original layer index
                 # addresses recurrent state, while idx counts only physical KV layers.
                 h = self._norm(x, layer.input_layernorm)
-                if rows > 1:
-                    mixed = run_delta_decode(layer, h[:rows], decode_states)
+                linear_idx += 1
+                if direct or rows > 1:
+                    if direct:
+                        mixed = delta_decode(layer.linear_attn, h[:rows], pool.conv, pool.recurrent,
+                                             slot_ids, linear_idx, active)
+                    else:
+                        mixed = run_delta_decode(layer, h[:rows], decode_states)
                     if remainder:
                         tail = run_delta(layer, h[rows:], other_lengths, other_states)
                         mixed = torch.cat((mixed, tail))
@@ -186,11 +201,17 @@ class QwenAdapter:
             if rows:
                 cache.k[idx, blocks, offsets] = k[:rows]
                 cache.v[idx, blocks, offsets] = v[:rows]
-                output = triton_paged_decode_batch(q[:rows], cache, idx, tables, positions[:rows], active).flatten(1)
+                output = triton_paged_decode_batch(
+                    q[:rows], cache, idx, tables, positions[:rows], active, gate=gate[:rows] if direct else None
+                ).flatten(1)
                 if remainder:
                     tail = paged_attention(q[rows:], k[rows:], v[rows:], remainder, cache, idx,
                                            positions[rows:], self.attention_backend)
+                    if direct:
+                        tail = tail * gate[rows:].reshape_as(tail).sigmoid()
                     output = torch.cat((output, tail))
+                if direct:
+                    gate = None
             elif self.attention_backend == "flashinfer" and all(n == 1 for n in lengths):
                 from flexengine.inference.attention.flashinfer_backend import flashinfer_paged_decode_batch
 
@@ -215,13 +236,38 @@ class QwenAdapter:
         # Compute vocabulary projection only on the last token of each chunk.
         ends = torch.tensor([sum(lengths[:j + 1]) - 1 for j in range(len(lengths))],
                             device=self.device, dtype=torch.long)
-        x_last = self._norm(x.index_select(0, ends), self.model.model.norm)
-        logits = self.model.lm_head(x_last)
+        if direct:
+            cache.hybrid_kernel_steps += 1
         if rows > 1:
             cache.batched_decode_steps += 1
             if remainder:
                 cache.mixed_decode_steps += 1
-        return [logits[j] for j in range(len(lengths))]
+        return project_rows(x, ends, lambda h: self._norm(h, self.model.model.norm), self.model.lm_head, cache)
+
+    @torch.inference_mode()
+    def decode_slots(self, input_ids, positions, block_tables, slot_ids, active_mask, cache):
+        """Replay-safe decode. All writes depend on the device-side active mask."""
+        from flexengine.inference.kernels.hybrid_qwen import delta_decode
+        from flexengine.inference.kernels.paged_attention import scatter_decode_kv, triton_paged_decode_batch
+
+        active = active_mask.bool()
+        pool = cache.state_pool
+        x = self.model.model.embed_tokens(input_ids)
+        full_idx = linear_idx = 0
+        for layer in self.model.model.layers:
+            h = self._norm(x, layer.input_layernorm)
+            if layer.block_type == "linear_attention":
+                x = x + delta_decode(layer.linear_attn, h, pool.conv, pool.recurrent, slot_ids, linear_idx, active)
+                linear_idx += 1
+            else:
+                att = layer.self_attn
+                q, k, v, gate = self._project(att, h, positions)
+                scatter_decode_kv(k, v, cache, full_idx, block_tables, positions, active)
+                output = triton_paged_decode_batch(q, cache, full_idx, block_tables, positions, active, gate=gate)
+                x = x + att.o_proj(output.flatten(1))
+                full_idx += 1
+            x = x + layer.mlp(self._norm(x, layer.post_attention_layernorm))
+        return self.model.lm_head(self._norm(x, self.model.model.norm))
 
     @torch.inference_mode()
     def decode_static(self, input_ids, positions, block_tables, active_mask, cache) -> torch.Tensor:

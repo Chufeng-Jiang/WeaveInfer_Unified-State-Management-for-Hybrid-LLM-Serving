@@ -20,7 +20,6 @@ from flexengine.research.experiments.artifacts import ROOT, running_server
 from flexengine.research.experiments.cross_arch import workload
 
 MODELS = ("Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B")
-VARIANTS = ("v32_state_aware", "v33_state_aware", "v33_auto")
 IDENTITY = "hybrid-scheduler-v33-mixed-24"
 PERIOD_MS = 2400
 WINDOW = 4 * PERIOD_MS / 1000
@@ -96,6 +95,12 @@ def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM
         "--block-size", "16", "--num-blocks", "256", "--hybrid-state-backend", "pool",
         "--hybrid-state-slots", str(max_num_seqs),
     ]
+    if version in ("v332", "v34", "v34g"):
+        server.append("--cost-microbench")
+    if version in ("v34", "v34g"):
+        server.extend(("--hybrid-kernels", "--selective-lm-head"))
+    if version == "v34g":
+        server[server.index("--no-cuda-graph")] = "--cuda-graph"
     client_cmd = [
         sys.executable, "-m", "flexengine.research.benchmark.runner", "--url", base + "/v1/completions",
         "--model", model, "--mode", "trace", "--workload-trace", str(root / "workload.json"),
@@ -136,7 +141,9 @@ def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--baseline", type=Path, required=True, help="3.2.0 source tree")
+    parser.add_argument("--baseline", type=Path, help="3.2.0 source tree (legacy runs)")
+    parser.add_argument("--baseline-331", type=Path, help="Frozen 3.3.1 source for hybrid kernel comparisons")
+    parser.add_argument("--baseline-332", type=Path, help="Optional 3.3.2 scheduler-only release")
     parser.add_argument("--baseline-33", type=Path, help="3.3.0 source tree for three-way comparisons")
     parser.add_argument("--bursts", type=int, default=4)
     parser.add_argument("--max-num-seqs", type=int, default=MAX_NUM_SEQS,
@@ -150,16 +157,36 @@ def main(argv=None):
     parser.add_argument("--rounds", nargs="+", type=int, default=[1, 2, 3])
     opts = parser.parse_args(argv)
     root = opts.output.resolve()
-    sources = {"v32": opts.baseline.resolve(), "v33": ROOT, "v331": ROOT}
-    defaults = VARIANTS
+    if opts.baseline is None and opts.baseline_331 is None:
+        parser.error("provide --baseline-331 or --baseline")
+    sources = {}
+    defaults = []
+    if opts.baseline is not None:
+        sources["v32"] = opts.baseline.resolve()
+        defaults.append("v32_state_aware")
     if opts.baseline_33 is not None:
         sources["v33"] = opts.baseline_33.resolve()
-        defaults = ("v32_state_aware", "v33_auto", "v331_auto")
-    elif __version__ == VERSIONS["v331"]:
-        defaults = ("v32_state_aware", "v331_state_aware", "v331_auto")
-        if any(v.startswith("v33_") for v in opts.variants or ()):
-            parser.error("3.3.0 variants require --baseline-33 when running from 3.3.1")
+        defaults.append("v33_auto")
+    if opts.baseline_331 is not None:
+        sources["v331"] = opts.baseline_331.resolve()
+        defaults.append("v331_auto")
+    if opts.baseline_332 is not None:
+        sources["v332"] = opts.baseline_332.resolve()
+        defaults.append("v332_auto")
+    if __version__ == VERSIONS["v34"]:
+        sources.update(v34=ROOT, v34g=ROOT)
+        defaults.extend(("v34_auto", "v34g_auto"))
+    elif __version__ == VERSIONS["v331"] and "v331" not in sources:
+        sources["v331"] = ROOT
+        if "v33" not in sources:
+            defaults.append("v331_state_aware")
+        defaults.append("v331_auto")
+    elif __version__ == VERSIONS["v33"] and "v33" not in sources:
+        sources["v33"] = ROOT
+        defaults.extend(("v33_state_aware", "v33_auto"))
     variants = opts.variants or defaults
+    if any(v.split("_", 1)[0] not in sources for v in variants):
+        parser.error("requested version is missing its baseline path")
     for version, path in sources.items():
         if not (path / "src/flexengine/__init__.py").is_file():
             parser.error(f"{VERSIONS[version]} source tree not found: {path}")

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -76,6 +77,7 @@ class StatePool:
         with torch.inference_mode(False):
             self.conv = torch.empty((*shape, *layout.conv_shape), device=device, dtype=dtype)
             self.recurrent = torch.empty((*shape, *layout.recurrent_shape), device=device, dtype=torch.float32)
+        self.fast_copy = False
         self.device = self.conv.device
         self._free = deque(range(capacity))
         self._generation = [0] * capacity
@@ -144,20 +146,69 @@ class StatePool:
         row = slice(slot.id, slot.id + 1)
         return self.conv[row, layer], self.recurrent[row, layer]
 
+    def warmup_copy(self) -> None:
+        """Compile supported copy kernels without allocating or mutating slots."""
+        if self.fast_copy and self.conv.is_cuda:
+            from flexengine.inference.kernels.state_copy import warmup_slot_copy
+
+            warmup_slot_copy(self.conv, self.recurrent)
+
+    def _copy_slots(self, pairs: list[tuple[int, int]]) -> None:
+        if self.fast_copy and self.conv.is_cuda:
+            from flexengine.inference.kernels.state_copy import copy_slot_pairs
+
+            copy_slot_pairs(self.conv, self.recurrent, pairs)
+        else:
+            for src, dst in pairs:
+                self.conv[dst].copy_(self.conv[src])
+                self.recurrent[dst].copy_(self.recurrent[src])
+
     def clone(self, slot: Slot, owner: str, *, snapshot: bool = True) -> Slot:
         """Save an immutable copy or restore a private mutable copy."""
-        self._bind(slot)
-        target = self._allocate(owner, snapshot)
+        return self.clone_many([slot], [owner], snapshot=snapshot)[0]
+
+    def clone_many(
+        self, slots: Sequence[Slot], owners: Sequence[str], *, snapshot: bool = True,
+    ) -> list[Slot]:
+        """Reserve and publish all clones together, or retire every new slot.
+
+        Several requests may fork from one snapshot. Only snapshots can
+        share an owner label. A source always belongs to this pool and stays
+        live, pinned to the copy stream, until its caller retires it.
+        """
+        if len(slots) != len(owners):
+            raise ValueError("one owner is required per slot")
+        if not slots:
+            return []
+        if not snapshot:
+            names = set(owners)
+            if len(names) != len(owners) or any(s.role == "active" and s.owner in names for s in self._live.values()):
+                raise ValueError("an active copy must have a unique owner")
+        for slot in slots:
+            self._bind(slot, check_stream=False)
+        if self.free_slots < len(slots):
+            raise CacheExhausted("No free linear state slots")
+        targets = []
+        peak = self._peak_active
         try:
-            self._bind(target)
-            self.conv[target.id].copy_(self.conv[slot.id])
-            self.recurrent[target.id].copy_(self.recurrent[slot.id])
-            if target.ready_event is not None:
-                target.ready_event.record(self._streams[target.id])
+            for slot in slots:
+                self._bind(slot)
+            for owner in owners:
+                target = self._allocate(owner, snapshot)
+                targets.append(target)
+                self._bind(target)
+            self._copy_slots([(s.id, t.id) for s, t in zip(slots, targets, strict=True)])
+            for target in targets:
+                if target.ready_event is not None:
+                    target.ready_event.record(self._streams[target.id])
         except Exception:
-            self.retire(target)
+            # A copy might already have been queued. Reuse only after its
+            # stream fence, even if a later copy or event record failed.
+            for target in targets:
+                self.retire(target)
+            self._peak_active = peak
             raise
-        return target
+        return targets
 
     def retire(self, slot: Slot) -> bool:
         """Idempotently invalidate the handle and fence reuse on the last stream."""

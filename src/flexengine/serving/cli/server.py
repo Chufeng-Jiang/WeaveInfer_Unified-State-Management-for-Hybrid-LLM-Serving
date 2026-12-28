@@ -27,6 +27,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--policy-min-dwell", type=int)
     p.add_argument("--ttft-slo-ms", type=float)
     p.add_argument("--itl-slo-ms", type=float)
+    p.add_argument("--cost-microbench", action=argparse.BooleanOptionalAction, default=None,
+                   help="Measure local CUDA memory copy and matrix multiplication rates at startup")
     p.add_argument("--cost-profile", help="Calibrate from a compatible engine trace directory")
     p.add_argument("--hybrid-state-backend", choices=["reference", "pool"])
     p.add_argument("--hybrid-state-slots", type=int)
@@ -34,6 +36,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--checkpoint-policy", choices=["adaptive", "fixed"])
     p.add_argument("--checkpoint-slots", type=int)
     p.add_argument("--checkpoint-interval", type=int)
+    p.add_argument("--hybrid-kernels", action=argparse.BooleanOptionalAction, default=None,
+                   help="Use direct-slot Triton kernels for pooled hybrid models")
+    p.add_argument("--selective-lm-head", action=argparse.BooleanOptionalAction, default=None,
+                   help="Project only rows that produce new tokens")
     p.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
     p.add_argument("--batched-decode", action=argparse.BooleanOptionalAction, default=None,
                    help="Batch cached Qwen3.5 rows on the CUDA Triton backend")
@@ -76,6 +82,12 @@ def apply_args(args: argparse.Namespace) -> None:
             os.environ[environment] = str(value)
     if args.prefix_cache is not None:
         os.environ["FLEX_PREFIX_CACHE"] = str(args.prefix_cache).lower()
+    for option in ("hybrid_kernels", "selective_lm_head"):
+        value = getattr(args, option)
+        if value is not None:
+            os.environ[f"FLEX_{option.upper()}"] = str(value).lower()
+    if args.cost_microbench is not None:
+        os.environ["FLEX_COST_MICROBENCH"] = str(args.cost_microbench).lower()
     if args.batched_decode is not None:
         os.environ["FLEX_BATCHED_DECODE"] = str(args.batched_decode).lower()
     if args.cuda_graph is not None:

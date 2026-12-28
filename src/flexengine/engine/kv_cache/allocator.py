@@ -32,6 +32,10 @@ class PagedKVCache:
         self.v = torch.empty(shape, dtype=dtype, device=self.device)
         self.free: deque[int] = deque(range(layout.num_blocks))
         self.state_pool = None
+        self.hybrid_kernels = False
+        self.hybrid_kernel_steps = 0
+        self.sampling_rows: tuple[int, ...] | None = None
+        self.projected_rows = self.skipped_rows = 0
         self.batched_decode = True
         self.batched_decode_steps = 0
         self.mixed_decode_steps = 0

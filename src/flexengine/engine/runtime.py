@@ -32,13 +32,27 @@ class BusyError(RuntimeError):
     pass
 
 
+def sampling_rows(chunks, running):
+    """Use final *reserved* lengths. Replayed states must never resample a token."""
+    rows = []
+    for i, chunk in enumerate(chunks):
+        req = running[chunk.request_id]
+        end = req.cached_tokens + len(chunk.input_ids)
+        if not req.replaying and end >= len(req.prompt_ids) + max(0, len(req.generated_ids) - 1):
+            rows.append(i)
+    return tuple(rows) if len(rows) != len(chunks) else None
+
+
 class Engine:
     def __init__(self, config: EngineConfig, adapter):
         self.config = config
         self.adapter = adapter
         hybrid = getattr(adapter, "hybrid", False)
-        if hybrid and config.cuda_graph:
-            raise ValueError("Hybrid decoders require --no-cuda-graph")
+        use_slots = (hybrid and config.hybrid_kernels and config.batched_decode
+                     and config.hybrid_state_backend == "pool" and config.attention_backend == "triton"
+                     and torch.device(adapter.device).type == "cuda")
+        if hybrid and config.cuda_graph and not (use_slots and hasattr(adapter, "decode_slots")):
+            raise ValueError("Hybrid graph requires a supported pooled adapter with CUDA, Triton and --hybrid-kernels")
         self.tokenizer = adapter.tokenizer
         if self.tokenizer is None:
             raise ValueError("adapter.tokenizer required")
@@ -55,7 +69,9 @@ class Engine:
             block_size=config.kv_block_size, kv_heads=adapter.nkv, head_dim=adapter.dim,
         ), device=adapter.device, dtype=dtype)
         self.cache.batched_decode = config.batched_decode
+        self.cache.hybrid_kernels = use_slots
         self.cost = ArchitectureCost(adapter, kv_bytes, state_bytes)
+        self.cost.configure(config)
         if config.cost_profile:
             self.cost.calibrate(config.cost_profile, config)
         self.hybrid_state = None
@@ -66,7 +82,10 @@ class Engine:
                 self.cache, adapter.config, capacity=capacity, backend=config.hybrid_state_backend,
                 snapshot_capacity=snapshots,
             )
+            if self.hybrid_state.pool is not None:
+                self.hybrid_state.pool.fast_copy = use_slots
             if snapshots:
+                self.hybrid_state.pool.warmup_copy()
                 self.checkpoints = Checkpoints(self.hybrid_state, self.cost, config)
         elif config.prefix_cache:
             self.prefix_cache = PrefixCache(self.cache, config.prefix_cache_max_entries)
@@ -74,7 +93,10 @@ class Engine:
         self.prefix_saved_tokens = 0
         self.graph_manager = None
         self.graph_scratch_blocks: list[int] = []
-        if config.cuda_graph and self.cache.device.type == "cuda" and hasattr(adapter, "decode_static"):
+        if hybrid and config.cuda_graph:
+            from flexengine.engine.execution.hybrid_graph import HybridGraphs
+            self.graph_manager = HybridGraphs(adapter, self.cache, config)
+        elif config.cuda_graph and self.cache.device.type == "cuda" and hasattr(adapter, "decode_static"):
             self.graph_manager = DecodeGraphManager(self.cache.device)
             scratch_id = "__flex_graph_scratch__"
             self.cache.reserve(scratch_id, max(self.graph_manager.buckets) * config.kv_block_size)
@@ -298,8 +320,12 @@ class Engine:
     def _graph_forward(self, chunks) -> list[torch.Tensor] | None:
         if self.graph_manager is None or not all(len(chunk.input_ids) == 1 for chunk in chunks):
             return None
-        if not all(self.running[chunk.request_id].generated_ids for chunk in chunks):
-            return None
+        for chunk in chunks:
+            req = self.running[chunk.request_id]
+            if not req.generated_ids or req.replaying or req.in_prefill:
+                return None
+        if self.hybrid_state is not None:
+            return self.graph_manager.forward(chunks)
         active = len(chunks)
         bucket = self.graph_manager.bucket_for(active)
         if bucket is None:
@@ -401,6 +427,9 @@ class Engine:
             "hybrid_state": self.hybrid_state.stats() if self.hybrid_state else None,
             "checkpoints": self.checkpoints.stats() if self.checkpoints else None,
             "cost_model": self.cost.stats(),
+            "hybrid_kernel_steps": self.cache.hybrid_kernel_steps,
+            "projected_rows": self.cache.projected_rows,
+            "skipped_rows": self.cache.skipped_rows,
             "batched_decode_steps": self.cache.batched_decode_steps,
             "mixed_decode_steps": self.cache.mixed_decode_steps,
             "scheduler": self.scheduler.stats() if isinstance(self.scheduler, StateAwareScheduler)
@@ -452,7 +481,12 @@ class Engine:
                 with nvtx(f"executor/step batch={len(planned)} tokens={new_tokens}"):
                     outputs = self._graph_forward(planned)
                     if outputs is None:
-                        outputs = self.adapter.forward(planned, self.cache)
+                        if self.config.selective_lm_head:
+                            self.cache.sampling_rows = sampling_rows(planned, self.running)
+                        try:
+                            outputs = self.adapter.forward(planned, self.cache)
+                        finally:
+                            self.cache.sampling_rows = None
                 if len(outputs) != len(planned):
                     raise RuntimeError("wrong executor output count")
                 if cuda_end is not None:
@@ -477,6 +511,8 @@ class Engine:
                     if req.replaying:
                         req.replaying = False
                         continue
+                    if logits is None:
+                        raise RuntimeError("missing sampling row")
                     tid = sample(logits, req.temperature, req.top_k, req.rng)
                     req.generated_ids.append(tid)
                     now = time.monotonic()

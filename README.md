@@ -1,15 +1,15 @@
-# FlexEngine 3.3.1
+# FlexEngine 3.4.0
 
-FlexEngine serves text on one GPU. Its runtime owns batching, token sampling, paged attention, hybrid state, cancellation and replay. It loads pinned Transformers weights and uses the native linear mixers for DeltaNet and Mamba-2. Each server process runs one model.
+FlexEngine serves text on one GPU. Its runtime owns batching, token sampling, paged attention, hybrid state, cancellation and replay. It loads pinned Transformers weights and supports native and Triton decode paths for DeltaNet and Mamba-2. Each server process runs one model.
 
-[3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
+[3.4 vs 3.3.2 vs 3.3.1 on RTX 5090 (中文)](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
 
 | Model IDs | Decoder | Prefix reuse | CUDA Graph |
 |---|---|---|---|
 | `Qwen/Qwen3-4B`, `Qwen/Qwen3-8B` | Paged full attention | KV pages | Decode |
-| `Qwen/Qwen3.5-0.8B`, `Qwen/Qwen3.5-4B`, `Qwen/Qwen3.5-9B` | Gated DeltaNet and gated attention | KV and state | Off |
-| `allenai/Olmo-Hybrid-7B` | DeltaNet and full attention | KV and state | Off |
-| `nvidia/NVIDIA-Nemotron-Nano-9B-v2` | Mamba-2, GQA and MLP | KV and state | Off |
+| `Qwen/Qwen3.5-0.8B`, `Qwen/Qwen3.5-4B`, `Qwen/Qwen3.5-9B` | Gated DeltaNet and gated attention | KV and state | Opt-in decode |
+| `allenai/Olmo-Hybrid-7B` | DeltaNet and full attention | KV and state | Opt-in decode |
+| `nvidia/NVIDIA-Nemotron-Nano-9B-v2` | Mamba-2, GQA and MLP | KV and state | Opt-in decode |
 
 ## Quick start
 
@@ -31,6 +31,26 @@ curl http://127.0.0.1:8080/healthz
 The default model is Qwen3-4B in BF16. Dense models also support `--cuda-graph`. Hybrid decoders require torch RMSNorm. They can run with PyTorch fallback mixers when optional linear kernels are missing. The pool reserves fixed-size convolution and FP32 recurrent slots. Prefix caching saves a private copy of each snapshot alongside immutable KV page references. The reference backend uses per-request DynamicCache with prefix reuse disabled.
 
 `state_aware` budgets prefill chunks against decode deadlines, KV headroom and expected replay time. It calibrates a cost profile per engine and falls back to decode-first ordering when predictions repeatedly underestimate measured steps. To reuse an earlier calibration, supply `--cost-profile results/first-trace` and write new traces to a different directory.
+
+### Hybrid decode in 3.4 and cost calibration in 3.3.2
+
+For the accelerated path used in the RTX 5090 comparison, run one BF16 model per server. The 9B model uses the same options.
+
+```bash
+flexengine serve --model Qwen/Qwen3.5-4B --port 8080 --attention triton \
+  --policy auto --cost-microbench --batched-decode --hybrid-kernels --cuda-graph \
+  --selective-lm-head --hybrid-state-backend pool --prefix-cache \
+  --checkpoint-policy adaptive --checkpoint-interval 64 --checkpoint-slots 4 \
+  --prefill-chunk-size 256 --max-num-seqs 8 --hybrid-state-slots 8 \
+  --token-budget 512 --block-size 16 --num-blocks 256
+```
+
+- 3.3.2 estimates attention, linear mixers, MLP, state traffic and overhead separately and calibrates their sum against step time. `--cost-microbench` optionally measures CUDA copy and GEMM rates at startup. Rebuild profiles when changing execution paths.
+- 3.4 skips the vocabulary projection on intermediate chunks by default. Use `--no-selective-lm-head` for a full projection. With pooled state, Triton attention and CUDA, `--hybrid-kernels` enables direct slot updates for cached rows. Prefill uses native mixers.
+- `--cuda-graph` opts into pure decode replay with active masks, dynamic slot IDs and block tables. It captures buckets up to the configured capacity rounded up to 1, 2, 4, 8 or 16. Mixed steps and larger batches run eagerly. Graphs may evaluate padded projection rows and increase the memory footprint.
+- Use `--no-cuda-graph` for eager kernels. Disable both graphs and hybrid kernels for native mixers. The default policy remains `fcfs`. BF16 output tokens can differ across batch shapes and backends, especially for nearly tied logits.
+
+See the [measurement protocol and reproduction commands](docs/FLEXENGINE_3_4_CN.md), [pooled results](docs/RTX5090_3_4.csv), [all trials](docs/RTX5090_3_4_runs.csv) and [fixed-batch decode results](docs/RTX5090_3_4_decode.csv). For older runs, pass explicit source trees and variants such as `--baseline "$BASELINE" --baseline-33 "$BASELINE33" --baseline-331 "$BASELINE331" --variants v32_state_aware v33_auto v331_auto`.
 
 ### Qwen3.5 scheduling and decode in 3.3.1
 
@@ -55,7 +75,7 @@ The V2 estimator excludes the first prefill, decode and mixed executions from st
 
 ```bash
 FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -q -s tests/gpu/test_scheduler_v33.py tests/gpu/test_batched_qwen331.py
-# Point both variables at independent trusted 3.2.0 and 3.3.0 source trees.
+# Compare 3.2.0 and 3.3.0 against the current eager and graph paths.
 flexengine compare-versions --baseline "$BASELINE" --baseline-33 "$BASELINE33" --output results/paired
 flexengine analyze-versions results/paired
 ```
@@ -210,10 +230,10 @@ For the exact validated package set, install `data/environment/requirements-flex
 ### Docker
 
 ```bash
-docker build -t flexengine:3.3.1 .
+docker build -t flexengine:3.4.0 .
 docker run --rm --gpus all -p 8000:8000 \
   -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \
-  flexengine:3.3.1
+  flexengine:3.4.0
 ```
 
 ## Correctness and test reproduction
