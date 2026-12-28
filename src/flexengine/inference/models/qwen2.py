@@ -106,10 +106,13 @@ class QwenAdapter:
             return triton_rmsnorm(x.contiguous(), layer_norm.weight, layer_norm.variance_epsilon)
         return layer_norm(x)
 
-    def _rope(self, q: torch.Tensor, k: torch.Tensor, positions: torch.Tensor):
+    def _rope_factors(self, positions, dtype):
         freqs = positions.float().unsqueeze(1) * self.inv_freq.unsqueeze(0)
         emb = torch.cat([freqs, freqs], dim=-1)
-        cos, sin = emb.cos().to(q.dtype).unsqueeze(1), emb.sin().to(q.dtype).unsqueeze(1)
+        return emb.cos().to(dtype).unsqueeze(1), emb.sin().to(dtype).unsqueeze(1)
+
+    def _rope(self, q: torch.Tensor, k: torch.Tensor, positions: torch.Tensor):
+        cos, sin = self._rope_factors(positions, q.dtype)
 
         def rotate(t):
             part = t[..., :self.rotary_dim]
@@ -120,13 +123,17 @@ class QwenAdapter:
 
         return rotate(q), rotate(k)
 
-    def _project(self, att, h, positions):
+    def _project(self, att, h, positions, *, graph_rope=None):
         q = att.q_proj(h).view(len(h), self.nq, -1)
         gate = None
         if self.hybrid:
             q, gate = q.chunk(2, dim=-1)
         k = att.k_proj(h).view(len(h), self.nkv, self.dim)
         v = att.v_proj(h).view(len(h), self.nkv, self.dim)
+        if graph_rope is not None:
+            from flexengine.inference.kernels.qwen_graph import decode_norm
+
+            return decode_norm(q, att.q_norm, graph_rope), decode_norm(k, att.k_norm, graph_rope), v, gate
         if self.qk_norm:
             q, k = att.q_norm(q), att.k_norm(k)
         q, k = self._rope(q, k, positions)
@@ -149,7 +156,17 @@ class QwenAdapter:
         with nvtx(f"executor/embeddings n={len(ids)}"):
             x = self.model.model.embed_tokens(ids)
         states = gather_linear_states(self.config, chunks, cache) if self.hybrid else None
-        if (self.hybrid and cache.packed_prefill and cache.hybrid_kernels and self.batched_decode
+        # Singletons after a prefill (or fresh singletons) must retain
+        # native one-token attention and recurrence in grouped mode.
+        grouped_safe = True
+        if self.hybrid and cache.grouped_prefill:
+            seen_prefill = False
+            for c, length in zip(chunks, lengths, strict=True):
+                if length == 1 and (seen_prefill or not c.start):
+                    grouped_safe = False
+                    break
+                seen_prefill |= length > 1
+        if (self.hybrid and grouped_safe and cache.packed_prefill and cache.hybrid_kernels and self.batched_decode
                 and max(lengths) > 1 and len(ids) <= 4096
                 and max(c.start + n for c, n in zip(chunks, lengths, strict=True)) <= 2048):
             return self._packed_forward(chunks, cache, states, x, positions)
@@ -256,19 +273,29 @@ class QwenAdapter:
 
         plan = pack_rows(chunks, states, cache)
         rows, token_meta, tables, active, ends = plan
+        grouped = None
+        if cache.grouped_prefill:
+            from flexengine.inference.models.grouped_qwen import GroupedPrefill
+            grouped = GroupedPrefill(chunks, cache, rows, tables, positions, active)
         pool = cache.state_pool
         linear_idx = full_idx = 0
         for layer in self.model.model.layers:
             h = self._norm(x, layer.input_layernorm)
             if layer.block_type == "linear_attention":
-                x = x + delta_chunks(layer.linear_attn, h, pool, linear_idx, rows, token_meta)
+                if grouped is None:
+                    x = x + delta_chunks(layer.linear_attn, h, pool, linear_idx, rows, token_meta)
+                else:
+                    x = x + grouped.mixer(layer.linear_attn, h, linear_idx)
                 linear_idx += 1
             else:
                 att = layer.self_attn
                 q, k, v, gate = self._project(att, h, positions)
                 scatter_decode_kv(k, v, cache, full_idx, tables, positions, active)
                 # Each token sees only its own table through its absolute causal position.
-                output = triton_paged_decode_batch(q, cache, full_idx, tables, positions, active, gate=gate)
+                if grouped is None:
+                    output = triton_paged_decode_batch(q, cache, full_idx, tables, positions, active, gate=gate)
+                else:
+                    output = grouped.attention(q, gate, cache, full_idx)
                 x = x + att.o_proj(output.flatten(1))
                 full_idx += 1
             x = x + layer.mlp(self._norm(x, layer.post_attention_layernorm))
@@ -276,13 +303,14 @@ class QwenAdapter:
             state.mark_initialized()
         cache.hybrid_kernel_steps += 1
         cache.packed_prefill_steps += 1
+        cache.grouped_prefill_steps += int(grouped is not None)
         decode = sum(c.start > 0 and len(c.input_ids) == 1 for c in chunks)
         cache.batched_decode_steps += int(decode > 1)
         cache.mixed_decode_steps += int(0 < decode < len(chunks))
         return project_rows(x, ends, lambda h: self._norm(h, self.model.model.norm), self.model.lm_head, cache)
 
     @torch.inference_mode()
-    def decode_slots(self, input_ids, positions, block_tables, slot_ids, active_mask, cache):
+    def decode_slots(self, input_ids, positions, block_tables, slot_ids, active_mask, cache, *, graph_optimized=False):
         """Replay-safe decode. All writes depend on the device-side active mask."""
         from flexengine.inference.kernels.hybrid_qwen import delta_decode
         from flexengine.inference.kernels.paged_attention import scatter_decode_kv, triton_paged_decode_batch
@@ -290,21 +318,28 @@ class QwenAdapter:
         active = active_mask.bool()
         pool = cache.state_pool
         x = self.model.model.embed_tokens(input_ids)
+        norm, rope = self._norm, None
+        if graph_optimized:
+            from flexengine.inference.kernels.qwen_graph import decode_norm
+
+            norm = decode_norm
+            # One set of factors per graph launch, shared by all full attention layers.
+            rope = self._rope_factors(positions, x.dtype)
         full_idx = linear_idx = 0
         for layer in self.model.model.layers:
-            h = self._norm(x, layer.input_layernorm)
+            h = norm(x, layer.input_layernorm)
             if layer.block_type == "linear_attention":
                 x = x + delta_decode(layer.linear_attn, h, pool.conv, pool.recurrent, slot_ids, linear_idx, active)
                 linear_idx += 1
             else:
                 att = layer.self_attn
-                q, k, v, gate = self._project(att, h, positions)
+                q, k, v, gate = self._project(att, h, positions, graph_rope=rope)
                 scatter_decode_kv(k, v, cache, full_idx, block_tables, positions, active)
                 output = triton_paged_decode_batch(q, cache, full_idx, block_tables, positions, active, gate=gate)
                 x = x + att.o_proj(output.flatten(1))
                 full_idx += 1
-            x = x + layer.mlp(self._norm(x, layer.post_attention_layernorm))
-        return self.model.lm_head(self._norm(x, self.model.model.norm))
+            x = x + layer.mlp(norm(x, layer.post_attention_layernorm))
+        return self.model.lm_head(norm(x, self.model.model.norm))
 
     @torch.inference_mode()
     def decode_static(self, input_ids, positions, block_tables, active_mask, cache) -> torch.Tensor:

@@ -20,6 +20,7 @@ class StateAwareScheduler(Scheduler):
         # without relying on a repo name. Leave other families unchanged.
         qwen = getattr(cost, "family", None) == "qwen3_5_text"
         self.packed = qwen and getattr(cache, "packed_prefill", False) and config.max_model_len <= 2048
+        self.grouped = self.packed and getattr(cache, "grouped_prefill", False)
         self.compact = qwen and 0 < getattr(cost, "weights", 0) <= 12 * 2**30
         self.profile = ("compact" if self.compact else "large") if qwen else "default"
         self.prefill_reserve = (64 if self.compact else 32) if qwen else 0
@@ -154,7 +155,7 @@ class StateAwareScheduler(Scheduler):
                 req.arrived if urgent else self.slack(req, now) + self.cost.replay_ms(
                     remaining, self.prefill_chunk_size), req.arrived)
 
-    def _fit(self, limit, prefill, decodes, context, batch, deadline, must_progress):
+    def _fit(self, limit, prefill, decodes, context, batch, deadline, must_progress, group_length=None):
         if not decodes:
             return limit
         for size in sorted({limit, *(n for n in (32, 64, 128, 256) if n < limit)}, reverse=True):
@@ -163,11 +164,11 @@ class StateAwareScheduler(Scheduler):
             if hasattr(self.cost, "estimate"):
                 estimate = self.cost.estimate(*features)
                 upper = estimate.p95_ms * (1 + 0.1 * (1 - estimate.confidence))
-                # Qwen batches the decode rows, but each additional prefill
-                # still runs its own mixer. When extending a multi-decode
-                # plan beyond two prefills, allow for one extra private
-                # pass in a poorly sampled bin. Fade it out as support grows.
-                if not self.packed and self.prefill_reserve and decodes >= 2 and batch - decodes > 2:
+                # Native Qwen rows and new shape groups need extra margin
+                # in poorly sampled bins. Matching neighbors share conv and
+                # SDPA. The prior already includes their private state costs.
+                shared = self.packed and (not self.grouped or size == group_length)
+                if not shared and self.prefill_reserve and decodes >= 2 and batch - decodes > 2:
                     extra = self.cost.estimate(size, 0, 0, 1)
                     upper += (1 - estimate.confidence) * extra.p95_ms
             else:
@@ -229,8 +230,11 @@ class StateAwareScheduler(Scheduler):
                 elif plan:
                     continue
                 must_progress = (force or bool(reserve)) and r is fills[0]
+                group_length = None
+                if self.grouped and prefill and plan[-1].start == r.cached_tokens:
+                    group_length = len(plan[-1].input_ids)
                 n = self._fit(limit, prefill, len(decodes), context + r.cached_tokens, len(plan) + 1,
-                              deadline, must_progress)
+                              deadline, must_progress, group_length)
                 if reserve and r is fills[0]:
                     # A large uncertain P95 must not stall every mixed step.
                     # Reserve at most one small chunk subject to KV headroom.

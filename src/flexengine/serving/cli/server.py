@@ -46,6 +46,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Use direct-slot Triton kernels for pooled hybrid models")
     p.add_argument("--packed-prefill", action=argparse.BooleanOptionalAction, default=None,
                    help="Use ragged slot-indexed Triton prefill for pooled Qwen3.5 hybrid kernels")
+    p.add_argument("--packed-numerics", choices=("auto", "grouped", "fast"),
+                   help="Qwen3.5 packed prefill arithmetic. Auto groups 4B by shape and uses Triton on 9B.")
     p.add_argument("--selective-lm-head", action=argparse.BooleanOptionalAction, default=None,
                    help="Project only rows that produce new tokens")
     p.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
@@ -78,6 +80,7 @@ def apply_args(args: argparse.Namespace) -> None:
         ("checkpoint_slots", "FLEX_CHECKPOINT_SLOTS"),
         ("cold_slots", "FLEX_COLD_SLOTS"),
         ("cold_dtype", "FLEX_COLD_DTYPE"),
+        ("packed_numerics", "FLEX_PACKED_NUMERICS"),
         ("checkpoint_interval", "FLEX_CHECKPOINT_INTERVAL"),
         ("token_budget", "FLEX_MAX_NUM_BATCHED_TOKENS"),
         ("prefill_chunk_size", "FLEX_PREFILL_CHUNK_SIZE"),

@@ -284,7 +284,7 @@ def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, m
     assert len(commands) == 2
 
 
-@pytest.mark.parametrize(("version", "prefix"), [("3.4.0", "v34"), ("4.0.0", "v40"), ("4.1.0", "v41")])
+@pytest.mark.parametrize(("version", "prefix"), [("3.4.0", "v34"), ("4.0.0", "v40"), ("4.1.0", "v41"), ("4.2.0", "v42")])
 def test_hybrid_runs_use_distinct_sources_and_the_same_trace(matrices, monkeypatch, version, prefix):
     monkeypatch.setattr(experiment, "__version__", version)
     args, calls, source, other = matrices

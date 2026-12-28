@@ -133,7 +133,7 @@ def server(case, log_dir, blocks, *, port=8080, startup_timeout=480, baseline=No
             if not baseline:
                 raise ValueError("Provide the frozen 3.2 source with --baseline")
             src = Path(baseline).resolve() / "src"
-        expected = "3.2.0" if engine == "flex32" else "4.1.0"
+        expected = "3.2.0" if engine == "flex32" else "4.2.0"
         if f'__version__ = "{expected}"' not in (src / "flexengine/__init__.py").read_text():
             raise ValueError(f"Incorrect source version for {engine}")
         env.update(PYTHONPATH=str(src), FLEX_DTYPE="bfloat16")

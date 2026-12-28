@@ -13,7 +13,7 @@ from contextlib import nullcontext
 
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.engine.config import EngineConfig, use_grouped_prefill
 from flexengine.engine.execution.cuda_graph import DecodeGraphManager
 from flexengine.engine.kv_cache.allocator import CacheExhausted, CacheLayout, PagedKVCache
 from flexengine.engine.kv_cache.checkpoints import Checkpoints
@@ -81,6 +81,9 @@ class Engine:
             and cfg.linear_key_head_dim in (16, 32, 64, 128) and cfg.linear_value_head_dim in (16, 32, 64, 128)
             and getattr(cfg, "hidden_act", "silu") in ("swish", "silu")
         )
+        self.cache.grouped_prefill = self.cache.packed_prefill and use_grouped_prefill(
+            config.packed_numerics, getattr(cfg, "hidden_size", None)
+        )
         self.cost = ArchitectureCost(adapter, kv_bytes, state_bytes)
         self.cost.configure(config)
         if config.cost_profile:
@@ -113,6 +116,12 @@ class Engine:
         if hybrid and config.cuda_graph:
             from flexengine.engine.execution.hybrid_graph import HybridGraphs
             self.graph_manager = HybridGraphs(adapter, self.cache, config)
+            if self.cache.grouped_prefill and dtype == torch.bfloat16:
+                from flexengine.engine.execution.chunk_graph import ChunkGraph
+
+                for length in (64, 128):
+                    if length <= min(config.prefill_chunk_size, config.max_model_len, config.max_num_batched_tokens):
+                        self.cache.chunk_graphs[length] = ChunkGraph(self.cache.state_pool, length)
         elif config.cuda_graph and self.cache.device.type == "cuda" and hasattr(adapter, "decode_static"):
             self.graph_manager = DecodeGraphManager(self.cache.device)
             scratch_id = "__flex_graph_scratch__"
@@ -478,6 +487,8 @@ class Engine:
             "cost_model": self.cost.stats(),
             "hybrid_kernel_steps": self.cache.hybrid_kernel_steps,
             "packed_prefill_steps": self.cache.packed_prefill_steps,
+            "grouped_prefill_steps": self.cache.grouped_prefill_steps,
+            "chunk_graph_replays": sum(g.replays for g in self.cache.chunk_graphs.values()),
             "projected_rows": self.cache.projected_rows,
             "skipped_rows": self.cache.skipped_rows,
             "batched_decode_steps": self.cache.batched_decode_steps,

@@ -155,6 +155,12 @@ def _trial(engines, snapshots, suffixes, prefill):
     assert not engines[0].cache.packed_prefill_steps and before[0] == 0
     assert report["packed_steps"] == WARMUP + TRIALS
     assert report["state_cos_min"] > 0.98
+    if engines[1].config.model == "Qwen/Qwen3.5-4B":
+        assert engines[1].cache.grouped_prefill_steps > 0
+        assert engines[1].cache.chunk_graphs[64].replays > 0
+        for name in ("mixed", "graph"):
+            assert report[name + "_top1"] == report[name + "_rows"]
+            assert report[name + "_cos_min"] > 0.99999
     for name in ("mixed", "prefill", "graph"):
         assert report[name + "_cos_mean"] > 0.99
         assert report[name + "_js_mean"] < 0.02

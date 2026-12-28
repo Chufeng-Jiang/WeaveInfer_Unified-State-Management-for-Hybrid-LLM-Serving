@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 import torch
 
+from flexengine.engine.config import use_grouped_prefill
 from flexengine.engine.scheduler.cost_operators import OperatorModel, Terms
 
 
@@ -49,15 +50,19 @@ def _batch_bin(n):
 
 
 def _execution_path(config):
-    return {
+    path = {
         name: getattr(config, name, False)
         for name in ("cuda_graph", "batched_decode", "hybrid_kernels", "selective_lm_head", "packed_prefill")
     }
+    if path["packed_prefill"]:
+        path["packed_numerics"] = getattr(config, "packed_numerics", "auto")
+    return path
 
 
 class ArchitectureCost:
     def __init__(self, adapter, kv_per_token: int, state_bytes: int):
         self.family = getattr(adapter.config, "model_type", "unknown")
+        self.hidden_size = getattr(adapter.config, "hidden_size", None)
         self.kv_per_token = kv_per_token
         self.state_bytes = state_bytes
         self.operators = OperatorModel(adapter)
@@ -127,7 +132,9 @@ class ArchitectureCost:
         # OLMo and Nemotron only batch cached rows with the slot kernels.
         self.operators.direct_slots = direct and self.family in ("qwen3_5_text", "olmo_hybrid", "nemotron_h")
         self.operators.batch_linear = self.operators.direct_slots or (packed and self.family == "qwen3_5_text")
-        self.operators.packed_prefill = direct and self.family == "qwen3_5_text" and path["packed_prefill"]
+        packed_prefill = direct and self.family == "qwen3_5_text" and path["packed_prefill"]
+        self.operators.grouped_prefill = packed_prefill and use_grouped_prefill(path["packed_numerics"], self.hidden_size)
+        self.operators.packed_prefill = packed_prefill and not self.operators.grouped_prefill
 
     def components(self, prefill: int, decode: int = 0, context: int = 0, sequences: int = 1) -> Terms:
         return self.operators.components(
@@ -232,7 +239,10 @@ class ArchitectureCost:
         if self.execution_path is not None and self.execution_path != expected_path:
             raise ValueError("Incompatible calibration execution path")
         for field, expected in expected_path.items():
-            if previous.get(field, False) is not expected or metadata.get(field, expected) is not expected:
+            if field == "packed_numerics":
+                if previous.get(field, "fast") != expected or metadata.get(field, expected) != expected:
+                    raise ValueError(f"Incompatible calibration trace: {field}")
+            elif previous.get(field, False) is not expected or metadata.get(field, expected) is not expected:
                 raise ValueError(f"Incompatible calibration trace: {field}")
         device = str(config.device).partition(":")[0]
         for recorded in (previous.get("device"), metadata.get("configured_device", previous.get("device"))):
@@ -280,6 +290,8 @@ class ArchitectureCost:
                     raise ValueError(f"Incompatible calibration layout at steps.jsonl:{number}")
                 if recorded.get("execution_path") is not None:
                     recorded_path = {"packed_prefill": False, **recorded["execution_path"]}
+                    if recorded_path["packed_prefill"]:
+                        recorded_path.setdefault("packed_numerics", "fast")
                     if recorded_path != execution_path:
                         raise ValueError(f"Incompatible execution path at steps.jsonl:{number}")
                 if any(recorded.get(k, v) != v for k, v in self.hardware.items()):

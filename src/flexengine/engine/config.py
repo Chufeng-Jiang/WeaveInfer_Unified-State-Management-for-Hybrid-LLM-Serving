@@ -20,6 +20,11 @@ def matched_kv_blocks(base_blocks: int, base_block_size: int, candidate_block_si
 POLICIES = ("fcfs", "decode_first", "slo_aware", "adaptive", "state_aware", "memory_aware", "auto")
 
 
+def use_grouped_prefill(mode: str, hidden_size: int | None) -> bool:
+    """The pinned Qwen3.5-4B text decoder has width 2560."""
+    return mode == "grouped" or (mode == "auto" and hidden_size == 2560)
+
+
 @dataclass(frozen=True)
 class EngineConfig:
     model: str = "Qwen/Qwen3-4B"
@@ -51,6 +56,7 @@ class EngineConfig:
     profile_kernels: bool = False
     hybrid_kernels: bool = False
     packed_prefill: bool = False
+    packed_numerics: str = "auto"
     selective_lm_head: bool = True
     scheduler_policy: str = "fcfs"
     policy_window: int = 8
@@ -89,6 +95,8 @@ class EngineConfig:
             raise ValueError("max_waiting must be nonnegative")
         if not all(math.isfinite(v) and v > 0 for v in (self.itl_slo_ms, self.ttft_slo_ms)):
             raise ValueError("SLO durations must be finite and positive")
+        if self.packed_numerics not in ("auto", "grouped", "fast"):
+            raise ValueError("Unknown packed_numerics")
         if self.scheduler_policy not in POLICIES:
             raise ValueError("Unknown scheduler_policy")
         if self.attention_backend not in ("blockwise", "materialized", "triton", "flashinfer"):
@@ -117,7 +125,7 @@ class EngineConfig:
             ("policy_window", int), ("policy_min_dwell", int),
             ("cost_profile", str), ("hybrid_state_backend", str), ("hybrid_state_slots", int), ("hybrid_cache_budget_mib", int),
             ("checkpoint_policy", str), ("checkpoint_slots", int), ("checkpoint_interval", int),
-            ("cold_slots", int), ("cold_dtype", str),
+            ("cold_slots", int), ("cold_dtype", str), ("packed_numerics", str),
             ("attention_backend", str), ("rmsnorm_backend", str),
             ("ttft_slo_ms", float), ("itl_slo_ms", float), ("idle_sleep_seconds", float),
             ("trace_dir", str), ("max_output_tokens", int), ("random_seed", int),

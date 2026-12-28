@@ -22,7 +22,14 @@ class HybridGraphs(DecodeGraphManager):
     def _prepare(self):
         # Warmup and capture must not advance a live recurrence. Every row is
         # inactive, including row zero, which may later own a private KV page.
+        from flexengine.inference.models.qwen2 import QwenAdapter
+
+        fast_qwen = (type(self.adapter) is QwenAdapter and self.adapter.config.model_type == "qwen3_5_text"
+                     and self.adapter.model.model.norm.weight.dtype == torch.bfloat16)
+
         def run(**inputs):
+            if fast_qwen:
+                inputs["graph_optimized"] = True
             return self.adapter.decode_slots(**inputs, cache=self.cache)
 
         for size in self.buckets:
@@ -31,11 +38,12 @@ class HybridGraphs(DecodeGraphManager):
                 for key, shape in (("input_ids", (size,)), ("positions", (size,)),
                                    ("slot_ids", (size,)), ("block_tables", (size, self.width)))
             }
-            self.capture(size, run, sample, inactive=True)
+            self.capture(size, run, sample, inactive=True, pack_long=True)
 
     def forward(self, chunks):
         count = len(chunks)
-        if self.bucket_for(count) is None:
+        bucket = self.bucket_for(count)
+        if bucket is None:
             self.record_fallback()
             return None
         cache = self.cache
@@ -43,7 +51,7 @@ class HybridGraphs(DecodeGraphManager):
         slots = [s.slot.id for s in states]
         if len(set(slots)) != count:
             raise ValueError("duplicate graph decode slot")
-        inputs = []
+        tables = []
         page_size = cache.layout.block_size
         for c, state in zip(chunks, states, strict=True):
             table = cache.tables[c.request_id]
@@ -51,12 +59,21 @@ class HybridGraphs(DecodeGraphManager):
                     or c.start // page_size >= len(table) or len(table) > self.width
                     or cache.refs[table[c.start // page_size]] != 1):
                 raise ValueError("invalid hybrid graph decode row")
-            inputs.append([c.input_ids[0], c.start, state.slot.id, *table, *([0] * (self.width - len(table)))])
-        packed = torch.tensor(inputs, dtype=torch.long, device=self.device)
+            tables.extend(table)
+            tables.extend([0] * (self.width - len(table)))
+        # Match the four static views in _prepare, followed by the mask.
+        # Copy from pinned storage instead of issuing per-field memset/copy
+        # pairs and synchronizing on a temporary device tensor.
+        padding = bucket - count
+        zeros = [0] * padding
+        fields = ([c.input_ids[0] for c in chunks] + zeros + [c.start for c in chunks] + zeros + slots + zeros
+                  + tables + [0] * (self.width * padding) + [1] * count + zeros)
+        host = torch.tensor(fields, dtype=torch.long, device="cpu", pin_memory=True)
+        captured = self._graphs[bucket]
+        captured.staging.copy_(host, non_blocking=True)
         # After replay is submitted the private states may already have changed.
         # Never retry an eager forward on top of partially advanced states.
-        output = self.replay(count, {"input_ids": packed[:, 0], "positions": packed[:, 1],
-                                     "slot_ids": packed[:, 2], "block_tables": packed[:, 3:]})
+        output = self._launch(captured, count)
         cache.hybrid_kernel_steps += 1
         cache.batched_decode_steps += int(count > 1)
         cache.projected_rows += count

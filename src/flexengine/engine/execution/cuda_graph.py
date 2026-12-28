@@ -13,6 +13,7 @@ class _CapturedGraph:
     inputs: dict[str, torch.Tensor]
     active_mask: torch.Tensor
     output: torch.Tensor
+    staging: torch.Tensor | None = None
 
 
 class DecodeGraphManager:
@@ -41,7 +42,7 @@ class DecodeGraphManager:
         bucket: int,
         decode: Callable[..., torch.Tensor],
         example_inputs: Mapping[str, torch.Tensor],
-        *, inactive: bool = False,
+        *, inactive: bool = False, pack_long: bool = False,
     ) -> None:
         if bucket not in self.buckets or not self.eligible(bucket):
             raise ValueError("bucket is not eligible for CUDA Graph capture")
@@ -49,9 +50,22 @@ class DecodeGraphManager:
             raise ValueError("capture requires inputs")
         if any(tensor.device != self.device or tensor.shape[0] != bucket for tensor in example_inputs.values()):
             raise ValueError("capture inputs must use the configured device and bucket batch size")
-        static_inputs = {name: tensor.clone() for name, tensor in example_inputs.items()}
-        mask_shape = (bucket,) + (1,) * (next(iter(static_inputs.values())).ndim - 1)
-        active_mask = torch.full(mask_shape, 0.0 if inactive else 1.0, device=self.device)
+        staging = None
+        if pack_long:
+            # Hybrid decode supplies all fields, including padding and the mask,
+            # in one transfer. Keep each field contiguous for captured kernels.
+            if any(t.dtype != torch.long for t in example_inputs.values()):
+                raise ValueError("packed graph inputs must be int64")
+            lengths = [t.numel() for t in example_inputs.values()]
+            staging = torch.empty(sum(lengths) + bucket, dtype=torch.long, device=self.device)
+            *fields, active_mask = staging.split([*lengths, bucket])
+            static_inputs = {k: field.view_as(v).copy_(v)
+                             for (k, v), field in zip(example_inputs.items(), fields, strict=True)}
+            active_mask.fill_(int(not inactive))
+        else:
+            static_inputs = {name: tensor.clone() for name, tensor in example_inputs.items()}
+            mask_shape = (bucket,) + (1,) * (next(iter(static_inputs.values())).ndim - 1)
+            active_mask = torch.full(mask_shape, 0.0 if inactive else 1.0, device=self.device)
         warmup = torch.cuda.Stream(device=self.device)
         warmup.wait_stream(torch.cuda.current_stream(self.device))
         with torch.cuda.stream(warmup):
@@ -62,7 +76,7 @@ class DecodeGraphManager:
         graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(graph):
             output = decode(**static_inputs, active_mask=active_mask)
-        self._graphs[bucket] = _CapturedGraph(graph, static_inputs, active_mask, output)
+        self._graphs[bucket] = _CapturedGraph(graph, static_inputs, active_mask, output, staging)
         self._captures += 1
         self._graph_pool_bytes += max(0, torch.cuda.memory_reserved(self.device) - before)
 
@@ -92,9 +106,12 @@ class DecodeGraphManager:
             target[:active_count].copy_(source)
         captured.active_mask.zero_()
         captured.active_mask[:active_count] = 1
+        return self._launch(captured, active_count)
+
+    def _launch(self, captured: _CapturedGraph, active_count: int) -> torch.Tensor:
         captured.graph.replay()
         self._replays += 1
-        self._padded_slots += bucket - active_count
+        self._padded_slots += len(captured.active_mask) - active_count
         return captured.output[:active_count].clone()
 
     def run(self, decode: Callable[..., torch.Tensor], inputs: Mapping[str, torch.Tensor]) -> torch.Tensor:

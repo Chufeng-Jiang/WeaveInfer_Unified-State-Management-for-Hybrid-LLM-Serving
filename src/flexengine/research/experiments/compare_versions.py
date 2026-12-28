@@ -95,13 +95,13 @@ def run_one(root, source, model, variant, repetition, port, max_num_seqs=MAX_NUM
         "--block-size", "16", "--num-blocks", "256", "--hybrid-state-backend", "pool",
         "--hybrid-state-slots", str(max_num_seqs),
     ]
-    if version in ("v332", "v34", "v34g", "v40", "v40g", "v41", "v41g"):
+    if version in ("v332", "v34", "v34g", "v40", "v40g", "v41", "v41g", "v42", "v42g"):
         server.append("--cost-microbench")
-    if version in ("v34", "v34g", "v40", "v40g", "v41", "v41g"):
+    if version in ("v34", "v34g", "v40", "v40g", "v41", "v41g", "v42", "v42g"):
         server.extend(("--hybrid-kernels", "--selective-lm-head"))
-    if version in ("v41", "v41g"):
+    if version in ("v41", "v41g", "v42", "v42g"):
         server.append("--packed-prefill")
-    if version in ("v34g", "v40g", "v41g"):
+    if version in ("v34g", "v40g", "v41g", "v42g"):
         server[server.index("--no-cuda-graph")] = "--cuda-graph"
     client_cmd = [
         sys.executable, "-m", "flexengine.research.benchmark.runner", "--url", base + "/v1/completions",
@@ -146,6 +146,7 @@ def main(argv=None):
     parser.add_argument("--baseline", type=Path, help="3.2.0 source tree (legacy runs)")
     parser.add_argument("--baseline-331", type=Path, help="Frozen 3.3.1 source for hybrid kernel comparisons")
     parser.add_argument("--baseline-332", type=Path, help="Optional 3.3.2 scheduler-only release")
+    parser.add_argument("--baseline-41", type=Path, help="Frozen 4.1.0 tree for decode comparisons")
     parser.add_argument("--baseline-40", type=Path, help="Frozen 4.0.0 tree for packed prefill comparisons")
     parser.add_argument("--baseline-34", type=Path, help="Frozen 3.4.0 tree for legacy replay")
     parser.add_argument("--baseline-33", type=Path, help="3.3.0 source tree for three-way comparisons")
@@ -161,8 +162,8 @@ def main(argv=None):
     parser.add_argument("--rounds", nargs="+", type=int, default=[1, 2, 3])
     opts = parser.parse_args(argv)
     root = opts.output.resolve()
-    if not any((opts.baseline, opts.baseline_331, opts.baseline_34, opts.baseline_40)):
-        parser.error("provide --baseline-40, --baseline-34, --baseline-331 or --baseline")
+    if not any((opts.baseline, opts.baseline_331, opts.baseline_34, opts.baseline_40, opts.baseline_41)):
+        parser.error("provide --baseline-41, --baseline-40, --baseline-34, --baseline-331 or --baseline")
     sources = {}
     defaults = []
     if opts.baseline is not None:
@@ -183,7 +184,13 @@ def main(argv=None):
     if opts.baseline_40 is not None:
         sources.update(v40=opts.baseline_40.resolve(), v40g=opts.baseline_40.resolve())
         defaults.extend(("v40_auto", "v40g_auto"))
-    if __version__ == VERSIONS["v41"]:
+    if opts.baseline_41 is not None:
+        sources.update(v41=opts.baseline_41.resolve(), v41g=opts.baseline_41.resolve())
+        defaults.extend(("v41_auto", "v41g_auto"))
+    if __version__ == VERSIONS["v42"]:
+        sources.update(v42=ROOT, v42g=ROOT)
+        defaults.extend(("v42_auto", "v42g_auto"))
+    elif __version__ == VERSIONS["v41"] and "v41" not in sources:
         sources.update(v41=ROOT, v41g=ROOT)
         defaults.extend(("v41_auto", "v41g_auto"))
     elif __version__ == VERSIONS["v40"] and "v40" not in sources:

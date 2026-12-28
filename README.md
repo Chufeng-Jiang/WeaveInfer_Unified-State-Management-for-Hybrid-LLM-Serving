@@ -1,8 +1,8 @@
-# FlexEngine 4.1.0
+# FlexEngine 4.2.0
 
 FlexEngine serves text on one GPU. Its runtime owns batching, token sampling, paged attention, hybrid state, cancellation and replay. It loads pinned Transformers weights and supports native and Triton decode paths for DeltaNet and Mamba-2. Each server process runs one model.
 
-[4.1 high-load and mixed-batch results vs 4.0 (中文)](docs/FLEXENGINE_4_1_CN.md) · [4.0 benchmarks and 3.5 cache validation on RTX 5090 (中文)](docs/FLEXENGINE_4_0_CN.md) · [Measured configurations](docs/RTX5090_4_0/runs.csv) · [3.4 vs 3.3.2 vs 3.3.1 on RTX 5090 (中文)](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
+[4.2 decode and numerical checks vs 4.1 (中文)](docs/FLEXENGINE_4_2_CN.md) · [4.1 high-load and mixed-batch results vs 4.0 (中文)](docs/FLEXENGINE_4_1_CN.md) · [4.0 benchmarks and 3.5 cache validation on RTX 5090 (中文)](docs/FLEXENGINE_4_0_CN.md) · [Measured configurations](docs/RTX5090_4_0/runs.csv) · [3.4 vs 3.3.2 vs 3.3.1 on RTX 5090 (中文)](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 vs 3.3 vs 3.2 on RTX 5090 (中文)](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 vs 3.2 (中文)](docs/FLEXENGINE_3_3_CN.md) · [3.2 validation (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
 
 | Model IDs | Decoder | Prefix reuse | CUDA Graph |
 |---|---|---|---|
@@ -31,6 +31,10 @@ curl http://127.0.0.1:8080/healthz
 The default model is Qwen3-4B in BF16. Dense models also support `--cuda-graph`. Hybrid decoders require torch RMSNorm. They can run with PyTorch fallback mixers when optional linear kernels are missing. The pool reserves fixed-size convolution and FP32 recurrent slots. Prefix caching saves a private copy of each snapshot alongside immutable KV page references. The reference backend uses per-request DynamicCache with prefix reuse disabled.
 
 `state_aware` budgets prefill chunks against decode deadlines, KV headroom and expected replay time. It calibrates a cost profile per engine and falls back to decode-first ordering when predictions repeatedly underestimate measured steps. To reuse an earlier calibration, supply `--cost-profile results/first-trace` and write new traces to a different directory.
+
+### Qwen3.5 numerical controls in 4.2
+
+Standalone servers can enable `--packed-prefill` with the flags below. With the default `--packed-numerics auto`, Qwen3.5-4B keeps per-request BF16 projections and single-sequence recurrent solves. Matching prefill rows share convolution and attention. Qwen3.5-9B retains the 4.1 packed path. Use `--packed-numerics grouped` or `--packed-numerics fast` to override this choice. The grouped path improved Top-1 agreement and reduced HTTP throughput in the [local 4B test](docs/FLEXENGINE_4_2_CN.md). The fast path can change token choices.
 
 ### Packed Qwen3.5 prefill and decode in 4.1
 
@@ -266,10 +270,10 @@ For the exact validated package set, install `data/environment/requirements-flex
 The example Dockerfile uses the older PyTorch 2.5.1 CUDA 12.4 base image. The RTX 5090 study used a native environment with PyTorch 2.14.1+cu130. Check the base image against your GPU before building.
 
 ```bash
-docker build -t flexengine:4.1.0 .
+docker build -t flexengine:4.2.0 .
 docker run --rm --gpus all -p 8000:8000 \
   -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \
-  flexengine:4.1.0
+  flexengine:4.2.0
 ```
 
 ## Correctness and test reproduction

@@ -69,7 +69,7 @@ class OperatorModel:
         dim = getattr(cfg, "head_dim", 0) or getattr(cfg, "hidden_size", 0) // max(nq, 1)
         # QK^T and PV both cost two FLOPs per channel per query-key pair.
         self.pair_flops = 4 * layers * nq * dim
-        self.batch_linear = self.direct_slots = self.packed_prefill = False
+        self.batch_linear = self.direct_slots = self.packed_prefill = self.grouped_prefill = False
 
     def components(self, prefill, decode, context, sequences, kv_bytes, state_bytes, bandwidth, compute) -> Terms:
         tokens = prefill + decode
@@ -81,6 +81,10 @@ class OperatorModel:
             # aggregate roofline instead of inventing operator weight shares.
             other = max(self.weights / bandwidth, self.weights * tokens / compute - kv - state)
             return Terms(kv, linear, 0.0, state, 0.05 + other)
+        if self.grouped_prefill and prefill:
+            # Native chunk solves keep the sequence dimension private and
+            # gather/scatter a layer of state for each prefill row.
+            state += 4 * state_bytes * max(0, sequences - decode) / bandwidth
         if self.packed_prefill and prefill:
             # The packed path reads every private state but shares mixer
             # launches and projections, including the leading decode rows.
