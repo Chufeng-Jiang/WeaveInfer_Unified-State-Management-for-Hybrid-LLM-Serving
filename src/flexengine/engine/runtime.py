@@ -15,10 +15,15 @@ import torch
 from flexengine.engine.config import EngineConfig
 from flexengine.engine.execution.cuda_graph import DecodeGraphManager
 from flexengine.engine.kv_cache.allocator import CacheExhausted, CacheLayout, PagedKVCache
+from flexengine.engine.kv_cache.checkpoints import Checkpoints
+from flexengine.engine.kv_cache.hybrid import HybridStateManager, StateExhausted
 from flexengine.engine.kv_cache.prefix import PrefixCache
+from flexengine.engine.kv_cache.state_pool import StateLayout
 from flexengine.engine.sampling.sampler import sample
-from flexengine.engine.scheduler.policies import Scheduler
+from flexengine.engine.scheduler.cost import ArchitectureCost
+from flexengine.engine.scheduler.policies import Chunk, Scheduler
 from flexengine.engine.scheduler.state import TERMINAL, Event, Request, State
+from flexengine.engine.scheduler.state_aware import StateAwareScheduler
 from flexengine.operations.observability.metrics import RuntimeMetrics
 from flexengine.operations.observability.traces import TraceWriter, nvtx
 
@@ -31,14 +36,40 @@ class Engine:
     def __init__(self, config: EngineConfig, adapter):
         self.config = config
         self.adapter = adapter
+        hybrid = getattr(adapter, "hybrid", False)
+        if hybrid and config.cuda_graph:
+            raise ValueError("Hybrid decoders require --no-cuda-graph")
         self.tokenizer = adapter.tokenizer
         if self.tokenizer is None:
             raise ValueError("adapter.tokenizer required")
+        dtype = next(adapter.model.parameters()).dtype
+        kv_bytes = 2 * adapter.layers * adapter.nkv * adapter.dim * dtype.itemsize
+        state_bytes = StateLayout.from_config(adapter.config).bytes_per_slot(dtype) if hybrid else 0
+        capacity = config.hybrid_state_slots or config.max_num_seqs
+        snapshots = config.checkpoint_slots if config.prefix_cache and hybrid else 0
+        total_bytes = kv_bytes * config.kv_num_blocks * config.kv_block_size + state_bytes * (capacity + snapshots)
+        if hybrid and config.hybrid_cache_budget_mib and total_bytes > config.hybrid_cache_budget_mib * 2**20:
+            raise ValueError(f"KV and linear state require {total_bytes} bytes, exceeding hybrid cache budget")
         self.cache = PagedKVCache(CacheLayout(
             layers=adapter.layers, num_blocks=config.kv_num_blocks,
             block_size=config.kv_block_size, kv_heads=adapter.nkv, head_dim=adapter.dim,
-        ), device=adapter.device, dtype=next(adapter.model.parameters()).dtype)
-        self.prefix_cache = PrefixCache(self.cache, config.prefix_cache_max_entries) if config.prefix_cache else None
+        ), device=adapter.device, dtype=dtype)
+        self.cost = ArchitectureCost(adapter, kv_bytes, state_bytes)
+        if config.cost_profile:
+            self.cost.calibrate(config.cost_profile, config)
+        self.hybrid_state = None
+        self.checkpoints = None
+        self.prefix_cache = None
+        if hybrid:
+            self.hybrid_state = HybridStateManager(
+                self.cache, adapter.config, capacity=capacity, backend=config.hybrid_state_backend,
+                snapshot_capacity=snapshots,
+            )
+            if snapshots:
+                self.checkpoints = Checkpoints(self.hybrid_state, self.cost, config)
+        elif config.prefix_cache:
+            self.prefix_cache = PrefixCache(self.cache, config.prefix_cache_max_entries)
+        self.prefix_index = self.checkpoints or self.prefix_cache
         self.prefix_saved_tokens = 0
         self.graph_manager = None
         self.graph_scratch_blocks: list[int] = []
@@ -47,13 +78,13 @@ class Engine:
             scratch_id = "__flex_graph_scratch__"
             self.cache.reserve(scratch_id, max(self.graph_manager.buckets) * config.kv_block_size)
             self.graph_scratch_blocks = list(self.cache.tables[scratch_id])
-        self.scheduler = Scheduler(
-            config.scheduler_policy,
-            config.max_num_batched_tokens,
-            config.ttft_slo_ms,
-            config.itl_slo_ms,
-            config.prefill_chunk_size,
-        )
+        if config.scheduler_policy == "state_aware":
+            self.scheduler = StateAwareScheduler(config, self.cost, self.cache, self.checkpoints)
+        else:
+            self.scheduler = Scheduler(
+                config.scheduler_policy, config.max_num_batched_tokens,
+                config.ttft_slo_ms, config.itl_slo_ms, config.prefill_chunk_size,
+            )
         self.waiting: deque[Request] = deque()
         self.running: OrderedDict[str, Request] = OrderedDict()
         self.all_requests: dict[str, Request] = {}
@@ -67,6 +98,7 @@ class Engine:
         self.trace = TraceWriter(config.trace_dir)
         self.trace.metadata(config)
         self.metrics = RuntimeMetrics()
+        self._update_metrics()
         eos = adapter.config.eos_token_id
         self.eos_ids = set(eos) if isinstance(eos, (list, tuple, set)) else ({eos} if eos is not None else set())
 
@@ -85,6 +117,16 @@ class Engine:
             for req in list(self.all_requests.values()):
                 if req.state not in TERMINAL:
                     self._finish(req, State.CANCELLED, "cancelled")
+
+            if self.checkpoints:
+                self.checkpoints.clear()
+            self._update_metrics()
+
+    def _update_metrics(self):
+        shared = self.prefix_index.shared_blocks if self.prefix_index else 0
+        self.metrics.update_gauges(len(self.waiting), len(self.running), self.cache.used_blocks, shared)
+        if self.hybrid_state:
+            self.metrics.update_state(self.hybrid_state.stats())
 
     def submit(self, prompt: str, max_tokens: int = 128, temperature: float = 0.0, top_k: int = 0,
                priority: int = 0, seed: int | None = None) -> Request:
@@ -129,6 +171,7 @@ class Engine:
             # Worker lock protects entire forward. If in flight, cancellation
             # takes effect at the next safe boundary.
             self._finish(req, State.CANCELLED, "cancelled")
+            self._update_metrics()
             return True
 
     def _finish(self, req: Request, state: State, reason: str, error: str | None = None) -> None:
@@ -138,7 +181,7 @@ class Engine:
         req.finished_at = time.monotonic()
         req.finish_reason = reason
         req.error = error
-        self.cache.free_request(req.request_id)
+        self._release(req.request_id)
         self.running.pop(req.request_id, None)
         self.waiting = deque(r for r in self.waiting if r.request_id != req.request_id)
         if state is State.FAILED:
@@ -160,10 +203,33 @@ class Engine:
                 self.metrics.ttft.observe(req.first_token_at - req.arrived)
 
     def _admit(self) -> None:
-        while self.waiting and len(self.running) < self.config.max_num_seqs:
-            req = self.waiting.popleft()
+        limit = self.config.max_num_seqs
+        if self.hybrid_state:
+            limit = min(limit, self.hybrid_state.capacity)
+        while self.waiting and len(self.running) < limit:
+            if isinstance(self.scheduler, StateAwareScheduler):
+                # Replaying a just-evicted sequence on a full cache can cause
+                # two long prefills to evict each other without ever decoding.
+                eligible = [r for r in self.waiting if not self.running or not r.preemptions
+                            or self.cache.free_blocks * self.cache.layout.block_size >= len(r.full_context) + 1]
+                if not eligible:
+                    break
+                req = self.scheduler.waiting_candidate(eligible)
+                self.waiting.remove(req)
+            else:
+                req = self.waiting.popleft()
             if req.state in TERMINAL:
                 continue
+            if self.checkpoints:
+                restored = self.checkpoints.restore(req)
+                if restored:
+                    req.cached_tokens = restored
+                    req.prefix_cache_hit = True
+                    req.saved_prefill_tokens += restored
+                    self.prefix_saved_tokens += restored
+                    if self.metrics.registry is not None:
+                        self.metrics.prefix_hits.inc()
+                        self.metrics.prefix_saved.inc(restored)
             if self.prefix_cache is not None and req.request_id not in self.cache.tables:
                 match = self.prefix_cache.lookup(req.prompt_ids, self._prefix_identity())
                 if match is not None:
@@ -186,6 +252,15 @@ class Engine:
         )
 
     def _maybe_insert_prefix(self, req: Request) -> None:
+        if self.checkpoints:
+            deadline = min(((r.last_token_at + self.config.itl_slo_ms / 1000)
+                            for r in self.running.values() if r.last_token_at is not None),
+                           default=float("inf"))
+            before = self.checkpoints.evictions
+            self.checkpoints.capture(req, (deadline - time.monotonic()) * 1000)
+            if self.metrics.registry is not None:
+                self.metrics.prefix_evictions.inc(self.checkpoints.evictions - before)
+            return
         if self.prefix_cache is None or req.prefix_inserted:
             return
         complete_tokens = len(req.prompt_ids) // self.cache.layout.block_size * self.cache.layout.block_size
@@ -239,8 +314,28 @@ class Engine:
             self.graph_manager.record_fallback()
             return None
 
+    def _release(self, key):
+        if self.hybrid_state:
+            if key in self.cache.recurrent:
+                self.hybrid_state.release(key)
+        else:
+            self.cache.free_request(key)
+
+    def _reserve_kv(self, request_id: str, target: int):
+        if self.prefix_index is not None:
+            needed = self.cache.missing_blocks(request_id, target)
+            if needed > self.cache.free_blocks:
+                evicted = self.prefix_index.evict_for_capacity(needed)
+                if evicted and self.metrics.registry is not None:
+                    self.metrics.prefix_evictions.inc(evicted)
+        if self.hybrid_state:
+            return self.hybrid_state.try_reserve(request_id, target)
+        self.cache.reserve(request_id, target)
+        return None
+
     def _preempt(self, victim: Request) -> None:
-        self.cache.free_request(victim.request_id)
+        self._release(victim.request_id)
+        victim.last_preempt_step = self.step_index
         victim.cached_tokens = 0
         victim.replaying = bool(victim.generated_ids)
         victim.preemptions += 1
@@ -250,57 +345,94 @@ class Engine:
         if self.metrics.registry is not None:
             self.metrics.preemptions.inc()
 
+    def _reserve_plan(self, proposed, leases):
+        planned = []
+        selected = set()
+        for chunk in proposed:
+            key = chunk.request_id
+            req = self.running.get(key)
+            if req is None:
+                continue
+            if self.checkpoints:
+                limit = self.checkpoints.boundary(req, chunk.start, len(chunk.input_ids))
+                chunk = Chunk(key, chunk.input_ids[:limit], chunk.start)
+            target = chunk.start + len(chunk.input_ids)
+            try:
+                lease = self._reserve_kv(key, target)
+            except StateExhausted:
+                continue  # slot retirement is event-driven, evicting KV won't help
+            except CacheExhausted:
+                peers = [r for k, r in self.running.items()
+                         if k != key and k not in selected and self.cache.tables.get(k)]
+                if not peers:
+                    continue
+                if isinstance(self.scheduler, StateAwareScheduler) and not self.cost.fallback:
+                    missing = self.cache.missing_blocks(key, target) - self.cache.free_blocks
+                    victims = self.scheduler.victims(peers, missing, self.step_index)
+                    # A group may jointly hold pages, with no individual owner.
+                    # If nobody can run, drain the peers and let one request progress.
+                    if not victims and not planned:
+                        victims = peers
+                else:
+                    victims = [min(peers, key=lambda r: (r.priority, -r.cached_tokens))]
+                if not victims:
+                    continue
+                for victim in victims:
+                    self._preempt(victim)
+                try:
+                    lease = self._reserve_kv(key, target)
+                except CacheExhausted:
+                    continue
+            if lease is not None:
+                leases.append(lease)
+            planned.append(chunk)
+            selected.add(key)
+        return planned
+
+    def _state_stats(self):
+        return {
+            "hybrid_state": self.hybrid_state.stats() if self.hybrid_state else None,
+            "checkpoints": self.checkpoints.stats() if self.checkpoints else None,
+            "cost_model": self.cost.stats(),
+        }
+
     @torch.inference_mode()
     def step(self) -> bool:
         with self.lock:
-            if self.fault:
+            if self.fault or self.shutdown.is_set():
                 return False
-            step_start = time.perf_counter()
-            self._admit()
-            candidates = list(self.running.values())
-            with nvtx("sched/select"):
-                proposed = self.scheduler.plan(candidates)
+            leases = []
             planned = []
-            # Admission checks are atomic: avoid allocating a partial step.
-            for chunk in proposed:
-                req = self.running.get(chunk.request_id)
-                if req is None:
-                    continue
-                target = chunk.start + len(chunk.input_ids)
-                with nvtx("kv/reserve"):
-                    try:
-                        self.cache.reserve(req.request_id, target)
-                    except CacheExhausted:
-                        # Prefer waiting to thrashing. If a non-scheduled peer
-                        # holds pages, recompute-preempt it once.
-                        selected = {c.request_id for c in planned}
-                        victims = [v for v in self.running.values()
-                                   if v.request_id != req.request_id and v.request_id not in selected
-                                   and self.cache.tables.get(v.request_id)]
-                        if victims:
-                            victim = min(victims, key=lambda r: (r.priority, -r.cached_tokens))
-                            self._preempt(victim)
-                            try:
-                                self.cache.reserve(req.request_id, target)
-                            except CacheExhausted:
-                                continue
-                        else:
-                            continue
-                planned.append(chunk)
-            shared_blocks = self.prefix_cache.shared_blocks if self.prefix_cache is not None else 0
-            self.metrics.update_gauges(len(self.waiting), len(self.running), self.cache.used_blocks, shared_blocks)
-            if not planned:
-                return False
-            scheduler_ms = (time.perf_counter() - step_start) * 1000.0
-            new_tokens = sum(len(c.input_ids) for c in planned)
-            prefill_tokens = sum(len(c.input_ids) for c in planned if self.running[c.request_id].in_prefill)
-            cuda_start = cuda_end = None
-            if torch.cuda.is_available() and self.config.device.startswith("cuda"):
-                cuda_start, cuda_end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
-                cuda_start.record()
-            graph_before = self.graph_manager.stats() if self.graph_manager is not None else None
-            executor_start = time.perf_counter()
+            launched = False
+            publishing = False
             try:
+                step_start = time.perf_counter()
+                self._admit()
+                if not self.running:
+                    return False
+                with nvtx("sched/select"):
+                    proposed = self.scheduler.plan(list(self.running.values()))
+                with nvtx("kv/reserve"):
+                    planned = self._reserve_plan(proposed, leases)
+                if not planned:
+                    return False
+                new_tokens = sum(len(c.input_ids) for c in planned)
+                prefill_tokens = sum(len(c.input_ids) for c in planned if self.running[c.request_id].in_prefill)
+                features = (prefill_tokens, new_tokens - prefill_tokens, sum(c.start for c in planned), len(planned))
+                predicted_ms = self.cost.predict(*features)
+                scheduler_ms = (time.perf_counter() - step_start) * 1000.0
+                cuda_start = cuda_end = None
+                if self.cache.device.type == "cuda":
+                    cuda_start, cuda_end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+                    cuda_start.record()
+                graph_before = self.graph_manager.stats() if self.graph_manager is not None else None
+                executor_start = time.perf_counter()
+                scheduled_at = time.monotonic()
+                for chunk in planned:
+                    req = self.running[chunk.request_id]
+                    if req.first_scheduled_at is None:
+                        req.first_scheduled_at = scheduled_at
+                launched = True
                 with nvtx(f"executor/step batch={len(planned)} tokens={new_tokens}"):
                     outputs = self._graph_forward(planned)
                     if outputs is None:
@@ -309,17 +441,24 @@ class Engine:
                     raise RuntimeError("wrong executor output count")
                 if cuda_end is not None:
                     cuda_end.record()
+                    cuda_end.synchronize()
+                gpu_ms = cuda_start.elapsed_time(cuda_end) if cuda_end is not None else None
+                actual_ms = gpu_ms if gpu_ms is not None else (time.perf_counter() - executor_start) * 1000
+                self.cost.observe(*features, actual_ms)
+                for lease in leases:
+                    self.hybrid_state.commit(lease)
+                publishing = True
                 for chunk, logits in zip(planned, outputs):
                     req = self.running[chunk.request_id]
-                    if req.first_scheduled_at is None:
-                        req.first_scheduled_at = time.monotonic()
+                    if req.replaying:
+                        req.replayed_tokens += len(chunk.input_ids)
                     req.cached_tokens += len(chunk.input_ids)
                     self._maybe_insert_prefix(req)
                     # If this was recomputation of an already-emitted prefix,
                     # we MUST NOT generate another token from that same prefix.
                     if req.in_prefill:
                         continue
-                    if getattr(req, "replaying", False):
+                    if req.replaying:
                         req.replaying = False
                         continue
                     tid = sample(logits, req.temperature, req.top_k, req.rng)
@@ -344,18 +483,28 @@ class Engine:
                         self._finish(req, State.FINISHED, "stop")
                     elif len(req.generated_ids) >= req.max_tokens:
                         self._finish(req, State.FINISHED, "length")
-                if cuda_end is not None:
-                    cuda_end.synchronize()
-            except Exception as ex:  # noqa: BLE001 - any executor failure faults the GPU worker
-                # Fail the worker and all active+queued requests; a GPU error
-                # can render subsequent CUDA calls unsafe until restart.
+            except Exception as ex:  # noqa: BLE001 - fail closed on worker errors
+                for lease in reversed(leases):
+                    self.hybrid_state.abort(lease, after_write=launched)
+                # A failed in-place update cannot be reused. Only retry an OOM
+                # before sampling or publishing any output, with a bounded replay.
+                if (isinstance(ex, torch.OutOfMemoryError) and leases and not publishing and planned
+                        and all(self.running[c.request_id].recovery_attempts == 0 for c in planned)):
+                    for c in planned:
+                        req = self.running[c.request_id]
+                        req.recovery_attempts += 1
+                        self._preempt(req)
+                    return False
                 self.fault = f"{type(ex).__name__}: {ex}"
                 for req in list(self.all_requests.values()):
                     if req.state not in TERMINAL:
                         self._finish(req, State.FAILED, "error", self.fault)
+                if self.checkpoints:
+                    self.checkpoints.clear()
                 return False
+            finally:
+                self._update_metrics()
             executor_wall_ms = (time.perf_counter() - executor_start) * 1000.0
-            gpu_ms = cuda_start.elapsed_time(cuda_end) if cuda_end is not None else None
             graph_delta = (
                 self.graph_manager.stats_delta(graph_before)
                 if self.graph_manager is not None and graph_before is not None else None
@@ -363,7 +512,9 @@ class Engine:
             self.step_index += 1
             if self.config.trace_steps:
                 self.trace.write("steps", {
+                    **self._state_stats(), "predicted_ms": predicted_ms,
                     "step": self.step_index, "batch_size": len(planned),
+                    "context_tokens": features[2],
                     "new_tokens": new_tokens, "prefill_tokens": prefill_tokens,
                     "decode_tokens": new_tokens - prefill_tokens, "kv_used_blocks": self.cache.used_blocks,
                     "waiting": len(self.waiting), "running": len(self.running),
@@ -373,11 +524,11 @@ class Engine:
                     "cuda_allocated_bytes": torch.cuda.memory_allocated() if cuda_end is not None else None,
                     "cuda_reserved_bytes": torch.cuda.memory_reserved() if cuda_end is not None else None,
                     "cuda_max_allocated_bytes": torch.cuda.max_memory_allocated() if cuda_end is not None else None,
-                    "prefix_cache_hits": self.prefix_cache.hits if self.prefix_cache is not None else 0,
+                    "prefix_cache_hits": self.prefix_index.hits if self.prefix_index is not None else 0,
                     "prefix_saved_tokens": self.prefix_saved_tokens,
-                    "prefix_evictions": self.prefix_cache.evictions if self.prefix_cache is not None else 0,
-                    "prefix_shared_blocks": self.prefix_cache.shared_blocks if self.prefix_cache is not None else 0,
-                    "prefix_cache": self.prefix_cache.stats() if self.prefix_cache is not None else None,
+                    "prefix_evictions": self.prefix_index.evictions if self.prefix_index is not None else 0,
+                    "prefix_shared_blocks": self.prefix_index.shared_blocks if self.prefix_index is not None else 0,
+                    "prefix_cache": self.prefix_index.stats() if self.prefix_index is not None else None,
                     "cuda_graph": self.graph_manager.stats() if self.graph_manager is not None else None,
                     "cuda_graph_delta": graph_delta,
                 })
@@ -391,9 +542,9 @@ class Engine:
 
     def snapshot(self):
         with self.lock:
-            prefix = self.prefix_cache
+            prefix = self.prefix_index
             graph = self.graph_manager.stats() if self.graph_manager is not None else None
-            return {"waiting": len(self.waiting), "running": len(self.running),
+            return {**self._state_stats(), "waiting": len(self.waiting), "running": len(self.running),
                     "cache_used_blocks": self.cache.used_blocks, "cache_free_blocks": self.cache.free_blocks,
                     "steps": self.step_index, "fault": self.fault,
                     "requests_total": self.request_sequence, "requests_completed": self.completed_count,

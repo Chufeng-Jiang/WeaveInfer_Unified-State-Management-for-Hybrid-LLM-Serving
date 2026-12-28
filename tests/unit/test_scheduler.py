@@ -1,3 +1,5 @@
+import pytest
+
 from flexengine.engine.scheduler.policies import Scheduler
 from flexengine.engine.scheduler.state import Request, State
 
@@ -15,6 +17,31 @@ def test_token_budget_and_chunked_prefill():
     plan = Scheduler("fcfs", 16, 1000, 100).plan([a, b])
     assert sum(len(c.input_ids) for c in plan) <= 16
     assert len(plan[0].input_ids) == 16
+
+
+@pytest.mark.parametrize("policy", ["fcfs", "decode_first", "slo_aware", "adaptive"])
+def test_chunk_cap_applies_per_request_with_a_shared_step_budget(policy):
+    a, b = req("a", list(range(13)), cached=4), req("b", list(range(20)))
+    b.arrived = a.arrived + 0.01
+    scheduler = Scheduler(policy, 7, 1000, 100, prefill_chunk_size=4)
+    for offset, expected in [(4, [4, 5, 6, 7]), (8, [8, 9, 10, 11]), (12, [12])]:
+        first, second = scheduler.plan([b, a])
+        assert (first.request_id, first.start, first.input_ids) == ("a", offset, expected)
+        assert (second.request_id, second.start) == ("b", b.cached_tokens)
+        assert len(second.input_ids) == min(4, 7 - len(expected))
+        a.cached_tokens += len(first.input_ids)
+        b.cached_tokens += len(second.input_ids)
+
+
+@pytest.mark.parametrize("policy", ["fcfs", "decode_first", "slo_aware", "adaptive"])
+def test_recompute_is_chunked_but_decode_consumes_one_token(policy):
+    request = req("r", [1, 2, 3], cached=2, generated=[4, 5, 6])
+    scheduler = Scheduler(policy, 8, 1000, 100, prefill_chunk_size=2)
+    for expected in ([3, 4], [5], [6]):
+        (chunk,) = scheduler.plan([request])
+        assert chunk.start == request.cached_tokens
+        assert chunk.input_ids == expected
+        request.cached_tokens += len(expected)
 
 
 def test_decode_first_order():
@@ -50,7 +77,6 @@ def test_adaptive_overdue_prefill_progresses_without_consuming_decode_reservatio
 
 
 def test_lifecycle_invalid_transition():
-    import pytest
     a = req("a", [1, 2])
     a.transition(State.FINISHED)
     with pytest.raises(ValueError):

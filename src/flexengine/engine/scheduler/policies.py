@@ -1,4 +1,4 @@
-"""Token-budget admission decisions for three scheduling strategies.
+"""Token-budget admission decisions shared by scheduling strategies.
 
 The SLO policy uses cheap deadline proxies plus wait-ageing; it is a research
 heuristic, NOT an optimal SLO controller. See benchmarks for comparison.
@@ -61,9 +61,9 @@ class Scheduler:
             if budget <= 0:
                 break
             if req.in_prefill:
-                length = min(budget, len(req.full_context) - req.cached_tokens)
-                if self.policy == "adaptive":
-                    length = min(length, self.prefill_chunk_size)
+                # The budget covers the whole step. Each prefill or replay also
+                # respects its own chunk limit regardless of request ordering.
+                length = min(budget, self.prefill_chunk_size, len(req.full_context) - req.cached_tokens)
             elif req.generated_ids:
                 length = 1
             else:

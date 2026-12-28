@@ -1,6 +1,57 @@
-# FlexEngine 2.0
+# FlexEngine 3.2
 
-FlexEngine is a from-scratch, single-GPU LLM inference runtime for studying scheduling, paged KV memory, continuous batching, shared-prefix reuse, CUDA Graph replay, and fused paged attention. It uses official Qwen2.5 weights, but does **not** call Hugging Face `generate()`, vLLM, or SGLang for FlexEngine execution.
+FlexEngine serves text on one GPU. Its runtime owns batching, token sampling, paged attention, hybrid state, cancellation and replay. It loads pinned Transformers weights and uses the native linear mixers for DeltaNet and Mamba-2. Each server process runs one model.
+
+[RTX 5090 results and reproduction guide (中文)](docs/FLEXENGINE_3_2_CN.md) · [Architecture and experiment plan (中文)](docs/FLEXENGINE_HYBRID_SERVING_PLAN_CN.md) · [Model revisions](src/flexengine/inference/models/revisions.py)
+
+| Model IDs | Decoder | Prefix reuse | CUDA Graph |
+|---|---|---|---|
+| `Qwen/Qwen3-4B`, `Qwen/Qwen3-8B` | Paged full attention | KV pages | Decode |
+| `Qwen/Qwen3.5-0.8B`, `Qwen/Qwen3.5-4B`, `Qwen/Qwen3.5-9B` | Gated DeltaNet and gated attention | KV and state | Off |
+| `allenai/Olmo-Hybrid-7B` | DeltaNet and full attention | KV and state | Off |
+| `nvidia/NVIDIA-Nemotron-Nano-9B-v2` | Mamba-2, GQA and MLP | KV and state | Off |
+
+## Quick start
+
+Install a CUDA-enabled PyTorch build and run `python -m pip install -e '.[dev,triton]'` in the project environment. Start one server on a free port.
+
+```bash
+flexengine serve --model Qwen/Qwen3.5-4B --port 8080 --attention triton \
+  --no-cuda-graph --prefix-cache --checkpoint-policy adaptive \
+  --checkpoint-interval 32 --prefill-chunk-size 32 --policy state_aware \
+  --max-num-seqs 2 --hybrid-state-slots 2 --trace-dir results/first-trace
+```
+
+```bash
+curl http://127.0.0.1:8080/v1/completions -H 'Content-Type: application/json' \
+  -d '{"prompt":"The capital of France is","max_tokens":8,"temperature":0}'
+curl http://127.0.0.1:8080/healthz
+```
+
+The default model is Qwen3-4B in BF16. Dense models also support `--cuda-graph`. Hybrid decoders require torch RMSNorm. They can run with PyTorch fallback mixers when optional linear kernels are missing. The pool reserves fixed-size convolution and FP32 recurrent slots. Prefix caching saves a private copy of each snapshot alongside immutable KV page references. The reference backend uses per-request DynamicCache with prefix reuse disabled.
+
+`state_aware` budgets prefill chunks against decode deadlines, KV headroom and expected replay time. It calibrates a cost profile per engine and falls back to decode-first ordering when predictions repeatedly underestimate measured steps. To reuse an earlier calibration, supply `--cost-profile results/first-trace` and write new traces to a different directory.
+
+## Verification
+
+Stop any manual server on the selected port before running the matrix. The cross-architecture test uses one warmup and six measured requests per model and policy. The report distinguishes arrival-window goodput from throughput including drain time. The small trace checks functionality and does not establish sustained capacity.
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m pytest -q -m 'not gpu'
+FLEX_RUN_QWEN3_TESTS=1 FLEX_RUN_HYBRID_TESTS=1 FLEX_RUN_CROSS_ARCH_TESTS=1 \
+  python -m pytest -q -s tests/gpu/test_qwen3.py tests/gpu/test_hybrid_state.py tests/gpu/test_cross_architecture.py
+flexengine cross-arch --output results/cross-arch --port 8080
+```
+
+For the earlier four-model Qwen comparison use `FLEX_BENCH_PORT=8080 flexengine-run-proposal --matrix data/config/qwen3_matrix.json --output results/qwen3 --experiments E1`.
+
+E1 covers four models at concurrency 1, 2, 4 and 8. E2 through E6 use Qwen3-4B (47 configurations total). Both experiment runners launch their own service. Stop any manual server on the selected port first. `FLEX_BENCH_PORT` defaults to 8000. Startup has a 300-second deadline. Each experiment directory includes a fingerprint of its model revision, settings and workload. Resume requires a matching completion marker and client artifacts. Historical directories are preserved.
+
+All policies enforce `--prefill-chunk-size` per request and `--token-budget` across each step. With equal limits, adaptive currently uses the same ordering as decode_first. The E3 sweep sets the chunk cap to the budget unless overridden. Under KV pressure the engine releases idle LRU cache references before preempting live requests.
+
+The historical Qwen2.5 matrices and measurements below remain available. Set FLEX_DTYPE=float16 for standalone reproduction of historical FP16 runs.
+
+## Original Qwen2.5 validation
 
 The complete Proposal was implemented and validated on an NVIDIA GeForce RTX 3080 Ti Laptop GPU with 16 GiB under WSL2. This is research software: it is auditable and reproducible, but it is not a hardened public inference service.
 
@@ -64,7 +115,7 @@ src/flexengine/
     scheduler/, kv_cache/            scheduling and paged memory
     execution/, sampling/            graph replay and token sampling
   inference/
-    models/                           custom Qwen2.5 decoder
+    models/                           Qwen, OLMo Hybrid and Nemotron adapters
     attention/                        paged attention backends
     kernels/                          Triton kernels
   serving/
@@ -85,7 +136,7 @@ logs/                                 service logs
 results/                              JSONL, CSV, plots and profiler artifacts
 ```
 
-## Validated environment
+## Historical Qwen2.5 environment
 
 Exact exports: [`data/environment/system.json`](data/environment/system.json), [`data/environment/requirements-flexengine.txt`](data/environment/requirements-flexengine.txt), and [`data/environment/requirements-vllm.txt`](data/environment/requirements-vllm.txt).
 
@@ -131,10 +182,10 @@ For the exact validated package set, install `data/environment/requirements-flex
 ### Docker
 
 ```bash
-docker build -t flexengine:2.0 .
+docker build -t flexengine:3.2 .
 docker run --rm --gpus all -p 8000:8000 \
   -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \
-  flexengine:2.0
+  flexengine:3.2
 ```
 
 ## Correctness and test reproduction
@@ -210,17 +261,23 @@ Use `flexengine serve --help`. Important environment variables:
 
 | Variable | Default | Meaning |
 |---|---:|---|
-| `FLEX_MODEL` | Qwen2.5-0.5B-Instruct | official model ID |
-| `FLEX_MODEL_REVISION` | empty | immutable HF commit SHA; pin formal runs |
-| `FLEX_DEVICE` / `FLEX_DTYPE` | `cuda:0` / `float16` | device and dtype |
+| `FLEX_MODEL` | Qwen/Qwen3-4B | official model ID |
+| `FLEX_MODEL_REVISION` | model pin | override the HF commit SHA |
+| `FLEX_DEVICE` / `FLEX_DTYPE` | `cuda:0` / `bfloat16` | device and dtype |
 | `FLEX_MAX_MODEL_LEN` | 2048 | prompt plus output limit |
 | `FLEX_MAX_NUM_SEQS` | 8 | active sequence limit |
 | `FLEX_MAX_NUM_BATCHED_TOKENS` | 128 | scheduler step budget |
 | `FLEX_KV_BLOCK_SIZE` / `FLEX_KV_NUM_BLOCKS` | 16 / 1024 | page geometry |
-| `FLEX_SCHEDULER_POLICY` | `fcfs` | `fcfs`, `decode_first`, `slo_aware` |
+| `FLEX_SCHEDULER_POLICY` | `fcfs` | `fcfs`, `decode_first`, `slo_aware`, `adaptive`, `state_aware` |
 | `FLEX_ATTENTION_BACKEND` | `blockwise` | `materialized`, `blockwise`, `triton` |
 | `FLEX_PREFIX_CACHE` | false | shared-prefix KV reuse |
 | `FLEX_PREFIX_CACHE_MAX_ENTRIES` | 128 | prefix LRU bound |
+| `FLEX_HYBRID_STATE_BACKEND` | pool | `pool` or `reference` |
+| `FLEX_HYBRID_STATE_SLOTS` | 0 | 0 follows the active sequence limit |
+| `FLEX_HYBRID_CACHE_BUDGET_MIB` | 0 | positive values cap combined KV and linear storage at startup |
+| `FLEX_CHECKPOINT_POLICY` | adaptive | `adaptive` or `fixed` when hybrid prefix caching is enabled |
+| `FLEX_CHECKPOINT_SLOTS` / `FLEX_CHECKPOINT_INTERVAL` | 4 / 128 | snapshot capacity and page-aligned interval in tokens |
+| `FLEX_COST_PROFILE` | empty | compatible engine trace directory for offline calibration |
 | `FLEX_CUDA_GRAPH` | false | engine decode graph replay |
 | `FLEX_TRACE_DIR` | empty | raw server trace directory |
 

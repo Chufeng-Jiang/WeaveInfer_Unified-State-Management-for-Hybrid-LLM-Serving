@@ -4,6 +4,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from flexengine.inference.models.revisions import MODEL_REVISIONS
+
 
 def matched_kv_blocks(base_blocks: int, base_block_size: int, candidate_block_size: int) -> int:
     if min(base_blocks, base_block_size, candidate_block_size) <= 0:
@@ -16,10 +18,10 @@ def matched_kv_blocks(base_blocks: int, base_block_size: int, candidate_block_si
 
 @dataclass(frozen=True)
 class EngineConfig:
-    model: str = "Qwen/Qwen2.5-0.5B-Instruct"
+    model: str = "Qwen/Qwen3-4B"
     model_revision: str = ""  # optional immutable HF commit SHA
     device: str = "cuda:0"
-    dtype: str = "float16"
+    dtype: str = "bfloat16"
     max_model_len: int = 2048
     max_num_seqs: int = 8
     max_num_batched_tokens: int = 128
@@ -29,8 +31,15 @@ class EngineConfig:
     kv_num_blocks: int = 1024
     prefix_cache: bool = False
     prefix_cache_max_entries: int = 128
+    cost_profile: str = ""  # optional compatible engine trace directory
+    hybrid_state_backend: str = "pool"
+    hybrid_state_slots: int = 0  # 0 follows max_num_seqs
+    hybrid_cache_budget_mib: int = 0  # 0 disables the explicit KV + linear storage limit
+    checkpoint_policy: str = "adaptive"  # enabled by prefix_cache on hybrid models
+    checkpoint_slots: int = 4
+    checkpoint_interval: int = 128
     cuda_graph: bool = False
-    scheduler_policy: str = "fcfs"  # fcfs, decode_first, slo_aware
+    scheduler_policy: str = "fcfs"
     attention_backend: str = "blockwise"  # blockwise, materialized, triton, flashinfer
     rmsnorm_backend: str = "torch"  # torch, triton
     ttft_slo_ms: float = 2000.0
@@ -48,9 +57,17 @@ class EngineConfig:
         ):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
+        if self.hybrid_state_backend not in ("reference", "pool"):
+            raise ValueError("Unknown hybrid state backend")
+        if self.checkpoint_policy not in ("fixed", "adaptive"):
+            raise ValueError("Unknown checkpoint policy")
+        if min(self.hybrid_state_slots, self.hybrid_cache_budget_mib) < 0:
+            raise ValueError("Hybrid capacity and budget must be nonnegative")
+        if min(self.checkpoint_interval, self.checkpoint_slots) <= 0:
+            raise ValueError("Checkpoint interval and slots must be positive")
         if self.max_waiting < 0:
             raise ValueError("max_waiting must be nonnegative")
-        if self.scheduler_policy not in ("fcfs", "decode_first", "slo_aware", "adaptive"):
+        if self.scheduler_policy not in ("fcfs", "decode_first", "slo_aware", "adaptive", "state_aware"):
             raise ValueError("Unknown scheduler_policy")
         if self.attention_backend not in ("blockwise", "materialized", "triton", "flashinfer"):
             raise ValueError("Unknown attention_backend")
@@ -75,11 +92,15 @@ class EngineConfig:
             ("max_waiting", int),
             ("kv_block_size", int), ("kv_num_blocks", int), ("scheduler_policy", str),
             ("prefix_cache_max_entries", int),
+            ("cost_profile", str), ("hybrid_state_backend", str), ("hybrid_state_slots", int), ("hybrid_cache_budget_mib", int),
+            ("checkpoint_policy", str), ("checkpoint_slots", int), ("checkpoint_interval", int),
             ("attention_backend", str), ("rmsnorm_backend", str),
             ("ttft_slo_ms", float), ("itl_slo_ms", float), ("idle_sleep_seconds", float),
             ("trace_dir", str), ("max_output_tokens", int), ("random_seed", int),
         ):
             kwargs[key] = env(key, field_type, getattr(defaults, key))
+        if not kwargs["model_revision"]:
+            kwargs["model_revision"] = MODEL_REVISIONS.get(kwargs["model"], "")
         kwargs["trace_steps"] = env("trace_steps", lambda v: v.lower() in ("true", "yes", "1"), True)
         kwargs["prefix_cache"] = env("prefix_cache", lambda v: v.lower() in ("true", "yes", "1"), False)
         kwargs["cuda_graph"] = env("cuda_graph", lambda v: v.lower() in ("true", "yes", "1"), False)

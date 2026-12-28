@@ -53,6 +53,10 @@ class Request:
     emitted_text: str = ""
     text: str = ""
     preemptions: int = 0
+    last_preempt_step: int = -100
+    recovery_attempts: int = 0
+    replaying: bool = False
+    replayed_tokens: int = 0
     first_token_at: float | None = None
     last_token_at: float | None = None
     finished_at: float | None = None
@@ -112,6 +116,8 @@ class Request:
             "queue_ms": None if self.first_scheduled_at is None else (self.first_scheduled_at - self.arrived) * 1000.0,
             "finish_reason": self.finish_reason, "error": self.error,
             "preemptions": self.preemptions,
+            "replayed_tokens": self.replayed_tokens,
+            "recovery_attempts": self.recovery_attempts,
             "prefix_cache_hit": self.prefix_cache_hit,
             "saved_prefill_tokens": self.saved_prefill_tokens,
         }

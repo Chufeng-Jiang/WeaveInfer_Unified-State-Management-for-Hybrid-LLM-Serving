@@ -27,3 +27,21 @@ def test_invalid_prompt_and_model(engine, conf):
         assert c.post("/v1/completions", json={"prompt":"x", "model":"other"}).status_code == 400
         assert c.post("/v1/completions", json={"prompt":"x", "max_tokens":999}).status_code == 400
         assert c.delete("/v1/requests/absent").status_code == 404
+
+
+def test_admission_does_not_block_sse_loop(engine, conf, monkeypatch):
+    import asyncio
+
+    submit = engine.submit
+
+    def check_worker_thread(*args, **kwargs):
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return submit(*args, **kwargs)
+        raise AssertionError("admission waits for the GPU lock on the event loop")
+
+    monkeypatch.setattr(engine, "submit", check_worker_thread)
+    with TestClient(create_app(conf, engine)) as client:
+        result = client.post("/v1/completions", json={"prompt": "test", "stream": True, "max_tokens": 3})
+        assert result.status_code == 200 and "data: [DONE]" in result.text

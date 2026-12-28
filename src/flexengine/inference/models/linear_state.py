@@ -1,0 +1,145 @@
+"""Request-local Gated DeltaNet over preallocated state pool views."""
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import TYPE_CHECKING, NamedTuple
+
+import torch
+from torch.nn import functional as F
+
+from flexengine.inference.attention.paged import attention_for_request
+from flexengine.operations.observability.traces import nvtx
+
+if TYPE_CHECKING:
+    from flexengine.engine.kv_cache.state_pool import Slot, StatePool
+
+
+class _LayerViews(NamedTuple):
+    # Transformers 5.19 reads these directly. Neither a backend nor a caller
+    # should replace a view with a freshly allocated tensor on an update.
+    conv_states: tuple[torch.Tensor]
+    recurrent_states: tuple[torch.Tensor]
+    record_past: bool = False
+
+
+class LinearState:
+    """The subset of the Transformers cache API used by Gated DeltaNet.
+
+    An acquired slot contains arbitrary data. Until each layer's first update
+    its getters return None. Only a clone of a completed state may start ready.
+    """
+
+    def __init__(self, pool: StatePool, slot: Slot, *, initialized: bool = False):
+        self.pool = pool
+        self.slot = slot
+        layers = {}
+        for idx in pool.layout.layer_indices:
+            conv, recurrent = pool.views(slot, idx)
+            layers[idx] = _LayerViews((conv,), (recurrent,))
+        self._layers = MappingProxyType(layers)
+        self._ready = set(layers) if initialized else set()
+
+    @property
+    def layers(self):
+        self.pool.validate(self.slot, check_stream=False)
+        return self._layers
+
+    def has_previous_state(self, layer_idx: int | None = None, state_idx: int = 0) -> bool:
+        self.pool.validate(self.slot, check_stream=False)
+        if layer_idx is None:
+            # OLMo Hybrid (Transformers 5.19) queries the last linear layer.
+            layer_idx = self.pool.layout.layer_indices[-1]
+        if state_idx != 0 or layer_idx not in self._layers:
+            raise IndexError("invalid DeltaNet state index")
+        return layer_idx in self._ready
+
+    def is_recording_past(self, layer_idx: int) -> bool:
+        return False
+
+    # Transformers 5.22 accesses previous states through these getters.
+    def get_conv_state(self, layer_idx: int, state_idx: int = 0):
+        if self.has_previous_state(layer_idx, state_idx):
+            return self._layers[layer_idx].conv_states[0]
+        return None
+
+    def get_recurrent_state(self, layer_idx: int, state_idx: int = 0):
+        if self.has_previous_state(layer_idx, state_idx):
+            return self._layers[layer_idx].recurrent_states[0]
+        return None
+
+    def update_conv_state(self, conv_states, layer_idx, state_idx=0, conv_kernel_size=None):
+        previous = self.has_previous_state(layer_idx, state_idx)
+        target = self._layers[layer_idx].conv_states[0]
+        width = target.shape[-1]
+        if (conv_kernel_size not in (None, width) or conv_states.shape[:-1] != target.shape[:-1]
+                or conv_states.dtype != target.dtype or conv_states.device != target.device):
+            raise ValueError("convolution state does not match the pool layout")
+        # The chunk kernel needs the entire left context. Persist only its tail.
+        if previous:
+            full = torch.cat((target, conv_states), dim=-1)
+        elif conv_states.shape[-1] < width:
+            full = F.pad(conv_states, (width - conv_states.shape[-1], 0))
+        else:
+            full = conv_states
+        target.copy_(full[..., -width:])
+        return full
+
+    def update_recurrent_state(self, recurrent_states, layer_idx, state_idx=0):
+        self.has_previous_state(layer_idx, state_idx)
+        target = self._layers[layer_idx].recurrent_states[0]
+        if (recurrent_states.shape != target.shape or recurrent_states.dtype != target.dtype
+                or recurrent_states.device != target.device):
+            raise ValueError("recurrent state does not match the pool layout")
+        target.copy_(recurrent_states)
+        self._ready.add(layer_idx)
+        return target
+
+
+def gather_linear_states(config, chunks, cache):
+    pool = getattr(cache, "state_pool", None)
+    if pool is not None:
+        # Pool ownership is established atomically with the KV lease.
+        # Never silently fall back to a per-request allocation here.
+        states = []
+        for chunk in chunks:
+            state = cache.recurrent.get(chunk.request_id)
+            if not isinstance(state, LinearState) or state.pool is not pool:
+                raise RuntimeError("hybrid request has no reserved pool state")
+            if state.slot.owner != chunk.request_id:
+                raise RuntimeError("state slot belongs to a different request")
+            pool.validate(state.slot)
+            states.append(state)
+        return states
+
+    from transformers import DynamicCache
+
+    for chunk in chunks:
+        if chunk.start == 0 and chunk.request_id not in cache.recurrent:
+            cache.recurrent[chunk.request_id] = DynamicCache(config=config)
+    return [cache.recurrent[chunk.request_id] for chunk in chunks]
+
+
+def run_delta(layer, h, lengths, states):
+    # Each contiguous subsequence must use only its own convolution history.
+    parts = [
+        layer.linear_attn(part.unsqueeze(0), cache_params=state, attention_mask=None).squeeze(0)
+        for part, state in zip(h.split(lengths), states, strict=True)
+    ]
+    return torch.cat(parts)
+
+
+def paged_attention(q, k, v, chunks, cache, page_layer, positions, backend):
+    """Write and attend to private page tables for packed text chunks."""
+    outputs = []
+    offset = 0
+    for c in chunks:
+        n = len(c.input_ids)
+        span = slice(offset, offset + n)
+        with nvtx(f"attention/block_table layer={page_layer} len={c.start+n}"):
+            cache.write(page_layer, c.request_id, c.start, k[span], v[span])
+            outputs.append(attention_for_request(
+                q[span], cache, page_layer, c.request_id, c.start + n, positions[span],
+                backend=backend,
+            ))
+        offset += n
+    return torch.cat(outputs).flatten(1)

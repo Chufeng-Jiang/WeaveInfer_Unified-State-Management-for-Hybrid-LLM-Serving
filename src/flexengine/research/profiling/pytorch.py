@@ -9,20 +9,20 @@ import torch
 
 from flexengine.engine.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.inference.models.qwen2 import Qwen2Adapter
+from flexengine.inference.models.registry import load_adapter
 
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--model",default="Qwen/Qwen2.5-0.5B-Instruct")
+    p.add_argument("--model",default="Qwen/Qwen3-4B")
     p.add_argument("--steps",type=int,default=12)
     p.add_argument("--batch-size",type=int,default=2)
     p.add_argument("--output",default="results/pytorch_trace.json")
     args=p.parse_args()
     conf=EngineConfig(model=args.model,max_num_seqs=args.batch_size,
                       max_num_batched_tokens=128,trace_steps=False)
-    adapter=Qwen2Adapter.from_pretrained(conf.model,conf.device,conf.dtype,
-                                       revision=conf.model_revision or None)
+    adapter=load_adapter(conf.model,conf.device,conf.dtype,
+                                       revision=conf.model_revision or None, attention_backend=conf.attention_backend)
     engine=Engine(conf,adapter)
     try:
         for i in range(args.batch_size):

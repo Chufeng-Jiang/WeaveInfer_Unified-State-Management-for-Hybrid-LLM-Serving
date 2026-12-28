@@ -7,6 +7,7 @@ import platform
 import subprocess
 from pathlib import Path
 
+from flexengine.inference.models.revisions import MODEL_REVISIONS
 from flexengine.operations.observability.environment import collect_environment
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -56,10 +57,7 @@ def export_main() -> None:
         "transformers": command(str(ROOT / ".venv" / "bin" / "python"), "-c", "import transformers; print(transformers.__version__)"),
         "vllm": command(str(ROOT / ".venv-vllm" / "bin" / "python"), "-c", "import vllm; print(vllm.__version__)"),
         "package_counts": {"flexengine": main_count, "vllm": vllm_count},
-        "model_revisions": {
-            "Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9a775",
-            "Qwen/Qwen2.5-1.5B-Instruct": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
-        },
+        "model_revisions": MODEL_REVISIONS,
     }
     (OUTPUT / "system.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf8")
     print(json.dumps(data, indent=2, sort_keys=True))

@@ -11,13 +11,15 @@ from contextlib import asynccontextmanager
 from queue import Empty
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from flexengine import __version__
 from flexengine.engine.config import EngineConfig
 from flexengine.engine.runtime import BusyError, Engine
 from flexengine.engine.scheduler.state import TERMINAL
-from flexengine.inference.models.qwen2 import Qwen2Adapter
+from flexengine.inference.models.registry import load_adapter
 
 
 class CompletionRequest(BaseModel):
@@ -50,10 +52,10 @@ def create_app(config: EngineConfig | None = None, engine: Engine | None = None)
     async def lifespan(app: FastAPI):
         runtime = engine
         if runtime is None:
-            adapter = Qwen2Adapter.from_pretrained(conf.model, conf.device, conf.dtype,
-                                                   revision=conf.model_revision or None,
-                                                   rmsnorm_backend=conf.rmsnorm_backend,
-                                                   attention_backend=conf.attention_backend)
+            adapter = load_adapter(conf.model, conf.device, conf.dtype,
+                                   revision=conf.model_revision or None,
+                                   rmsnorm_backend=conf.rmsnorm_backend,
+                                   attention_backend=conf.attention_backend)
             runtime = Engine(conf, adapter)
         app.state.engine = runtime
         runtime.start()
@@ -62,7 +64,7 @@ def create_app(config: EngineConfig | None = None, engine: Engine | None = None)
         finally:
             runtime.stop()
 
-    app = FastAPI(title="FlexEngine", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="FlexEngine", version=__version__, lifespan=lifespan)
 
     @app.get("/healthz")
     def healthz(request: Request):
@@ -93,7 +95,12 @@ def create_app(config: EngineConfig | None = None, engine: Engine | None = None)
         if body.model and body.model != runtime.config.model:
             return api_error("Only the loaded model is available", 400, "model_not_found")
         try:
-            req = runtime.submit(body.prompt, body.max_tokens, body.temperature, body.top_k, body.priority, body.seed)
+            # Admission can wait for a GPU step to release the engine lock.
+            # Keep the event loop free to flush in-flight SSE responses.
+            req = await run_in_threadpool(
+                runtime.submit, body.prompt, body.max_tokens, body.temperature,
+                body.top_k, body.priority, body.seed,
+            )
         except BusyError as ex:
             return api_error(str(ex), 429, "overloaded")
         except ValueError as ex:
@@ -123,7 +130,7 @@ def create_app(config: EngineConfig | None = None, engine: Engine | None = None)
                         break
             finally:
                 if not complete:
-                    runtime.cancel(req.request_id)
+                    await asyncio.shield(asyncio.to_thread(runtime.cancel, req.request_id))
 
         if body.stream:
             return StreamingResponse(events(), media_type="text/event-stream",
@@ -131,7 +138,7 @@ def create_app(config: EngineConfig | None = None, engine: Engine | None = None)
         try:
             while True:
                 if await request.is_disconnected():
-                    runtime.cancel(req.request_id)
+                    await asyncio.shield(asyncio.to_thread(runtime.cancel, req.request_id))
                     return api_error("client disconnected", 499, "client_disconnect")
                 try:
                     event = await asyncio.to_thread(req.events.get, True, 0.25)
@@ -149,7 +156,7 @@ def create_app(config: EngineConfig | None = None, engine: Engine | None = None)
                     return api_error(event.error or "model failed", 503, "runtime_failure")
         finally:
             if req.state not in TERMINAL:
-                runtime.cancel(req.request_id)
+                await asyncio.shield(asyncio.to_thread(runtime.cancel, req.request_id))
 
     return app
 

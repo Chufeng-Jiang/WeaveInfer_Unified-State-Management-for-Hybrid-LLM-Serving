@@ -29,6 +29,8 @@ class RuntimeMetrics:
         self.running = Gauge("flex_running_requests", "Executing requests", registry=self.registry)
         self.blocks = Gauge("flex_used_kv_blocks", "KV physical blocks in use", registry=self.registry)
         self.shared_blocks = Gauge("flex_shared_prefix_blocks", "KV blocks owned by prefix entries", registry=self.registry)
+        self.state = Gauge("flex_hybrid_state_slots", "Hybrid slot counts", ["status"], registry=self.registry)
+        self.state_bytes = Gauge("flex_hybrid_state_reserved_bytes", "State pool allocation", registry=self.registry)
         self.ttft = Histogram("flex_ttft_seconds", "Time to first output token", registry=self.registry)
         self.e2e = Histogram("flex_e2e_seconds", "Request E2E latency", registry=self.registry)
 
@@ -43,3 +45,9 @@ class RuntimeMetrics:
             self.running.set(running)
             self.blocks.set(blocks)
             self.shared_blocks.set(shared_blocks)
+
+    def update_state(self, stats):
+        if self.registry is not None:
+            for key in ("active", "free", "pending", "snapshots"):
+                self.state.labels(status=key).set(stats[key])
+            self.state_bytes.set(stats["reserved_bytes"])

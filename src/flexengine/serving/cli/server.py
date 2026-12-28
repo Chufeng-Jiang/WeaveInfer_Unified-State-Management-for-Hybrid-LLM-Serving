@@ -10,7 +10,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--model", default=None)
     p.add_argument("--model-revision", default=None)
-    p.add_argument("--policy", choices=["fcfs", "decode_first", "slo_aware", "adaptive"], default=None)
+    p.add_argument("--policy", choices=["fcfs", "decode_first", "slo_aware", "adaptive", "state_aware"], default=None)
     p.add_argument("--attention", choices=["blockwise", "materialized", "triton", "flashinfer"], default=None)
     p.add_argument("--trace-dir", default=None)
     p.add_argument("--token-budget", type=int, default=None)
@@ -21,6 +21,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-num-seqs", type=int, default=None)
     p.add_argument("--prefix-cache", action=argparse.BooleanOptionalAction, default=None)
     p.add_argument("--prefix-cache-max-entries", type=int, default=None)
+    p.add_argument("--cost-profile", help="Calibrate from a compatible engine trace directory")
+    p.add_argument("--hybrid-state-backend", choices=["reference", "pool"])
+    p.add_argument("--hybrid-state-slots", type=int)
+    p.add_argument("--hybrid-cache-budget-mib", type=int)
+    p.add_argument("--checkpoint-policy", choices=["adaptive", "fixed"])
+    p.add_argument("--checkpoint-slots", type=int)
+    p.add_argument("--checkpoint-interval", type=int)
     p.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
     return p
 
@@ -37,6 +44,13 @@ def apply_args(args: argparse.Namespace) -> None:
     if args.trace_dir:
         os.environ["FLEX_TRACE_DIR"] = args.trace_dir
     for argument, environment in (
+        ("cost_profile", "FLEX_COST_PROFILE"),
+        ("hybrid_state_backend", "FLEX_HYBRID_STATE_BACKEND"),
+        ("hybrid_state_slots", "FLEX_HYBRID_STATE_SLOTS"),
+        ("hybrid_cache_budget_mib", "FLEX_HYBRID_CACHE_BUDGET_MIB"),
+        ("checkpoint_policy", "FLEX_CHECKPOINT_POLICY"),
+        ("checkpoint_slots", "FLEX_CHECKPOINT_SLOTS"),
+        ("checkpoint_interval", "FLEX_CHECKPOINT_INTERVAL"),
         ("token_budget", "FLEX_MAX_NUM_BATCHED_TOKENS"),
         ("prefill_chunk_size", "FLEX_PREFILL_CHUNK_SIZE"),
         ("block_size", "FLEX_KV_BLOCK_SIZE"),

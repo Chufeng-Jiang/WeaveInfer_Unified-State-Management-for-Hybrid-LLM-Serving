@@ -101,14 +101,28 @@ class PrefixCache:
     def evict(self, count: int = 1) -> int:
         if count < 0:
             raise ValueError("count must be nonnegative")
-        removed = 0
-        while self._entries and removed < count:
-            _, blocks = self._entries.popitem(last=False)
-            for block in blocks:
-                self.allocator.release_block(block)
-            removed += 1
-            self.evictions += 1
+        removed = min(count, len(self._entries))
+        for _ in range(removed):
+            self._evict_entry(next(iter(self._entries)))
         return removed
+
+    def _evict_entry(self, key: PrefixKey) -> None:
+        for block in self._entries.pop(key):
+            self.allocator.release_block(block)
+        self.evictions += 1
+
+    def evict_for_capacity(self, required_free: int) -> int:
+        """Walk the LRU once, skipping entries pinned entirely by active requests."""
+        pool = self.allocator
+        before = self.evictions
+        for key, blocks in list(self._entries.items()):
+            if pool.free_blocks >= required_free:
+                break
+            # Several prefixes can own the same idle page. Only its last
+            # release increases free_blocks; count physical pages, not entries.
+            if any(pool.refs[b] == pool.retained_refs[b] for b in blocks):
+                self._evict_entry(key)
+        return self.evictions - before
 
     @property
     def shared_blocks(self) -> int:

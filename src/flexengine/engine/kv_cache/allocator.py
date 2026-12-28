@@ -31,6 +31,8 @@ class PagedKVCache:
         self.k = torch.empty(shape, dtype=dtype, device=self.device)
         self.v = torch.empty(shape, dtype=dtype, device=self.device)
         self.free: deque[int] = deque(range(layout.num_blocks))
+        self.state_pool = None
+        self.recurrent: dict[str, object] = {}
         self.tables: dict[str, list[int]] = {}
         self.refs = [0] * layout.num_blocks
         self.retained_refs = [0] * layout.num_blocks
@@ -100,7 +102,16 @@ class PagedKVCache:
         if self.refs[block] == 0:
             self.free.append(block)
 
+    def rollback_growth(self, request_id: str, previous_blocks: int) -> None:
+        """Undo uncommitted page growth without touching any preceding KV or state."""
+        table = self.tables[request_id]
+        if not 0 <= previous_blocks <= len(table):
+            raise ValueError("invalid rollback boundary")
+        while len(table) > previous_blocks:
+            self._release_ref(table.pop())
+
     def free_request(self, request_id: str) -> None:
+        self.recurrent.pop(request_id, None)
         for block in self.tables.pop(request_id, []):
             self._release_ref(block)
 

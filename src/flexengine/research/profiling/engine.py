@@ -10,12 +10,12 @@ import time
 from flexengine.engine.config import EngineConfig
 from flexengine.engine.runtime import Engine
 from flexengine.engine.scheduler.state import TERMINAL
-from flexengine.inference.models.qwen2 import Qwen2Adapter
+from flexengine.inference.models.registry import load_adapter
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
+    p.add_argument("--model", default="Qwen/Qwen3-4B")
     p.add_argument("--steps", type=int, default=100)
     p.add_argument("--batch-size", type=int, default=4)
     p.add_argument("--policy", choices=["fcfs", "decode_first", "slo_aware"], default="decode_first")
@@ -28,7 +28,7 @@ def main():
                         attention_backend=args.attention, trace_dir=args.trace_dir,
                         max_output_tokens=512, max_model_len=2048,
                         cuda_graph=args.cuda_graph, prefix_cache=args.prefix_cache)
-    adapter = Qwen2Adapter.from_pretrained(conf.model, conf.device, conf.dtype,
+    adapter = load_adapter(conf.model, conf.device, conf.dtype,
                                           revision=conf.model_revision or None,
                                           attention_backend=conf.attention_backend)
     runtime = Engine(conf, adapter)

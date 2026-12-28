@@ -8,6 +8,7 @@ from collections.abc import Sequence
 COMMANDS = {
     "serve": ("flexengine.serving.cli.server", "main", "Start the OpenAI-compatible inference server"),
     "benchmark": ("flexengine.research.benchmark.runner", "main", "Replay an HTTP benchmark workload"),
+    "cross-arch": ("flexengine.research.experiments.cross_arch", "main", "Compare policies across model families"),
     "run-proposal": ("flexengine.research.experiments.runner", "main", "Run the Proposal experiment matrix"),
     "analyze-proposal": ("flexengine.research.analysis.results", "main", "Aggregate Proposal results"),
     "run-warm-benchmarks": ("flexengine.research.experiments.runner", "warm_main", "Run the warm benchmark matrix"),
@@ -35,7 +36,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     module_name, function_name, _ = COMMANDS[command]
     module = importlib.import_module(module_name)
     sys.argv = [f"flexengine {command}", *arguments]
-    getattr(module, function_name)()
+    result = getattr(module, function_name)()
+    if isinstance(result, int) and result != 0:
+        raise SystemExit(result)
 
 
 if __name__ == "__main__":

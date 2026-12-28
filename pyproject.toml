@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flexengine-runtime"
-version = "0.1.0"
-description = "A modular, single-GPU Qwen2.5 inference engine for systems experiments"
+version = "3.2.0"
+description = "A modular, single-GPU dense and hybrid inference engine for systems experiments"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
   "torch>=2.3",
-  "transformers>=4.46,<6",
+  "transformers>=5.19,<6",
   "accelerate>=0.26",
   "safetensors>=0.4",
   "fastapi>=0.110",
@@ -24,6 +24,7 @@ flexengine = "flexengine.serving.cli:main"
 flexengine-serve = "flexengine.serving.cli.server:main"
 flexengine-check-env = "flexengine.operations.tooling.environment:check_main"
 flexengine-export-env = "flexengine.operations.tooling.environment:export_main"
+flexengine-cross-arch = "flexengine.research.experiments.cross_arch:main"
 flexengine-benchmark = "flexengine.research.benchmark.runner:main"
 flexengine-run-proposal = "flexengine.research.experiments.runner:main"
 flexengine-run-warm-benchmarks = "flexengine.research.experiments.runner:warm_main"

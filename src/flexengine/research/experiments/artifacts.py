@@ -55,6 +55,7 @@ def running_server(
     timeout: float,
     env: dict[str, str] | None = None,
     cwd: Path = ROOT,
+    health_url: str = HEALTH_URL,
 ) -> Iterator[subprocess.Popen]:
     """Run a benchmark server with consistent logging, readiness and cleanup."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -67,7 +68,7 @@ def running_server(
             stderr=subprocess.STDOUT,
         )
         try:
-            wait_ready(process, timeout=timeout)
+            wait_ready(process, timeout=timeout, health_url=health_url)
             yield process
         finally:
             stop_process(process)

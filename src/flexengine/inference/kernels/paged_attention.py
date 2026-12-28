@@ -27,7 +27,6 @@ def _paged_decode_kernel(
     BLOCK_D: tl.constexpr,
     BLOCK_SIZE: tl.constexpr,
     LENGTH,
-    SEQ_BUCKET: tl.constexpr,
 ):
     head = tl.program_id(0)
     kv_head = head // GROUP_SIZE
@@ -38,7 +37,7 @@ def _paged_decode_kernel(
     running_sum = tl.zeros((), tl.float32)
     accumulator = tl.zeros((BLOCK_D,), tl.float32)
     scale = 1.0 / tl.sqrt(float(HEAD_DIM))
-    for start in tl.static_range(0, SEQ_BUCKET, BLOCK_SIZE):
+    for start in tl.range(0, LENGTH, BLOCK_SIZE):
         offsets = start + tl.arange(0, BLOCK_SIZE)
         valid = offsets < LENGTH
         block = tl.load(table_ptr + start // BLOCK_SIZE)
@@ -76,11 +75,7 @@ def triton_paged_decode(q, cache, layer: int, request_id: str, length: int) -> t
     heads, head_dim = q.shape[1:]
     if heads % cache.layout.kv_heads:
         raise ValueError("query/KV head ratio is invalid")
-    sequence_bucket = max(cache.layout.block_size, triton.next_power_of_2(length))
-    table_blocks = sequence_bucket // cache.layout.block_size
-    request_table = cache.tables[request_id]
-    table = torch.full((table_blocks,), request_table[-1], device=q.device, dtype=torch.int32)
-    table[:len(request_table)] = torch.tensor(request_table, device=q.device, dtype=torch.int32)
+    table = torch.tensor(cache.tables[request_id], device=q.device, dtype=torch.int32)
     keys = cache.k[layer]
     values = cache.v[layer]
     output = torch.empty((heads, head_dim), device=q.device, dtype=q.dtype)
@@ -90,7 +85,7 @@ def triton_paged_decode(q, cache, layer: int, request_id: str, length: int) -> t
         q.stride(1), keys.stride(0), keys.stride(1), keys.stride(2),
         values.stride(0), values.stride(1), values.stride(2), output.stride(0),
         cache.layout.kv_heads, heads // cache.layout.kv_heads, head_dim, block_d,
-        cache.layout.block_size, length, sequence_bucket,
+        cache.layout.block_size, length,
         num_warps=4,
     )
     return output.unsqueeze(0)
@@ -104,7 +99,7 @@ def _paged_decode_batch_kernel(
     stride_vb: tl.constexpr, stride_vt: tl.constexpr, stride_vh: tl.constexpr,
     stride_tb: tl.constexpr, stride_ob: tl.constexpr, stride_oh: tl.constexpr,
     GROUP_SIZE: tl.constexpr, HEAD_DIM: tl.constexpr, BLOCK_D: tl.constexpr,
-    BLOCK_SIZE: tl.constexpr, MAX_SEQ_LEN: tl.constexpr,
+    BLOCK_SIZE: tl.constexpr,
 ):
     batch = tl.program_id(0)
     head = tl.program_id(1)
@@ -118,7 +113,7 @@ def _paged_decode_batch_kernel(
     running_sum = tl.zeros((), tl.float32)
     accumulator = tl.zeros((BLOCK_D,), tl.float32)
     scale = 1.0 / tl.sqrt(float(HEAD_DIM))
-    for start in tl.static_range(0, MAX_SEQ_LEN, BLOCK_SIZE):
+    for start in tl.range(0, length, BLOCK_SIZE):
         offsets = start + tl.arange(0, BLOCK_SIZE)
         valid = (offsets < length) & active
         block = tl.load(table_ptr + batch * stride_tb + start // BLOCK_SIZE)
@@ -150,6 +145,6 @@ def triton_paged_decode_batch(q, cache, layer, block_tables, positions, active_m
         values.stride(0), values.stride(1), values.stride(2), block_tables.stride(0),
         output.stride(0), output.stride(1), heads // cache.layout.kv_heads, head_dim,
         triton.next_power_of_2(head_dim), cache.layout.block_size,
-        block_tables.shape[1] * cache.layout.block_size, num_warps=4,
+        num_warps=4,
     )
     return output
