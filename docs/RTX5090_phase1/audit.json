@@ -1,0 +1,11 @@
+{
+  "expected": 252,
+  "status": {
+    "completed": 240,
+    "unsupported": 12
+  },
+  "requests": 15360,
+  "completed_requests": 15360,
+  "comparable_pairs": 228,
+  "pairs_at_output_limit": 156
+}

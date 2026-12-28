@@ -1,0 +1,101 @@
+{
+  "revision": "6533e8de2c68e4536bf7c411d7a3ce5734111476",
+  "original_sha256": "3277c00fe5fb3963b3cb7c07b7f183722d2af4d775a4aea7cfb3684d7cccbc2f",
+  "aligned_sha256": "6c729f34de28f179e594ea4686aacaf4ddd732dd760e1c0e83468afa32b10df4",
+  "original_single": [
+    {
+      "SpecialToken": {
+        "id": "<s>",
+        "type_id": 0
+      }
+    },
+    {
+      "Sequence": {
+        "id": "A",
+        "type_id": 0
+      }
+    }
+  ],
+  "aligned_single": [
+    {
+      "Sequence": {
+        "id": "A",
+        "type_id": 0
+      }
+    }
+  ],
+  "checks": [
+    {
+      "input_length": 128,
+      "concurrency": 1,
+      "prompts": 66,
+      "ids_sha256": "024ddfd9a92f87624cc788c55fc586b13e04aefda82d18b621c31ee162432576"
+    },
+    {
+      "input_length": 128,
+      "concurrency": 4,
+      "prompts": 66,
+      "ids_sha256": "2cebab688be695842a9d72f09138c645a93985d0e839e13d50fba796bd9d2e56"
+    },
+    {
+      "input_length": 128,
+      "concurrency": 8,
+      "prompts": 66,
+      "ids_sha256": "14eb6e5d467fbf8726c35650ad01d422246f82a5743140fb41678488654c914f"
+    },
+    {
+      "input_length": 128,
+      "concurrency": 16,
+      "prompts": 66,
+      "ids_sha256": "d4bf72870c24f070df38c7cfb34e4093b185701895c52dcc96d374a40c8fcd72"
+    },
+    {
+      "input_length": 512,
+      "concurrency": 1,
+      "prompts": 66,
+      "ids_sha256": "150d3e3725df5cf6b15ed90dc2316762aa899e887339427f72ebd9f56d3f3ce3"
+    },
+    {
+      "input_length": 512,
+      "concurrency": 4,
+      "prompts": 66,
+      "ids_sha256": "94712116529414c039d41ef68ca3820c332e2b80028c605c5668f8104590b9c8"
+    },
+    {
+      "input_length": 512,
+      "concurrency": 8,
+      "prompts": 66,
+      "ids_sha256": "3ed1ecc704e990493f251ed0fe827f477fa9f839bb317099bb0628dff0d3cdc8"
+    },
+    {
+      "input_length": 512,
+      "concurrency": 16,
+      "prompts": 66,
+      "ids_sha256": "c2bc56cb032dc9bfc8921d0a6bb72f10874f0359f925d8bd1578d9933e0b2332"
+    },
+    {
+      "input_length": 2048,
+      "concurrency": 1,
+      "prompts": 66,
+      "ids_sha256": "d1c83ac6d5b409baf8e334082e8d60f1315c204a8f4f146181fe23e4ba6eaef3"
+    },
+    {
+      "input_length": 2048,
+      "concurrency": 4,
+      "prompts": 66,
+      "ids_sha256": "60d6cc0ec484ae5e80d470779b3e1a6b3caea0260f2e6135c6369d122d2fdd72"
+    },
+    {
+      "input_length": 2048,
+      "concurrency": 8,
+      "prompts": 66,
+      "ids_sha256": "4c0f10bed8b7329d43d0e14b612eaf6c6b532e20c8dbe4de15f8f525b39f7727"
+    },
+    {
+      "input_length": 2048,
+      "concurrency": 16,
+      "prompts": 66,
+      "ids_sha256": "caa59558e3b18e8ce55a0a04e8f6befc1ce27d176167149bfbb85dd9b5e00b86"
+    }
+  ]
+}

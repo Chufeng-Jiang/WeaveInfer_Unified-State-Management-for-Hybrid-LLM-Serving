@@ -1,0 +1,564 @@
+[
+  {
+    "tag": "q35s",
+    "attempt": "try01",
+    "engine": "flex4",
+    "version": "4.2.0",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "f0dc81ac0b7bb91f3ad9432cb6ea927a2403eae774decd7cf5ae2810e4f03309",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--cold-dtype": "fp32",
+      "--cold-slots": "4",
+      "--hybrid-state-slots": "16",
+      "--max-model-len": "2176",
+      "--max-num-seqs": "16",
+      "--num-blocks": "2720",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--hybrid-kernels",
+      "--packed-prefill",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 9.56296992301941
+  },
+  {
+    "tag": "q35s",
+    "attempt": "try01",
+    "engine": "vllm",
+    "version": "0.36.0",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "module": "vllm.entrypoints.openai.api_server",
+    "tokenizer": "model",
+    "command_sha256": "71116e07d024728d9bcc4cadbfccb84016538212fc0e88e581ab84db612a7084",
+    "settings": {
+      "--dtype": "bfloat16",
+      "--gpu-memory-utilization": "0.80",
+      "--mamba-ssm-cache-dtype": "float32",
+      "--max-cudagraph-capture-size": "16",
+      "--max-model-len": "2176",
+      "--max-num-batched-tokens": "512",
+      "--max-num-seqs": "16"
+    },
+    "flags": [
+      "--enable-prefix-caching",
+      "--language-model-only"
+    ],
+    "startup_seconds": 234.1350166797638
+  },
+  {
+    "tag": "q35s",
+    "attempt": "try01",
+    "engine": "sglang",
+    "version": "1.0.1",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "module": "sglang.launch_server",
+    "tokenizer": "model",
+    "command_sha256": "f37ab9180057dfc485ee849d16a6d7f0062879c2fd3cb5695d754a7286c41cfa",
+    "settings": {
+      "--attention-backend": "triton",
+      "--chunked-prefill-size": "512",
+      "--context-length": "2176",
+      "--cuda-graph-max-bs-decode": "16",
+      "--dtype": "bfloat16",
+      "--mamba-ssm-dtype": "float32",
+      "--max-running-requests": "16",
+      "--mem-fraction-static": "0.80"
+    },
+    "flags": [
+      "--disable-prefill-cuda-graph",
+      "--language-only"
+    ],
+    "startup_seconds": 65.74886178970337
+  },
+  {
+    "tag": "q35m",
+    "attempt": "try01",
+    "engine": "flex4",
+    "version": "4.2.0",
+    "model": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "2ab54b8fe0ab3ebf71d7566ee95b24fc1be3ecbc0f63a86b8d5416be9171bf8b",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--cold-dtype": "fp32",
+      "--cold-slots": "4",
+      "--hybrid-state-slots": "16",
+      "--max-model-len": "2176",
+      "--max-num-seqs": "16",
+      "--num-blocks": "2720",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--hybrid-kernels",
+      "--packed-prefill",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 10.079575300216675
+  },
+  {
+    "tag": "q35m",
+    "attempt": "try01",
+    "engine": "vllm",
+    "version": "0.36.0",
+    "model": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "module": "vllm.entrypoints.openai.api_server",
+    "tokenizer": "model",
+    "command_sha256": "523bde704a7c783a53bed1f59a44ae0eb69ea974e73f4ca783b0dc5626c05144",
+    "settings": {
+      "--dtype": "bfloat16",
+      "--gpu-memory-utilization": "0.80",
+      "--mamba-ssm-cache-dtype": "float32",
+      "--max-cudagraph-capture-size": "16",
+      "--max-model-len": "2176",
+      "--max-num-batched-tokens": "512",
+      "--max-num-seqs": "16"
+    },
+    "flags": [
+      "--enable-prefix-caching",
+      "--language-model-only"
+    ],
+    "startup_seconds": 47.71421575546265
+  },
+  {
+    "tag": "q35m",
+    "attempt": "try01",
+    "engine": "sglang",
+    "version": "1.0.1",
+    "model": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "module": "sglang.launch_server",
+    "tokenizer": "model",
+    "command_sha256": "5e3d543bb830c873fb389931532d6ae76f344910a2aa1cc8765ca24d3f2727a1",
+    "settings": {
+      "--attention-backend": "triton",
+      "--chunked-prefill-size": "512",
+      "--context-length": "2176",
+      "--cuda-graph-max-bs-decode": "16",
+      "--dtype": "bfloat16",
+      "--mamba-ssm-dtype": "float32",
+      "--max-running-requests": "16",
+      "--mem-fraction-static": "0.80"
+    },
+    "flags": [
+      "--disable-prefill-cuda-graph",
+      "--language-only"
+    ],
+    "startup_seconds": 38.189422845840454
+  },
+  {
+    "tag": "q35l",
+    "attempt": "try01",
+    "engine": "flex4",
+    "version": "4.2.0",
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "cefcfd01f73a931de2c466c9c02f6b34022dcfbefe962766a9fee31a3e99cda2",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--cold-dtype": "fp32",
+      "--cold-slots": "4",
+      "--hybrid-state-slots": "16",
+      "--max-model-len": "2176",
+      "--max-num-seqs": "16",
+      "--num-blocks": "2720",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--hybrid-kernels",
+      "--packed-prefill",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 17.57143235206604
+  },
+  {
+    "tag": "q35l",
+    "attempt": "try01",
+    "engine": "vllm",
+    "version": "0.36.0",
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "module": "vllm.entrypoints.openai.api_server",
+    "tokenizer": "model",
+    "command_sha256": "f6c91d66782ac962bd6e4899184bf7429d7a3c5c0d6aacd92fd72177e67282f5",
+    "settings": {
+      "--dtype": "bfloat16",
+      "--gpu-memory-utilization": "0.80",
+      "--mamba-ssm-cache-dtype": "float32",
+      "--max-cudagraph-capture-size": "16",
+      "--max-model-len": "2176",
+      "--max-num-batched-tokens": "512",
+      "--max-num-seqs": "16"
+    },
+    "flags": [
+      "--enable-prefix-caching",
+      "--language-model-only"
+    ],
+    "startup_seconds": 30.67081308364868
+  },
+  {
+    "tag": "q35l",
+    "attempt": "try01",
+    "engine": "sglang",
+    "version": "1.0.1",
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "module": "sglang.launch_server",
+    "tokenizer": "model",
+    "command_sha256": "db4ba264a5d589d77823dbcb9bc805e96c1d6fc76d1bda06d35ae3b6ffbd0b1a",
+    "settings": {
+      "--attention-backend": "triton",
+      "--chunked-prefill-size": "512",
+      "--context-length": "2176",
+      "--cuda-graph-max-bs-decode": "16",
+      "--dtype": "bfloat16",
+      "--mamba-ssm-dtype": "float32",
+      "--max-running-requests": "16",
+      "--mem-fraction-static": "0.80"
+    },
+    "flags": [
+      "--disable-prefill-cuda-graph",
+      "--language-only"
+    ],
+    "startup_seconds": 35.18045902252197
+  },
+  {
+    "tag": "q3m",
+    "attempt": "try01",
+    "engine": "flex4",
+    "version": "4.2.0",
+    "model": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "b98d32375f75230ce25807b206cddf38657aa3757893338a0c899d8ee6f78bbb",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--hybrid-state-slots": "16",
+      "--max-model-len": "2176",
+      "--max-num-seqs": "16",
+      "--num-blocks": "2728",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 10.052916526794434
+  },
+  {
+    "tag": "q3m",
+    "attempt": "try01",
+    "engine": "vllm",
+    "version": "0.36.0",
+    "model": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "module": "vllm.entrypoints.openai.api_server",
+    "tokenizer": "model",
+    "command_sha256": "b4fe30ac451034d240c1f165789bd44c696c816f26e761f36fb1b7240d721ba1",
+    "settings": {
+      "--dtype": "bfloat16",
+      "--gpu-memory-utilization": "0.80",
+      "--max-cudagraph-capture-size": "16",
+      "--max-model-len": "2176",
+      "--max-num-batched-tokens": "512",
+      "--max-num-seqs": "16"
+    },
+    "flags": [
+      "--enable-prefix-caching"
+    ],
+    "startup_seconds": 122.38652610778809
+  },
+  {
+    "tag": "q3m",
+    "attempt": "try01",
+    "engine": "sglang",
+    "version": "1.0.1",
+    "model": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "module": "sglang.launch_server",
+    "tokenizer": "model",
+    "command_sha256": "a63f505627190e0b38a78c9cc3deb056cd8883b27c462e0898c0eca6fa6b4487",
+    "settings": {
+      "--attention-backend": "triton",
+      "--chunked-prefill-size": "512",
+      "--context-length": "2176",
+      "--cuda-graph-max-bs-decode": "16",
+      "--dtype": "bfloat16",
+      "--max-running-requests": "16",
+      "--mem-fraction-static": "0.80"
+    },
+    "flags": [
+      "--disable-prefill-cuda-graph"
+    ],
+    "startup_seconds": 49.20641589164734
+  },
+  {
+    "tag": "q3l",
+    "attempt": "try01",
+    "engine": "flex4",
+    "version": "4.2.0",
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "3796320f1dabc1497ccfb89f6409927a77f7ad1796451c539054a130388c2509",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--hybrid-state-slots": "16",
+      "--max-model-len": "2176",
+      "--max-num-seqs": "16",
+      "--num-blocks": "2728",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 18.580891609191895
+  },
+  {
+    "tag": "q3l",
+    "attempt": "try01",
+    "engine": "vllm",
+    "version": "0.36.0",
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "module": "vllm.entrypoints.openai.api_server",
+    "tokenizer": "model",
+    "command_sha256": "63cdfa7e4f530d623969b13cfd4a52e097594efd6205169e7c2c3f32d1a15d63",
+    "settings": {
+      "--dtype": "bfloat16",
+      "--gpu-memory-utilization": "0.80",
+      "--max-cudagraph-capture-size": "16",
+      "--max-model-len": "2176",
+      "--max-num-batched-tokens": "512",
+      "--max-num-seqs": "16"
+    },
+    "flags": [
+      "--enable-prefix-caching"
+    ],
+    "startup_seconds": 62.23943209648132
+  },
+  {
+    "tag": "q3l",
+    "attempt": "try01",
+    "engine": "sglang",
+    "version": "1.0.1",
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "module": "sglang.launch_server",
+    "tokenizer": "model",
+    "command_sha256": "2b720d33778f3ee207f92b781adaf600e8b6a5f700c892cc264dd17db72eb793",
+    "settings": {
+      "--attention-backend": "triton",
+      "--chunked-prefill-size": "512",
+      "--context-length": "2176",
+      "--cuda-graph-max-bs-decode": "16",
+      "--dtype": "bfloat16",
+      "--max-running-requests": "16",
+      "--mem-fraction-static": "0.80"
+    },
+    "flags": [
+      "--disable-prefill-cuda-graph"
+    ],
+    "startup_seconds": 30.643548250198364
+  },
+  {
+    "tag": "olmo",
+    "attempt": "try01",
+    "engine": "flex4",
+    "version": "4.2.0",
+    "model": "allenai/Olmo-Hybrid-7B",
+    "revision": "4f1cc566f9fdf3ce68da2ab6a788a83d89896dcf",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "305d4685891aa12fd8300c0ce46080f5f50b85ccc06888daad0df20a541e6a28",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--cold-dtype": "fp32",
+      "--cold-slots": "4",
+      "--hybrid-state-slots": "16",
+      "--max-model-len": "2176",
+      "--max-num-seqs": "16",
+      "--num-blocks": "2720",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--hybrid-kernels",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 18.078943252563477
+  },
+  {
+    "tag": "olmo",
+    "attempt": "try01",
+    "engine": "vllm",
+    "version": "0.36.0",
+    "model": "allenai/Olmo-Hybrid-7B",
+    "revision": "4f1cc566f9fdf3ce68da2ab6a788a83d89896dcf",
+    "module": "vllm.entrypoints.openai.api_server",
+    "tokenizer": "model",
+    "command_sha256": "644b49963822ed7154a778f378b6f56df887452e11113724b5ccba18cba957ef",
+    "settings": {
+      "--dtype": "bfloat16",
+      "--gpu-memory-utilization": "0.80",
+      "--mamba-ssm-cache-dtype": "float32",
+      "--max-cudagraph-capture-size": "16",
+      "--max-model-len": "2176",
+      "--max-num-batched-tokens": "512",
+      "--max-num-seqs": "16"
+    },
+    "flags": [
+      "--enable-prefix-caching"
+    ],
+    "startup_seconds": 161.47456002235413
+  },
+  {
+    "tag": "nano",
+    "attempt": "try01",
+    "engine": "flex4",
+    "version": "4.2.0",
+    "model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    "revision": "6533e8de2c68e4536bf7c411d7a3ce5734111476",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "52e5ee351a315c0e97f9d945d6e50fb8f106e5446a42a9b340b10481f879e933",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--cold-dtype": "fp32",
+      "--cold-slots": "4",
+      "--hybrid-state-slots": "16",
+      "--max-model-len": "2176",
+      "--max-num-seqs": "16",
+      "--num-blocks": "2720",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--hybrid-kernels",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 20.595725774765015
+  },
+  {
+    "tag": "nano",
+    "attempt": "try01",
+    "engine": "vllm",
+    "version": "0.36.0",
+    "model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    "revision": "6533e8de2c68e4536bf7c411d7a3ce5734111476",
+    "module": "vllm.entrypoints.openai.api_server",
+    "tokenizer": "model",
+    "command_sha256": "a7807a3529fdd908bf1a79e9965535d988e74a64caaa2c4380c642644f299995",
+    "settings": {
+      "--dtype": "bfloat16",
+      "--gpu-memory-utilization": "0.80",
+      "--mamba-ssm-cache-dtype": "float32",
+      "--max-cudagraph-capture-size": "16",
+      "--max-model-len": "2176",
+      "--max-num-batched-tokens": "512",
+      "--max-num-seqs": "16"
+    },
+    "flags": [
+      "--enable-prefix-caching"
+    ],
+    "startup_seconds": 139.42536330223083
+  },
+  {
+    "tag": "nano",
+    "attempt": "try02",
+    "engine": "sglang",
+    "version": "1.0.1",
+    "model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    "revision": "6533e8de2c68e4536bf7c411d7a3ce5734111476",
+    "module": "sglang.launch_server",
+    "tokenizer": "nano-no-auto-bos",
+    "command_sha256": "a5d91cce5a2f7d8f1007ab6432ae840f48e9444192987e3335dea39f85afe1a1",
+    "settings": {
+      "--attention-backend": "triton",
+      "--chunked-prefill-size": "512",
+      "--context-length": "2176",
+      "--cuda-graph-max-bs-decode": "16",
+      "--dtype": "bfloat16",
+      "--mamba-ssm-dtype": "float32",
+      "--max-running-requests": "16",
+      "--mem-fraction-static": "0.80"
+    },
+    "flags": [
+      "--disable-prefill-cuda-graph"
+    ],
+    "startup_seconds": 32.67914032936096
+  }
+]

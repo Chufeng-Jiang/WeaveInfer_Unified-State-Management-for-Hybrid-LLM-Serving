@@ -1,0 +1,23 @@
+engine,tag,attempt,completed_files,run_error,unsupported_reason,invalid_prompt_length,case_errors,server_ready,done
+flex4,q35s,try01,12,False,,False,0,True,True
+vllm,q35s,try01,12,False,,False,0,True,True
+sglang,q35s,try01,12,False,,False,0,True,True
+flex4,q35m,try01,12,False,,False,0,True,True
+vllm,q35m,try01,12,False,,False,0,True,True
+sglang,q35m,try01,12,False,,False,0,True,True
+flex4,q35l,try01,12,False,,False,0,True,True
+vllm,q35l,try01,12,False,,False,0,True,True
+sglang,q35l,try01,12,False,,False,0,True,True
+flex4,q3m,try01,12,False,,False,0,True,True
+vllm,q3m,try01,12,False,,False,0,True,True
+sglang,q3m,try01,12,False,,False,0,True,True
+flex4,q3l,try01,12,False,,False,0,True,True
+vllm,q3l,try01,12,False,,False,0,True,True
+sglang,q3l,try01,12,False,,False,0,True,True
+flex4,olmo,try01,12,False,,False,0,True,True
+vllm,olmo,try01,12,False,,False,0,True,True
+sglang,olmo,try01,0,True,OlmoHybridForCausalLM has no SGlang implementation and the Transformers implementation is not compatible with SGLang.,False,0,False,False
+flex4,nano,try01,12,False,,False,0,True,True
+vllm,nano,try01,12,False,,False,0,True,True
+sglang,nano,try01,0,True,,True,1,True,False
+sglang,nano,try02,12,False,,False,0,True,True
