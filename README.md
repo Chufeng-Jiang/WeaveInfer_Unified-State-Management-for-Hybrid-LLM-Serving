@@ -2,7 +2,7 @@
 
 FlexEngine serves one text decoder on one GPU. It implements continuous batching, paged attention, hybrid recurrent state, sampling, request cancellation and an OpenAI-compatible completions endpoint with SSE streaming. The runtime loads pinned model weights and supports native and Triton execution.
 
-[Quick start in Chinese](docs/QUICK_START_CN.md) · [Architecture and 5.0 migration](docs/ARCHITECTURE.md) · [Benchmark guide](benchmarks/configs/README.md) · [RTX 5090 results for 4.2](docs/RTX5090_phase1/README.md)
+[实验记录](docs/experiments/README.zh-CN.md) · [Experiment history](docs/experiments/README.md) · [Quick start in Chinese](docs/QUICK_START_CN.md) · [Architecture and 5.0 migration](docs/ARCHITECTURE.md) · [Benchmark guide](benchmarks/configs/README.md) · [RTX 5090 results for 4.2](docs/experiments/archive/RTX5090_phase1/README.md)
 
 ## Model coverage
 
@@ -44,7 +44,7 @@ The default is Qwen3-4B in BF16. See [EngineConfig](src/core/config.py) and `fle
 
 - **Scheduling**. Use `--policy auto` for policy switching, `state_aware` for deadline planning or `memory_aware` for pressure-sensitive scheduling. Prefill chunk size and the token budget set hard ceilings. The estimator separates cold steps from steady-state observations. Use `--cost-microbench` for hardware calibration or `--cost-profile DIR` for a compatible trace. Write new traces to a different directory.
 - **Execution**. Attention backends include materialized, blockwise, Triton and FlashInfer. Hybrid kernels use pooled slots with Triton attention. Selective LM Head skips rows that will not sample. `--cuda-graph` enables eligible decode replay. Hybrid capture supports buckets 1, 2, 4, 8 and 16. Use eager execution when debugging.
-- **Numerics**. Qwen3.5 packed prefill is opt-in. With `--packed-numerics auto`, 4B uses grouped projections and 9B uses the fast path. Batch shapes and arithmetic order can change greedy choices. See the [4.2 numerical study](docs/FLEXENGINE_4_2_CN.md).
+- **Numerics**. Qwen3.5 packed prefill is opt-in. With `--packed-numerics auto`, 4B uses grouped projections and 9B uses the fast path. Batch shapes and arithmetic order can change greedy choices. See the [4.2 numerical study](docs/experiments/archive/FLEXENGINE_4_2_CN.md).
 - **Checkpoints**. For hybrid models, exact block-aligned prefixes reference resident KV pages and private convolution and recurrent snapshots. `--cold-slots 4 --cold-dtype fp32 --cold-prefetch` enables host offload and restore staging. BF16 and INT8 recurrent compression can change output. Account for both pinned host memory and GPU staging buffers.
 
 Example accelerated configuration for a 9B model on a suitably sized GPU
@@ -96,12 +96,12 @@ CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 python -m pytest -q -m 'not gpu'
 bash scripts/test_all.sh -q
 ```
 
-The [full test launcher](scripts/test_all.sh) enables real-weight, hybrid, Qwen3, cross-architecture, scheduler and cold-state quality checks. Review the skip count when verifying a new machine. [CPU CI](.github/workflows/ci.yml) also builds and installs the wheel and tests its entry points outside the checkout.
+The [full test launcher](scripts/test_all.sh) enables real-weight, hybrid, Qwen3, cross-architecture, scheduler and cold-state quality checks. Review the skip count when verifying a new machine. The [manually triggered CPU workflow](.github/workflows/ci.yml) also builds and installs the wheel and tests its entry points outside the checkout.
 
-## Earlier measurements
+## Experiment history
 
-The [4.2 phase-one report](docs/RTX5090_phase1/README.md) records 240 measured groups and 12 unsupported groups. Those measurements predate 5.0. The reports below retain their original environments and test protocols.
+[English](docs/experiments/README.md) · [中文](docs/experiments/README.zh-CN.md)
 
-[4.1 mixed batches](docs/FLEXENGINE_4_1_CN.md) · [4.0 serving and tiered storage](docs/FLEXENGINE_4_0_CN.md) · [3.4 kernels](docs/FLEXENGINE_3_4_CN.md) · [3.3.1 policies](docs/FLEXENGINE_3_3_1_CN.md) · [3.3 cost prediction](docs/FLEXENGINE_3_3_CN.md) · [3.2 architectures](docs/FLEXENGINE_3_2_CN.md) · [Qwen2.5 experiments](docs/FINAL_REPORT.md)
+Both editions cover the goals, changes and measurements for each milestone from Qwen2.5 to 5.0. The [archive](docs/experiments/archive/) retains detailed protocols, CSV tables and the [4.2 cross-engine dashboard](docs/experiments/archive/RTX5090_phase1/dashboard.html). The [5.0 test report](TEST_RESULTS.txt) covers functional validation.
 
 This repository targets controlled single-GPU systems experiments. Keep the service on a trusted network. It implements text completions only and does not include multi-GPU serving, authentication or a production gateway.

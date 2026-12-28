@@ -1,6 +1,6 @@
 # FlexEngine 4.2.0 与 4.1.0 的解码、数值与吞吐对照
 
-> 本文记录 4.2 的实验。原始脚本和当时的命令参数见 [4.2 源码快照](https://github.com/Chufeng-Jiang/FlexEngine/tree/842fdcf)。当前版本的运行命令见 [快速开始](QUICK_START_CN.md)。
+> 本文记录 4.2 的实验。原始脚本和当时的命令参数见 [4.2 源码快照](https://github.com/Chufeng-Jiang/FlexEngine/tree/842fdcf)。当前版本的运行命令见 [快速开始](../../QUICK_START_CN.md)。
 
 ## RTX 5090 单轮对照
 

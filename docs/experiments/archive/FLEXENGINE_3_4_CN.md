@@ -7,7 +7,7 @@
 ## 实验条件
 
 - NVIDIA GeForce RTX 5090 32 GB，驱动 595.99.02，Python 3.12.16，PyTorch 2.14.1+cu130，Transformers 5.19.0。原生 DeltaNet 使用 Transformers 的 PyTorch 回退实现。环境未安装可选的 `flash-linear-attention` 与 `causal_conv1d`。这些增益只适用于本次软件栈，不能外推到安装了其他优化库的基线。
-- 固定 [模型版本](../src/models/revisions.py)、BF16 权重、FP32 递归状态、Triton 分页注意力、`auto` 调度、每步 512 token、单请求预填充块上限 256、上下文上限 2048、256 个 16-token KV 页、前缀缓存、64 token 边界和 4 个自适应检查点槽。各组的并发上限等于活跃状态槽数。
+- 固定 [模型版本](../../../src/models/revisions.py)、BF16 权重、FP32 递归状态、Triton 分页注意力、`auto` 调度、每步 512 token、单请求预填充块上限 256、上下文上限 2048、256 个 16-token KV 页、前缀缓存、64 token 边界和 4 个自适应检查点槽。各组的并发上限等于活跃状态槽数。
 - 每个服务实例先串行预热 2 条并清空队列。每轮 6 秒到达窗口，4 个突发间隔 1.5 秒，每个突发在 0、10、30、600、640、900 ms 提交 6 条共享或独立、长短混合的请求。每组 3 轮共 72 条，2 个模型 × 2 种负载 × 4 条执行路径，共 1,152 条正式请求，另有 96 条预热。
 - 下表延迟单位为 ms。TTFT 从计划到达算至 HTTP 回环首个非空文本事件。ITL 为引擎内逐 token 间隔，跳过首 token。客户端 SLO 要求 TTFT ≤ 2,000 ms 且每条请求最大 SSE 间隔 ≤ 200 ms。表中分位数按样本合并重算。吞吐和有效请求率分别用实际输出数、达标请求数除以包含排空的总墙钟时间。自回归生成允许 EOS 提前结束。
 - 每轮请求数较少，结果用于工程回归和比较。不能把本次 100% 达标解读为生产可用性承诺，也没有测量最大饱和吞吐。
@@ -48,22 +48,22 @@
 
 ### 3.3.2 调度成本标定
 
-[算子模型](../src/scheduler/cost_model/operators.py) 按层类型、参数字节、上下文长度、批大小、KV 和递归状态流量估算 attention、linear、MLP、state、overhead 五项。五项构成冷启动先验，[调度器](../src/scheduler/cost_model/model.py) 再用整步耗时对总和在线校准，沿用冷热分桶、P50/P95、置信度和降级逻辑。各项是估计值，无法替代算子计时。导入离线轨迹时校验模型、硬件和执行路径，防止跨后端误用。
+[算子模型](../../../src/scheduler/cost_model/operators.py) 按层类型、参数字节、上下文长度、批大小、KV 和递归状态流量估算 attention、linear、MLP、state、overhead 五项。五项构成冷启动先验，[调度器](../../../src/scheduler/cost_model/model.py) 再用整步耗时对总和在线校准，沿用冷热分桶、P50/P95、置信度和降级逻辑。各项是估计值，无法替代算子计时。导入离线轨迹时校验模型、硬件和执行路径，防止跨后端误用。
 
 可选的启动微基准使用 128 MiB D2D 拷贝和 2048³ GEMM，各预热 3 次，取 7 次 CUDA Event 的中位数。按读写合计的有效带宽约 1.49 TB/s，矩阵乘约 160–161 TFLOP/s。8 槽时 4B 的 P95 预测平均绝对误差从 6.12 降到 5.67 ms，9B 从 6.96 降到 4.96 ms。4 槽 4B 则从 3.48 增到 5.96 ms。3.4 graph 下 8 槽的低估比例仍为 8.4% 和 9.0%，未达到理想的 5%。本轮无预测降级。
 
 ### 3.4 混合执行
 
-1. [选择性投影](../src/models/projection.py) 按实际采样行筛选最后一层归一化及 LM Head。中间预填充与无需采样的重放行保留输出位置，避免打乱请求顺序。
-2. [Qwen 和 OLMo 的 DeltaNet](../src/kernels/deltanet/hybrid_qwen.py) 与 [Nemotron 的 Mamba-2](../src/kernels/mamba/hybrid_mamba.py) 通过动态 slot ID 直接读写固定状态池，融合因果卷积更新、递归计算、归一化和门控。Qwen 分页注意力融合输出门。混合步中的已缓存单 token 前段可以使用直接访问，预填充保留原生 mixer。
-3. [状态复制](../src/memory/state_pool.py) 提供批量 clone_many、槽归属检查、错误回滚和 Triton 拷贝。调度器仍按请求发起检查点操作，批量接口本身没有消除这些独立调用。
-4. [混合 CUDA Graph](../src/execution/graphs/hybrid_graph.py) 覆盖 1、2、4、8、16 行，按配置上限选择捕获桶。动态页表、槽号和 active mask 保护非活跃行与共享页。混合步和超限批次走 eager。原位写入后若回放出错，不盲目重试同一状态。
+1. [选择性投影](../../../src/models/projection.py) 按实际采样行筛选最后一层归一化及 LM Head。中间预填充与无需采样的重放行保留输出位置，避免打乱请求顺序。
+2. [Qwen 和 OLMo 的 DeltaNet](../../../src/kernels/deltanet/hybrid_qwen.py) 与 [Nemotron 的 Mamba-2](../../../src/kernels/mamba/hybrid_mamba.py) 通过动态 slot ID 直接读写固定状态池，融合因果卷积更新、递归计算、归一化和门控。Qwen 分页注意力融合输出门。混合步中的已缓存单 token 前段可以使用直接访问，预填充保留原生 mixer。
+3. [状态复制](../../../src/memory/state_pool.py) 提供批量 clone_many、槽归属检查、错误回滚和 Triton 拷贝。调度器仍按请求发起检查点操作，批量接口本身没有消除这些独立调用。
+4. [混合 CUDA Graph](../../../src/execution/graphs/hybrid_graph.py) 覆盖 1、2、4、8、16 行，按配置上限选择捕获桶。动态页表、槽号和 active mask 保护非活跃行与共享页。混合步和超限批次走 eager。原位写入后若回放出错，不盲目重试同一状态。
 
 8 槽下，4B / 9B 图路径分别执行 677 / 640 个直接访问状态的步骤，其中图回放 547 / 516 步。跳过 103 / 91 个真实请求行的投影，图分桶另外引入 705 / 530 个填充行。这些行仍参与静态 LM Head，实际投影行数为 `projected_rows + padded_rows`。跳过的请求行数不能直接当作总 GEMM 节省。图路径的进程 PyTorch 已分配显存峰值为 9,157 / 18,117 MiB，比基线分别高约 189 / 192 MiB，包含启动与预热。
 
 ## 固定输入解码与数值验证
 
-[测试代码](../tests/gpu/test_decode34.py) 在同一份权重上建立相互独立的状态池，每步用原生批处理选出的 token 驱动所有路径，轮换调用顺序。以下原生列是当前代码中关闭新内核的批处理路径。独立启动旧版本的结果只在前面的 HTTP 表中给出。固定输入可以排除提前停止和请求进度不同造成的影响。
+[测试代码](../../../tests/gpu/test_decode34.py) 在同一份权重上建立相互独立的状态池，每步用原生批处理选出的 token 驱动所有路径，轮换调用顺序。以下原生列是当前代码中关闭新内核的批处理路径。独立启动旧版本的结果只在前面的 HTTP 表中给出。固定输入可以排除提前停止和请求进度不同造成的影响。
 
 ### 独立的 16 条中英文提示
 
@@ -109,7 +109,7 @@
 
 ## 复现实验
 
-在项目根目录运行，使用已安装依赖的环境、具备目标提交的 Git 仓库和空闲显卡。先准备两个独立基线。3.3.1 来自 `58408e4031db75cbeab41f3615d37c911fd0324c`。3.3.2 是接入 3.4 前冻结的源码快照，脚本从同一提交应用 [3.3.2 补丁](baselines/3.3.2.patch)，核对完整文件树的 SHA-256 后才写出。已有基线时可直接复用，新的实验输出需用新目录。
+在项目根目录运行，使用已安装依赖的环境、具备目标提交的 Git 仓库和空闲显卡。先准备两个独立基线。3.3.1 来自 `58408e4031db75cbeab41f3615d37c911fd0324c`。3.3.2 是接入 3.4 前冻结的源码快照，脚本从同一提交应用 [3.3.2 补丁](../../baselines/3.3.2.patch)，核对完整文件树的 SHA-256 后才写出。已有基线时可直接复用，新的实验输出需用新目录。
 
 ```bash
 mkdir -p results/baselines/58408e4
@@ -140,4 +140,4 @@ python -m flexengine.research.analysis.hybrid_versions results/repro \
   --output results/repro/reports --decode-log results/repro/decode.log
 ```
 
-启用路径见 [README](../README.md)。服务端默认保留 FCFS、原生 mixer 和关闭图回放的配置。选择性 LM Head 默认开启。要复现主结果，需显式使用 `--policy auto --attention triton --batched-decode --hybrid-kernels --cuda-graph --cost-microbench` 以及实验条件中的缓存和预算配置。启动微基准、编译、模型加载和图捕获都在正式计时前完成。
+启用路径见 [README](../../../README.md)。服务端默认保留 FCFS、原生 mixer 和关闭图回放的配置。选择性 LM Head 默认开启。要复现主结果，需显式使用 `--policy auto --attention triton --batched-decode --hybrid-kernels --cuda-graph --cost-microbench` 以及实验条件中的缓存和预算配置。启动微基准、编译、模型加载和图捕获都在正式计时前完成。

@@ -38,4 +38,5 @@ Lifecycle and benchmark checks
     generation succeeded for both groups and all 6 measured requests.
 
 These are functional checks. No 5.0 throughput comparison was performed.
-The previous 2.0 report is archived in docs/baselines/2.0-validation.txt.
+The early 2.0 CPU results are included in docs/experiments/README.md and
+docs/experiments/README.zh-CN.md.

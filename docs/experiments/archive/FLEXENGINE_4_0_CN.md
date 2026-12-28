@@ -9,10 +9,10 @@
 | 3.3.2 | 将 attention、linear、MLP、状态搬移和额外开销分别估计，再用实际 step 校准。支持硬件微基准和历史 profile 兼容性检查。 |
 | 3.4.0–3.4.2 | 中间 prefill 可跳过词表投影。Triton decode 直接读写状态槽，支持 Gated DeltaNet、卷积更新、归一化和门控。可切回原生执行并独立采集算子统计。 |
 | 3.4.3–3.4.4 | 纯 decode 可用 1/2/4/8/16 桶、动态槽号和块表，混合步与超出上限的批次走 eager。涵盖 OLMo Hybrid 和 Nemotron Mamba-2。历史实现与对照见 [3.4 报告](FLEXENGINE_3_4_CN.md) 和提交 `9a546c9`。 |
-| 3.5.0 | [冷热状态存储](../src/memory/cold.py) 和 [快照管理](../src/memory/checkpoints.py) 处理卸载、预取、恢复和失效。 |
+| 3.5.0 | [冷热状态存储](../../../src/memory/cold.py) 和 [快照管理](../../../src/memory/checkpoints.py) 处理卸载、预取、恢复和失效。 |
 | 3.5.1 | 支持 FP32、BF16 和带逐行 FP32 scale 的对称 INT8 冷递归状态。活动槽仍用 FP32。 |
-| 3.5.2 | [压缩前缀树](../src/memory/radix.py) 跟踪精确 token 分支、快照和共享 KV 引用。按实际有机会回收的物理页选择淘汰对象。 |
-| 4.0 | [规划与分析](../src/research/benchmark/production.py)、[受管服务](../src/research/experiments/managed.py)、[批量执行](../src/research/experiments/suite.py)、[引擎指标](../src/research/analysis/production_engine.py) 和 [稳定性测试](../src/research/experiments/soak.py) 使用同一套模型版本和工作负载定义。 |
+| 3.5.2 | [压缩前缀树](../../../src/memory/radix.py) 跟踪精确 token 分支、快照和共享 KV 引用。按实际有机会回收的物理页选择淘汰对象。 |
+| 4.0 | [规划与分析](../../../src/research/benchmark/production.py)、[受管服务](../../../src/research/experiments/managed.py)、[批量执行](../../../src/research/experiments/suite.py)、[引擎指标](../../../src/research/analysis/production_engine.py) 和 [稳定性测试](../../../src/research/experiments/soak.py) 使用同一套模型版本和工作负载定义。 |
 
 ### 冷热状态如何协作
 
@@ -21,7 +21,7 @@
 3. 根据排队请求的匹配前缀，最多预取两个不同冷快照。分支不再需要时撤销预取。错过预取可按需读取。恢复到请求私有槽后才继续计算。没有 CUDA 的单测使用同步路径。
 4. 自适应策略记录重复分支，对齐到完整 KV 页后可在大块预填充中增加一个检查点。预测的重算成本不超过恢复成本时跳过该匹配。热、冷容量分别受槽数和总条目上限约束。固定间隔策略按访问顺序选择容量淘汰对象。
 5. 自适应价值以预计节省的毫秒数除以 GPU 占用。收益扣除保存和恢复时间，只计相较可用父前缀多节省的重算量，并按 60 秒半衰期和当前 deadline 折减。共享页按快照引用分摊，冷快照只计仍驻留的 KV。物理页紧张时按可共同释放页面的拥有者分组，排除活动请求仍持有的页。
-6. 修复了多个请求共享最后可用页时反复抢占的问题，也补上等待队列清空后的预取清理。回归见 [运行时测试](../tests/integration/test_hybrid_runtime.py)。
+6. 修复了多个请求共享最后可用页时反复抢占的问题，也补上等待队列清空后的预取清理。回归见 [运行时测试](../../../tests/integration/test_hybrid_runtime.py)。
 
 服务默认 `--cold-slots 0`。需要显式打开 prefix cache 和 pooled state。启用后默认使用 FP32 和预取。可用 `--no-cold-prefetch` 测试按需恢复。下面是一个 8 并发的启动示例。
 
@@ -35,7 +35,7 @@ flexengine serve --host 127.0.0.1 --model Qwen/Qwen3.5-4B --port 8080 \
 
 ## 2. 冷状态占用与质量
 
-[质量实验](../tests/gpu/test_cold35_gpu.py) 使用一条中文和一条英文序列。每条预填充 512 tokens 后做一次冷存储往返，再固定后续 160 个输入 token，按相同批形与热状态路径逐位置比较。下表的 Top-1 表示最高分 token 与热状态一致的比例。每个模型的分母为 320，不能直接外推为任务准确率或长对话质量。
+[质量实验](../../../tests/gpu/test_cold35_gpu.py) 使用一条中文和一条英文序列。每条预填充 512 tokens 后做一次冷存储往返，再固定后续 160 个输入 token，按相同批形与热状态路径逐位置比较。下表的 Top-1 表示最高分 token 与热状态一致的比例。每个模型的分母为 320，不能直接外推为任务准确率或长对话质量。
 
 | 冷递归格式 | CPU 每槽 MiB | 每槽节省 | ≥2 冷槽时 GPU 暂存 MiB | 4B Top-1 | 9B Top-1 |
 |---|---:|---:|---:|---:|---:|
@@ -49,7 +49,7 @@ flexengine serve --host 127.0.0.1 --model Qwen/Qwen3.5-4B --port 8080 \
 
 ## 3. 测试环境和口径
 
-- 单张 NVIDIA GeForce RTX 5090 32 GB，驱动 595.99.02。FlexEngine 使用 Python 3.12.16、PyTorch 2.14.1+cu130、Transformers 5.19.0。每次启动一个本地服务，以固定的 [模型修订号](../src/models/revisions.py) 加载 BF16 权重。使用流式 `/v1/completions` 和贪心解码。
+- 单张 NVIDIA GeForce RTX 5090 32 GB，驱动 595.99.02。FlexEngine 使用 Python 3.12.16、PyTorch 2.14.1+cu130、Transformers 5.19.0。每次启动一个本地服务，以固定的 [模型修订号](../../../src/models/revisions.py) 加载 BF16 权重。使用流式 `/v1/completions` 和贪心解码。
 - 4.0 使用 auto、硬件标定、Triton attention、选择性 LM Head、纯 decode CUDA Graph。混合模型另开槽索引 kernel、4 个 GPU 热快照、4 个 CPU FP32 冷快照和预取。每步预算 512，每请求预填充上限 256，页长 16，快照间隔 64，活动槽数等于并发上限。
 - 历史 3.2 使用 `d3df7eb` 的源代码、state_aware 和混合 eager 路径。此环境没有可选的 FLA 或 causal-conv1d，使用原生回退路径。版本差异包括调度、算子、图和缓存，不能全部归因于 3.5。
 - vLLM 0.36.0 和 SGLang 0.5.23 分别运行在独立环境。Qwen3.5 只测语言部分，递归状态指定 FP32，显存比例均为 0.80。vLLM 开 prefix caching，SGLang 用 Triton attention 并关闭 prefill graph。第三方引擎各自管理页池，低压设置不保证物理页数相同。中高压规划分别映射到字节和 token 上限，需另行验证实际分配。
@@ -125,7 +125,7 @@ flexengine serve --host 127.0.0.1 --model Qwen/Qwen3.5-4B --port 8080 \
 | 中 | 109 | 101.69 | 2,176.62 | 3 | 413.15 |
 | 高 | 68 | 54.67 | 5,276.59 | 7 | 1,274.14 |
 
-高压下重算 528 tokens。9B 另做一次 512/32、共享 75%、并发 4、低压的 [24 条到达时间回放](../data/config/rtx5090_v40_trace.json)。24/24 达标，126.83 tokens/s，TTFT P95 为 627.55 ms，快照命中率 87.5%，有效复用 8,064 tokens。复用了先前压力实验的到达偏移，文本按本次长度和共享率重新构造。
+高压下重算 528 tokens。9B 另做一次 512/32、共享 75%、并发 4、低压的 [24 条到达时间回放](../../../data/config/rtx5090_v40_trace.json)。24/24 达标，126.83 tokens/s，TTFT P95 为 627.55 ms，快照命中率 87.5%，有效复用 8,064 tokens。复用了先前压力实验的到达偏移，文本按本次长度和共享率重新构造。
 
 ### 4.4 稳定性与算子采样
 
@@ -145,7 +145,8 @@ flexengine serve --host 127.0.0.1 --model Qwen/Qwen3.5-4B --port 8080 \
 export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false
 mkdir -p results/baselines/d3df7eb logs
 git archive d3df7eb src | tar -x -C results/baselines/d3df7eb
-flexengine production plan --output results/full40.jsonl
+# 如需重建完整矩阵，使用 4.0 源码运行以下命令
+flexengine production plan --output results/plan-4.0.jsonl
 
 # 两个独立重启的正式配置
 pair=(--model Qwen/Qwen3.5-4B Qwen/Qwen3.5-9B --input-length 128 \
@@ -232,6 +233,6 @@ python scripts/export_validation40.py --output results/audited40
 - [各配置及 P50/P95/P99](RTX5090_4_0/runs.csv)、[逐轮记录和种子](RTX5090_4_0/rounds.csv)、[六组配对](RTX5090_4_0/comparisons.csv)。
 - [每次服务启动的缓存、显存、抢占、预测误差与图回放](RTX5090_4_0/engine.csv)、[独立 profiler](RTX5090_4_0/profile.csv)。
 - [冷存储质量](RTX5090_4_0/compression.csv)、[分层回放](RTX5090_4_0/tiers.csv)、[稳定性](RTX5090_4_0/soak.csv)。
-- [校验与导出脚本](../scripts/export_validation40.py) 从本地 `results/{probe40,stress40,formal40,rates40,kernels40,validation40}` 和 `logs/{cold35,tier35}.log` 读取原始文件。若有 `logs/final40.log`，会额外导出五档纯解码结果。全回归还使用早期 Qwen2.5 测试权重和 FlashInfer。仓库只保留精简数据、回放到达偏移和复现代码。
+- [校验与导出脚本](../../../scripts/export_validation40.py) 从本地 `results/{probe40,stress40,formal40,rates40,kernels40,validation40}` 和 `logs/{cold35,tier35}.log` 读取原始文件。若有 `logs/final40.log`，会额外导出五档纯解码结果。全回归还使用早期 Qwen2.5 测试权重和 FlashInfer。仓库只保留精简数据、回放到达偏移和复现代码。
 
 本地 CPU 回归为 391 项通过。远端 RTX 5090 上显式包含全部 GPU 测试，454 项通过，耗时 159.88 秒，有两条 SWIG 类型弃用警告。Ruff 和 Git 差异空白检查均通过。

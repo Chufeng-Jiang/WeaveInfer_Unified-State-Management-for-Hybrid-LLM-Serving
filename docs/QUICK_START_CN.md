@@ -1,5 +1,7 @@
 # FlexEngine 5.0 快速开始
 
+[历次实验和版本结论](experiments/README.zh-CN.md) · [English](experiments/README.md)
+
 ## 环境
 
 在 Linux 或 WSL2 下从仓库根目录执行。先为当前 GPU 安装兼容的 CUDA 版 PyTorch。Python 版本需至少 3.10。
@@ -55,4 +57,4 @@ bash scripts/test_all.sh -q
 flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
 ```
 
-[单轮实验指南](../benchmarks/configs/README.md)说明如何开始、续跑、核验和生成报告。每次使用单独的运行目录。[4.2 的 RTX 5090 对照结果](RTX5090_phase1/README.md)保留原始版本标识，5.0 的测试结果不能用来推断吞吐差异。
+[单轮实验指南](../benchmarks/configs/README.md)说明如何开始、续跑、核验和生成报告。每次使用单独的运行目录。[4.2 的 RTX 5090 对照结果](experiments/archive/RTX5090_phase1/README.md)保留原始版本标识，5.0 的测试结果不能用来推断吞吐差异。

@@ -1,6 +1,6 @@
 """Audit the RTX 5090 study and export compact, versionable results.
 
-The input layout is documented in docs/FLEXENGINE_4_0_CN.md. Fails on a
+The input layout is documented in docs/experiments/archive/FLEXENGINE_4_0_CN.md. Fails on a
 partial run instead of silently publishing a smaller comparison group.
 """
 from __future__ import annotations

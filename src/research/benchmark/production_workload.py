@@ -11,7 +11,7 @@ from pathlib import Path
 from flexengine.models.revisions import MODEL_REVISIONS
 
 # (BF16 text GiB, KV KiB/token, FP32 recurrent + BF16 convolution MiB).
-# docs/RTX_5090_MODEL_PLAN_CN.md and docs/FLEXENGINE_3_2_CN.md
+# See docs/experiments/archive/FLEXENGINE_3_2_CN.md for the measured layouts.
 LAYOUT = {
     "Qwen/Qwen3-4B": (7.49, 144, 0),
     "Qwen/Qwen3-8B": (15.26, 144, 0),
