@@ -65,14 +65,6 @@
 
 ## 核验与复现
 
-本地工作区的 `results/phase1` 保留请求、服务日志和步骤轨迹。已有原始记录时，在仓库根目录运行以下命令即可离线重建各表。步骤汇总读取的 JSONL 总量接近 1 GiB。
+本页保留 4.2 的静态报告、CSV 和审计结果。需要重算本轮数据时，请使用 [4.2 快照中的采集与审计脚本](https://github.com/Chufeng-Jiang/FlexEngine/tree/842fdcf/docs/RTX5090_phase1) 和对应的原始请求、服务日志及步骤轨迹。汇总文件无法还原逐请求日志。
 
-```bash
-D=docs/RTX5090_phase1
-python "$D/audit.py" results/phase1 "$D"
-python "$D/steps.py" results/phase1
-cp results/phase1/steps.csv "$D/"
-python "$D/browser.py" "$D"
-```
-
-[阶段运行脚本](phase1.py) 与 [Nemotron 分词校正脚本](nano_bos.py) 记录本轮启动方式。重新采集需在独立工作目录中使用上述版本的环境、已缓存的固定修订权重、`PYTHONPATH=src` 和指向权重缓存的 `HF_HOME`。脚本按 `results/all5090/{vllm,sglang}-env/bin/python` 查找隔离的服务环境。重采时可直接为 SGLang 的 Nemotron 使用校正入口，省去已知无效的 129 token 尝试。请勿把不同采集轮次的原始文件合并后计算单轮结果。
+5.0 的[单轮基准命令](../../benchmarks/configs/README.md)会冻结引擎版本、模型修订、源码指纹和运行参数。新实验使用独立的运行目录。旧结果不参与续跑。

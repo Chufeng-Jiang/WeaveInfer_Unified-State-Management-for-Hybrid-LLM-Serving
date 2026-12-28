@@ -6,12 +6,13 @@ from time import monotonic
 import pytest
 import torch
 
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.scheduler.cost import ArchitectureCost, CostEstimate
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.engine.scheduler.state import Request
-from flexengine.engine.scheduler.state_aware import StateAwareScheduler
-from flexengine.inference.models.qwen2 import QwenAdapter
+from flexengine.core.request import Request
+from flexengine.execution.capabilities import ExecutionCapabilities
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.scheduler.cost_model.model import ArchitectureCost, CostEstimate
+from flexengine.scheduler.policies import Chunk
+from flexengine.scheduler.state_aware import StateAwareScheduler
 
 
 def _make(conf, gib, family="qwen3_5_text"):
@@ -29,7 +30,7 @@ def _make(conf, gib, family="qwen3_5_text"):
         prefill_chunk_size=256,
     )
     cache = PagedKVCache(CacheLayout(1, 64, 16, 1, 4), "cpu", torch.float32)
-    return StateAwareScheduler(config, cost, cache, None)
+    return StateAwareScheduler(config, cost, cache, None, capabilities=ExecutionCapabilities())
 
 
 def _streams(n, elapsed=0):
@@ -119,7 +120,7 @@ def test_decode_page_table_keeps_row_order_checks_shared_pages_and_bounds(conf):
 def test_cli_can_disable_batched_execution_per_engine(conf, monkeypatch):
     from conftest import TinyAdapter
 
-    from flexengine.engine.config import EngineConfig
+    from flexengine.core.config import EngineConfig
     from flexengine.engine.runtime import Engine
     from flexengine.serving.cli.server import apply_args, build_parser
 
@@ -132,10 +133,10 @@ def test_cli_can_disable_batched_execution_per_engine(conf, monkeypatch):
     first = Engine(replace(conf, batched_decode=cfg.batched_decode), adapter)
     second = Engine(conf, adapter)
     try:
-        assert not first.cache.batched_decode
-        assert second.cache.batched_decode
-        first.cache.batched_decode_steps = 5
-        first.cache.mixed_decode_steps = 2
+        assert not first.execution.capabilities.batched_decode
+        assert second.execution.capabilities.batched_decode
+        first.execution.batched_decode_steps = 5
+        first.execution.mixed_decode_steps = 2
         assert first.snapshot()["mixed_decode_steps"] == 2
         assert second.snapshot()["batched_decode_steps"] == 0
     finally:

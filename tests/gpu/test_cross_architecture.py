@@ -6,12 +6,13 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
+from flexengine.core.request import TERMINAL, State
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.engine.scheduler.state import TERMINAL, State
-from flexengine.inference.models.registry import load_adapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.execution.state import BatchExecution
+from flexengine.models.registry import load_adapter
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
@@ -39,7 +40,7 @@ def _check_logits(engine):
     lease = manager.try_reserve("ref", len(ids))
     assert lease is not None
     try:
-        actual = adapter.forward([Chunk("ref", ids, 0)], engine.cache)[0].float()
+        actual = adapter.forward([Chunk("ref", ids, 0)], engine.cache, BatchExecution(engine.execution))[0].float()
         manager.commit(lease)
         assert reference.shape == actual.shape and actual.ndim == 1
         similarity = torch.nn.functional.cosine_similarity(reference, actual, dim=0).item()

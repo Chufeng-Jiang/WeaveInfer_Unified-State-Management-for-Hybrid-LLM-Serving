@@ -4,8 +4,9 @@ import os
 import pytest
 import torch
 
-from flexengine.engine.kv_cache.cold import ColdStore
-from flexengine.engine.kv_cache.state_pool import StateLayout, StatePool
+from flexengine.execution.state import BatchExecution
+from flexengine.memory.cold import ColdStore
+from flexengine.memory.state_pool import StateLayout, StatePool
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")]
 
@@ -81,7 +82,7 @@ def test_async_offload_prefetch_retire_and_stream_handoff(dtype, monkeypatch):
 def _forward(engine, chunks, *, decode=False):
     manager = engine.hybrid_state
     leases = [manager.try_reserve(c.request_id, c.start + len(c.input_ids)) for c in chunks]
-    outputs = engine.graph_manager.forward(chunks) if decode else engine.adapter.forward(chunks, engine.cache)
+    outputs = engine.graph_manager.forward(chunks) if decode else engine.adapter.forward(chunks, engine.cache, BatchExecution(engine.execution))
     for lease in leases:
         manager.commit(lease)
     return torch.stack(outputs)
@@ -91,7 +92,7 @@ def _measure_compression(engine, sequences, prefix, steps):
     """A live control plus three CPU forks share the same immutable KV pages."""
     from types import SimpleNamespace
 
-    from flexengine.engine.scheduler.policies import Chunk
+    from flexengine.scheduler.policies import Chunk
 
     manager = engine.hybrid_state
     pool = manager.pool
@@ -165,9 +166,9 @@ def _measure_compression(engine, sequences, prefix, steps):
 def test_compressed_forks_share_private_decode_suffixes():
     from transformers import Qwen3_5ForCausalLM, Qwen3_5TextConfig
 
-    from flexengine.engine.config import EngineConfig
+    from flexengine.core.config import EngineConfig
     from flexengine.engine.runtime import Engine
-    from flexengine.inference.models.qwen2 import QwenAdapter
+    from flexengine.models.qwen.adapter import QwenAdapter
 
     torch.manual_seed(350)
     cfg = Qwen3_5TextConfig(
@@ -195,10 +196,10 @@ def test_real_cold_quality(model):
     import gc
     import json
 
-    from flexengine.engine.config import EngineConfig
+    from flexengine.core.config import EngineConfig
     from flexengine.engine.runtime import Engine
-    from flexengine.inference.models.qwen2 import QwenAdapter
-    from flexengine.inference.models.revisions import MODEL_REVISIONS
+    from flexengine.models.qwen.adapter import QwenAdapter
+    from flexengine.models.revisions import MODEL_REVISIONS
 
     gc.collect()
     torch.cuda.empty_cache()

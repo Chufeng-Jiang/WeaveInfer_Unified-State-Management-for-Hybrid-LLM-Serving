@@ -4,8 +4,8 @@ from dataclasses import replace
 import pytest
 from conftest import TinyAdapter
 
+from flexengine.core.request import State
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.state import State
 
 
 @pytest.fixture

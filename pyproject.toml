@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flexengine-runtime"
-version = "4.2.0"
+version = "5.0.0"
 description = "A modular, single-GPU dense and hybrid inference engine for systems experiments"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,6 +14,7 @@ dependencies = [
   "accelerate>=0.26",
   "safetensors>=0.4",
   "fastapi>=0.110",
+  "httpx>=0.27",
   "uvicorn[standard]>=0.27",
   "pydantic>=2",
   "prometheus-client>=0.20",
@@ -25,20 +26,19 @@ flexengine-serve = "flexengine.serving.cli.server:main"
 flexengine-check-env = "flexengine.operations.tooling.environment:check_main"
 flexengine-export-env = "flexengine.operations.tooling.environment:export_main"
 flexengine-cross-arch = "flexengine.research.experiments.cross_arch:main"
-flexengine-benchmark = "flexengine.research.benchmark.runner:main"
+flexengine-benchmark = "flexengine.benchmarks.cli:main"
 flexengine-run-proposal = "flexengine.research.experiments.runner:main"
 flexengine-run-warm-benchmarks = "flexengine.research.experiments.runner:warm_main"
 flexengine-analyze-proposal = "flexengine.research.analysis.results:main"
 flexengine-analyze-warm-benchmarks = "flexengine.research.analysis.results:warm_main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.7", "numpy>=1.24", "matplotlib>=3.7", "requests>=2.31"]
+dev = ["pytest>=8", "ruff>=0.7", "numpy>=1.24", "matplotlib>=3.7", "requests>=2.31"]
 triton = ["triton>=3.0"]
 flashinfer = ["flashinfer-python>=0.2"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["flexengine*"]
+[tool.setuptools.package-dir]
+flexengine = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -48,3 +48,6 @@ markers = ["gpu: requires a CUDA GPU and possibly Hugging Face model weights"]
 [tool.ruff]
 line-length = 115
 extend-exclude = [".venv-vllm"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["flexengine"]

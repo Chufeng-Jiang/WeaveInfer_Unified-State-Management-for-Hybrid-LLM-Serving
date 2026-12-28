@@ -4,12 +4,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.kv_cache.state_pool import StateLayout, StatePool
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.linear_state import LinearState, gather_linear_states
-from flexengine.inference.models.olmo import OlmoAdapter
-from flexengine.inference.models.qwen2 import QwenAdapter
+from flexengine.execution.state import BatchExecution, ExecutionState
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.memory.state_pool import StateLayout, StatePool
+from flexengine.models.linear_state import LinearState, gather_linear_states
+from flexengine.models.olmo import OlmoAdapter
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("count", [1, 3, 4, 7])
@@ -82,6 +83,7 @@ def test_adapter_reorders_chunks_and_preserves_pool_views(family):
     layout = CacheLayout(adapter.layers, 12, 4, adapter.nkv, adapter.dim)
     ref = PagedKVCache(layout, device="cpu")
     pooled = PagedKVCache(layout, device="cpu")
+    pooled_batch, ref_batch = BatchExecution(ExecutionState()), BatchExecution(ExecutionState())
     pool = pooled.state_pool = StatePool(StateLayout.from_config(adapter.config), 2, "cpu", torch.float32)
     assert pool.layout.layer_indices == (0, 2)
     prompts = {"a": [1, 2, 3, 4, 5, 6, 7, 8, 9], "b": [9, 4, 7, 2, 3, 4, 5, 1, 2]}
@@ -92,8 +94,8 @@ def test_adapter_reorders_chunks_and_preserves_pool_views(family):
 
     for start, end, order in [(0, 2, "ab"), (2, 8, "ba"), (8, 9, "ab")]:
         chunks = [Chunk(k, prompts[k][start:end], start) for k in order]
-        outputs = adapter.forward(chunks, pooled)
-        dynamic = adapter.forward(chunks, ref)
+        outputs = adapter.forward(chunks, pooled, pooled_batch)
+        dynamic = adapter.forward(chunks, ref, ref_batch)
         for key, got, baseline in zip(order, outputs, dynamic, strict=True):
             expected = adapter.model(torch.tensor([prompts[key][:end]]), use_cache=False).logits[0, -1]
             torch.testing.assert_close(got, expected, atol=2e-4, rtol=2e-4)
@@ -117,7 +119,8 @@ def test_snapshot_restores_the_exact_prefix_before_private_decode(family):
     source = pool.acquire("src")
     cache.recurrent["src"] = LinearState(pool, source)
     cache.reserve("src", len(prefix))
-    adapter.forward([Chunk("src", prefix, 0)], cache)
+    batch = BatchExecution(ExecutionState())
+    adapter.forward([Chunk("src", prefix, 0)], cache, batch)
     snapshot = pool.clone(source, "checkpoint")
     saved_conv = pool.conv[snapshot.id].clone()
     saved_recurrent = pool.recurrent[snapshot.id].clone()
@@ -127,7 +130,7 @@ def test_snapshot_restores_the_exact_prefix_before_private_decode(family):
         cache.attach_prefix(key, cache.tables["src"])
         cache.reserve(key, 5)
     chunks = [Chunk("b", [5], 4), Chunk("a", [6], 4)]
-    for chunk, out in zip(chunks, adapter.forward(chunks, cache), strict=True):
+    for chunk, out in zip(chunks, adapter.forward(chunks, cache, batch), strict=True):
         expected = adapter.model(torch.tensor([prefix + chunk.input_ids]), use_cache=False).logits[0, -1]
         torch.testing.assert_close(out, expected, atol=2e-4, rtol=2e-4)
     torch.testing.assert_close(pool.conv[snapshot.id], saved_conv, atol=0, rtol=0)
@@ -141,7 +144,7 @@ def test_snapshot_restores_the_exact_prefix_before_private_decode(family):
 
 @torch.inference_mode()
 def test_native_batched_mixer_reorders_rows_and_preserves_pool_isolation():
-    from flexengine.inference.models.linear_state import run_delta, run_delta_decode
+    from flexengine.models.linear_state import run_delta, run_delta_decode
 
     torch.manual_seed(71)
     adapter = _tiny_decoder("qwen")

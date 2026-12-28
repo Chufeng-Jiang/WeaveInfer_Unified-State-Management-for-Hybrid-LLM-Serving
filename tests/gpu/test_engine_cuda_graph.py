@@ -3,10 +3,10 @@ import os
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
+from flexengine.core.request import State
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.state import State
-from flexengine.inference.models.qwen2 import Qwen2Adapter
+from flexengine.models.qwen.adapter import QwenAdapter
 
 pytestmark = [
     pytest.mark.gpu,
@@ -43,7 +43,7 @@ def run_batch(adapter, active_count: int, graph: bool):
 
 
 def test_engine_graph_matches_eager_for_all_buckets_and_fallback():
-    adapter = Qwen2Adapter.from_pretrained(
+    adapter = QwenAdapter.from_pretrained(
         "Qwen/Qwen2.5-0.5B-Instruct", device="cuda:0", dtype="float16", attention_backend="blockwise"
     )
     for active_count in (1, 2, 3, 4, 5, 8):
@@ -58,7 +58,7 @@ def test_engine_graph_matches_eager_for_all_buckets_and_fallback():
 
 
 def test_engine_graph_with_fused_triton_attention_matches_eager():
-    adapter = Qwen2Adapter.from_pretrained(
+    adapter = QwenAdapter.from_pretrained(
         "Qwen/Qwen2.5-0.5B-Instruct", device="cuda:0", dtype="float16", attention_backend="triton"
     )
 

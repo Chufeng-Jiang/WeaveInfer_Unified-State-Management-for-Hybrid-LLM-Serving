@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from flexengine.engine.scheduler.controller import PolicyController
+from flexengine.scheduler.controller import PolicyController
 
 
 def _observe(controller, steps=1, **changes):

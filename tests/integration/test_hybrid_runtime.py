@@ -5,8 +5,9 @@ import pytest
 import torch
 from conftest import TinyAdapter
 
-from flexengine.engine.runtime import BusyError, Engine
-from flexengine.engine.scheduler.state import State
+from flexengine.core.errors import BusyError
+from flexengine.core.request import State
+from flexengine.engine.runtime import Engine
 
 
 class HybridAdapter(TinyAdapter):
@@ -22,8 +23,8 @@ class HybridAdapter(TinyAdapter):
         self.config.linear_key_head_dim = self.config.linear_value_head_dim = 1
         self.config.linear_conv_kernel_dim = 2
 
-    def forward(self, chunks, cache):
-        logits = super().forward(chunks, cache)
+    def forward(self, chunks, cache, batch):
+        logits = super().forward(chunks, cache, batch)
         for chunk, row in zip(chunks, logits, strict=True):
             state = cache.recurrent[chunk.request_id]
             assert state.has_previous_state(1) == bool(chunk.start)

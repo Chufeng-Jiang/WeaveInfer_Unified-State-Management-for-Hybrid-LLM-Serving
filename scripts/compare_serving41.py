@@ -273,7 +273,7 @@ if __name__ == "__main__":
     for name in ("baseline", "candidate", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--model", dest="models", nargs="+", help="Subset by model ID")
-    parser.add_argument("--engine", help="Subset by suite label, e.g. flex4")
+    parser.add_argument("--engine", help="Subset by suite label, e.g. flexengine")
     parser.add_argument("--mixed-log", type=Path, help="Optional output from tests/gpu/test_packed41.py")
     args = vars(parser.parse_args())
     log = args.pop("mixed_log")

@@ -5,9 +5,9 @@ from queue import Empty
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.inference.models.qwen2 import Qwen2Adapter
+from flexengine.models.qwen.adapter import QwenAdapter
 
 
 @pytest.mark.gpu
@@ -16,7 +16,7 @@ def test_official_qwen_completes_text_generation_and_reclaims_kv():
         pytest.skip("Set FLEX_RUN_REAL_MODEL_TESTS=1 to load official Qwen2.5 weights")
     model_id = os.getenv("FLEX_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
     torch.cuda.reset_peak_memory_stats()
-    adapter = Qwen2Adapter.from_pretrained(
+    adapter = QwenAdapter.from_pretrained(
         model_id, device="cuda:0", dtype="float16", attention_backend="materialized"
     )
     config = EngineConfig(

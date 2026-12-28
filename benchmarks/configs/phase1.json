@@ -1,0 +1,26 @@
+{
+  "models": {
+    "q35s": "Qwen/Qwen3.5-0.8B",
+    "q35m": "Qwen/Qwen3.5-4B",
+    "q35l": "Qwen/Qwen3.5-9B",
+    "q3m": "Qwen/Qwen3-4B",
+    "q3l": "Qwen/Qwen3-8B",
+    "olmo": "allenai/Olmo-Hybrid-7B",
+    "nano": "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
+  },
+  "engines": {"flexengine": "installed", "vllm": "0.36.0", "sglang": "1.0.1"},
+  "shapes": [[128, 32], [512, 128], [2048, 128]],
+  "concurrency": [1, 4, 8, 16],
+  "requests": 64,
+  "warmup": 2,
+  "prefix_share": 50,
+  "arrival": "burst",
+  "rate": 128,
+  "seed": 42,
+  "seed_stride": 1000,
+  "ttft_slo_ms": 2000,
+  "itl_slo_ms": 200,
+  "timeout": 600,
+  "port": 18084,
+  "startup_timeout": 840
+}

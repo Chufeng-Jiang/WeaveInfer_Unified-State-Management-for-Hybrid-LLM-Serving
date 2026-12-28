@@ -4,10 +4,11 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.engine.runtime import Engine, sampling_rows
-from flexengine.engine.sampling.sampler import batched_greedy, sample
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.engine.scheduler.state import Request
+from flexengine.core.request import Request
+from flexengine.engine.runtime import Engine
+from flexengine.execution.executor import sampling_rows
+from flexengine.execution.sampling.sampler import batched_greedy, sample
+from flexengine.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])

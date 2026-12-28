@@ -6,11 +6,11 @@ from time import monotonic
 import pytest
 from conftest import TinyAdapter
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
+from flexengine.core.request import Request, State
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.cost import CostEstimate
-from flexengine.engine.scheduler.state import Request, State
 from flexengine.research.experiments.compare_versions import WINDOW, mixed_workload
+from flexengine.scheduler.cost_model.model import CostEstimate
 from flexengine.serving.cli.server import apply_args, build_parser
 
 

@@ -6,9 +6,9 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
-from flexengine.engine.scheduler import cost_operators
-from flexengine.engine.scheduler.cost import ArchitectureCost
+from flexengine.core.config import EngineConfig
+from flexengine.scheduler.cost_model import operators as cost_operators
+from flexengine.scheduler.cost_model.model import ArchitectureCost
 
 
 def make_cost(device="cpu", family="qwen3_5_text"):

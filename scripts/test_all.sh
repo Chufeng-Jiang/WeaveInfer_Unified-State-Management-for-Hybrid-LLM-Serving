@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run from the project root on one CUDA device with the pinned model snapshots.
+set -euo pipefail
+export FLEX_RUN_REAL_MODEL_TESTS=1 FLEX_RUN_QWEN3_TESTS=1 FLEX_RUN_HYBRID_TESTS=1
+export FLEX_RUN_CROSS_ARCH_TESTS=1 FLEX_RUN_SCHEDULER_TESTS=1 FLEX_RUN_COLD_QUALITY=1
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}" TOKENIZERS_PARALLELISM=false
+py="${PYTHON:-python}"
+"$py" -c 'import torch; torch.cuda.init(); print(torch.cuda.get_device_name(0))'
+# Pass the complete list explicitly. Some GPU environments filter Triton files
+# during recursive pytest discovery.
+exec "$py" -m pytest -ra tests/*/test_*.py "$@"

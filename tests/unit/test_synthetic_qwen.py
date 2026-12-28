@@ -11,9 +11,10 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.qwen2 import Qwen2Adapter
+from flexengine.execution.state import BatchExecution, ExecutionState
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.scheduler.policies import Chunk
 
 
 class FakeRMS(nn.Module):
@@ -90,21 +91,22 @@ def independent_reference(model, ids):
 def test_qwen_synthetic_logits_full_incremental_and_multi():
     torch.manual_seed(19)
     model=FakeQwen().eval()
-    adapter=Qwen2Adapter(model,"cpu", attention_backend="blockwise")
+    adapter=QwenAdapter(model,"cpu", attention_backend="blockwise")
     cache=PagedKVCache(CacheLayout(2,40,4,2,8))
+    batch = BatchExecution(ExecutionState())
     a=[2,5,3,8,9,4,7,12,10]
     b=[16,8,9,2]
     cache.reserve("a",len(a))
     cache.reserve("b",len(b))
     with torch.no_grad():
-        got=adapter.forward([Chunk("a",a,0),Chunk("b",b,0)],cache)
+        got=adapter.forward([Chunk("a",a,0),Chunk("b",b,0)],cache,batch)
         torch.testing.assert_close(got[0],independent_reference(model,a),atol=1e-5,rtol=1e-5)
         torch.testing.assert_close(got[1],independent_reference(model,b),atol=1e-5,rtol=1e-5)
         cache.free_request("a")
         cache.reserve("a",len(a))
-        adapter.forward([Chunk("a",a[:3],0)],cache)
-        adapter.forward([Chunk("a",a[3:8],3)],cache)
-        last=adapter.forward([Chunk("a",a[8:],8)],cache)[0]
+        adapter.forward([Chunk("a",a[:3],0)],cache,batch)
+        adapter.forward([Chunk("a",a[3:8],3)],cache,batch)
+        last=adapter.forward([Chunk("a",a[8:],8)],cache,batch)[0]
         torch.testing.assert_close(last,independent_reference(model,a),atol=1e-5,rtol=1e-5)
         cache.assert_invariants()
 
@@ -113,7 +115,7 @@ def test_qwen_accepts_transformers_default_rope_metadata():
     model = FakeQwen().eval()
     model.config.rope_scaling = {"rope_theta": model.config.rope_theta, "rope_type": "default"}
 
-    Qwen2Adapter(model, "cpu")
+    QwenAdapter(model, "cpu")
 
 
 def test_qwen_reads_theta_from_transformers_default_rope_metadata():
@@ -121,7 +123,7 @@ def test_qwen_reads_theta_from_transformers_default_rope_metadata():
     del model.config.rope_theta
     model.config.rope_scaling = {"rope_theta": 1000000.0, "rope_type": "default"}
 
-    adapter = Qwen2Adapter(model, "cpu")
+    adapter = QwenAdapter(model, "cpu")
 
     expected = 1.0 / 1000000.0 ** (torch.arange(0, adapter.dim, 2).float() / adapter.dim)
     torch.testing.assert_close(adapter.inv_freq, expected)
@@ -132,4 +134,30 @@ def test_qwen_rejects_actual_rope_scaling():
     model.config.rope_scaling = {"factor": 2.0, "rope_type": "linear"}
 
     with pytest.raises(ValueError, match="RoPE scaling is not implemented"):
-        Qwen2Adapter(model, "cpu")
+        QwenAdapter(model, "cpu")
+
+
+def test_explicit_sampling_and_static_decode_preserve_row_alignment():
+    torch.manual_seed(61)
+    adapter = QwenAdapter(FakeQwen(), "cpu", attention_backend="blockwise")
+    layout = CacheLayout(2, 4, 4, 2, 8)
+    cache = PagedKVCache(layout)
+    cache.k.zero_()
+    cache.v.zero_()
+    cache.reserve("a", 4)
+    cache.reserve("b", 4)
+    initial = [Chunk("a", [2, 3], 0), Chunk("b", [4, 5], 0)]
+    logits = adapter.forward(initial, cache, BatchExecution(ExecutionState(), (1,)))
+    assert logits[0] is None and not hasattr(cache, "sampling_rows")
+    torch.testing.assert_close(logits[1], independent_reference(adapter.model, [4, 5]), atol=1e-5, rtol=1e-5)
+    padded_page = cache.tables["b"][0]
+    for tensor in (cache.k, cache.v):
+        tensor[:, padded_page, 2].fill_(23.0)
+    result = adapter.decode_static(
+        torch.tensor([6, 7]), torch.tensor([2, 2]),
+        torch.tensor([cache.tables["a"], cache.tables["b"]]), torch.tensor([True, False]), cache,
+    )
+    torch.testing.assert_close(result[0], independent_reference(adapter.model, [2, 3, 6]), atol=1e-5, rtol=1e-5)
+    assert not torch.count_nonzero(result[1])
+    for tensor in (cache.k, cache.v):
+        assert (tensor[:, padded_page, 2] == 23.0).all()

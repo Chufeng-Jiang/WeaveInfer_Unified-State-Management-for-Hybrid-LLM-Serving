@@ -83,10 +83,10 @@
 
 ## 3.3 实现细节
 
-- [成本预测](../src/flexengine/engine/scheduler/cost.py) 以权重、KV 读取、循环状态读写和 GPU 属性估算初始耗时，硬件参数缺失时使用保守常数。按预填充量、预填充与解码序列数及平均上下文分桶，记录实际与初始耗时的比值。预填充、解码和混合执行各自排除第一次观测，之后每桶保留最近 64 个样本。在桶内估算 P50、P95 和置信度，空桶只借用同类批次。连续两个各 100 步的窗口低估率均超过 15% 时，回退到解码优先。可用 `--cost-profile <engine-trace>` 导入同模型、同 GPU 和兼容配置的历史记录。
-- [动态预填充](../src/flexengine/engine/scheduler/state_aware.py) 遵守用户配置的硬上限。没有活跃解码时可以放宽到 512 或 1,024 token，前提是单请求和整批预算都允许。混合执行根据解码并发和剩余时限切换 256、128、64、32 等上限，用整批 P95 和置信度检查能否容纳，必要时缩小或延后。每八步或首字超时时为最老的预填充争取一次执行机会。超时的被抢占请求无法重新放入 KV 时，暂停补入新请求，待已有请求释放空间后优先重放。
-- [自动控制器](../src/flexengine/engine/scheduler/controller.py) 每步准入前根据排队量、解码并发、KV 占用、近期前缀命中和剩余时限，在 FCFS、解码优先、状态感知、显存感知和 SLO 感知之间切换。默认平滑窗口为 8 步、最少驻留 4 步。KV 压力模式使用 85% 进入和 70% 退出阈值，时限紧急和预测失准可以立即切换。可通过 `--policy-window` 和 `--policy-min-dwell` 调整。
-- [运行时](../src/flexengine/engine/runtime.py) 在健康接口和步日志中记录估计、切换原因、分块和资源状态。使用 CUDA Graph 的稠密模型在准入前扣除图运行预留的 KV 页，避免请求永久等待。两款 Qwen3.5 混合模型关闭了 CUDA Graph。
+- [成本预测](../src/scheduler/cost_model/model.py) 以权重、KV 读取、循环状态读写和 GPU 属性估算初始耗时，硬件参数缺失时使用保守常数。按预填充量、预填充与解码序列数及平均上下文分桶，记录实际与初始耗时的比值。预填充、解码和混合执行各自排除第一次观测，之后每桶保留最近 64 个样本。在桶内估算 P50、P95 和置信度，空桶只借用同类批次。连续两个各 100 步的窗口低估率均超过 15% 时，回退到解码优先。可用 `--cost-profile <engine-trace>` 导入同模型、同 GPU 和兼容配置的历史记录。
+- [动态预填充](../src/scheduler/state_aware.py) 遵守用户配置的硬上限。没有活跃解码时可以放宽到 512 或 1,024 token，前提是单请求和整批预算都允许。混合执行根据解码并发和剩余时限切换 256、128、64、32 等上限，用整批 P95 和置信度检查能否容纳，必要时缩小或延后。每八步或首字超时时为最老的预填充争取一次执行机会。超时的被抢占请求无法重新放入 KV 时，暂停补入新请求，待已有请求释放空间后优先重放。
+- [自动控制器](../src/scheduler/controller.py) 每步准入前根据排队量、解码并发、KV 占用、近期前缀命中和剩余时限，在 FCFS、解码优先、状态感知、显存感知和 SLO 感知之间切换。默认平滑窗口为 8 步、最少驻留 4 步。KV 压力模式使用 85% 进入和 70% 退出阈值，时限紧急和预测失准可以立即切换。可通过 `--policy-window` 和 `--policy-min-dwell` 调整。
+- [运行时](../src/engine/runtime.py) 在健康接口和步日志中记录估计、切换原因、分块和资源状态。使用 CUDA Graph 的稠密模型在准入前扣除图运行预留的 KV 页，避免请求永久等待。两款 Qwen3.5 混合模型关闭了 CUDA Graph。
 
 ## 复现与验证
 
@@ -109,7 +109,7 @@ done
 FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -q -s tests/gpu/test_scheduler_v33.py
 ```
 
-[对照运行器](../src/flexengine/research/experiments/compare_versions.py) 从指定基线和当前工作区分别启动服务。[汇总工具](../src/flexengine/research/analysis/compare_versions.py) 输出 `per_run.csv` 和 `aggregate.csv`。[逐步回放工具](../src/flexengine/research/analysis/replay_cost.py) 使用同型号 GPU 读取设备属性，通过 meta 模型取得参数字节数，无需再次执行模型前向，输出 `cost_replay.csv`。本次实测原始数据位于本地及远端工程目录的 `results/compare-33` 与 `results/compare-33-pressure`，原始日志由 Git 忽略，本文链接的汇总表保存在 docs 下。
+[对照运行器](../src/research/experiments/compare_versions.py) 从指定基线和当前工作区分别启动服务。[汇总工具](../src/research/analysis/compare_versions.py) 输出 `per_run.csv` 和 `aggregate.csv`。[逐步回放工具](../src/research/analysis/replay_cost.py) 使用同型号 GPU 读取设备属性，通过 meta 模型取得参数字节数，无需再次执行模型前向，输出 `cost_replay.csv`。本次实测原始数据位于本地及远端工程目录的 `results/compare-33` 与 `results/compare-33-pressure`，原始日志由 Git 忽略，本文链接的汇总表保存在 docs 下。
 
 本地非 GPU 测试 273 项通过。远端显式枚举 unit、integration 和 gpu 下的测试，开启各模型测试开关后共 305 项通过，另有两条依赖弃用警告。3.3 专项 GPU 测试在 4B 和 9B 各用 3 条并发输入、每条 4 个贪心 token。两款模型的 `state_aware` 和 `auto` 输出 ID 逐项相同。测试将控制窗口和驻留步数临时设为 2，两款模型都从 FCFS 转入解码优先，重新加载历史记录时均剔除 2 个冷启动步、导入 2 个稳态步。该用例验证调度和重放一致性，未测量综合生成质量。
 

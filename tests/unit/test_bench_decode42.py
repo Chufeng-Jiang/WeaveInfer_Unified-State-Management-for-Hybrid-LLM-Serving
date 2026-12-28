@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+from flexengine.execution.state import ExecutionState
+
 script = run_path(str(Path(__file__).resolve().parents[2] / "scripts" / "bench_decode42.py"))
 
 
@@ -69,9 +71,9 @@ def test_trial_brackets_real_replays_without_counting_warmup(monkeypatch, fallba
 
     graphs = SimpleNamespace(bucket_for=lambda _: 4, _graphs={4: captured}, forward=forward,
                              stats=dict, stats_delta=lambda _: {"fallbacks": 0, "replays": len(replays)})
-    engine = SimpleNamespace(graph_manager=graphs, hybrid_state=state, cache=SimpleNamespace(recurrent=live),
+    engine = SimpleNamespace(execution=ExecutionState(), graph_manager=graphs, hybrid_state=state, cache=SimpleNamespace(recurrent=live),
                              config=SimpleNamespace(max_num_batched_tokens=32),
-                             adapter=SimpleNamespace(forward=lambda chunks, cache: None))
+                             adapter=SimpleNamespace(forward=lambda chunks, cache, batch: None))
     args = SimpleNamespace(prefix=3, warmup=1, steps=2)
     tokens = [[0, 1, 2, 3, 4]] * 3
     if fallback:

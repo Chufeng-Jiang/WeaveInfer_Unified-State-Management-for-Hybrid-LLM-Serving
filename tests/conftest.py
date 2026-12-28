@@ -7,7 +7,7 @@ import types
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
 
 
@@ -31,7 +31,7 @@ class TinyAdapter:
         self.config = types.SimpleNamespace(eos_token_id=0)
         self.tokenizer = TinyTokenizer()
 
-    def forward(self, chunks, cache):
+    def forward(self, chunks, cache, batch):
         output = []
         for c in chunks:
             # Write real per-request KV pages for both layers, so resource and

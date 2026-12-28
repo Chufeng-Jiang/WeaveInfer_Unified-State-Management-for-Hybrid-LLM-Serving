@@ -9,10 +9,10 @@
 | 3.3.2 | 将 attention、linear、MLP、状态搬移和额外开销分别估计，再用实际 step 校准。支持硬件微基准和历史 profile 兼容性检查。 |
 | 3.4.0–3.4.2 | 中间 prefill 可跳过词表投影。Triton decode 直接读写状态槽，支持 Gated DeltaNet、卷积更新、归一化和门控。可切回原生执行并独立采集算子统计。 |
 | 3.4.3–3.4.4 | 纯 decode 可用 1/2/4/8/16 桶、动态槽号和块表，混合步与超出上限的批次走 eager。涵盖 OLMo Hybrid 和 Nemotron Mamba-2。历史实现与对照见 [3.4 报告](FLEXENGINE_3_4_CN.md) 和提交 `9a546c9`。 |
-| 3.5.0 | [冷热状态存储](../src/flexengine/engine/kv_cache/cold.py) 和 [快照管理](../src/flexengine/engine/kv_cache/checkpoints.py) 处理卸载、预取、恢复和失效。 |
+| 3.5.0 | [冷热状态存储](../src/memory/cold.py) 和 [快照管理](../src/memory/checkpoints.py) 处理卸载、预取、恢复和失效。 |
 | 3.5.1 | 支持 FP32、BF16 和带逐行 FP32 scale 的对称 INT8 冷递归状态。活动槽仍用 FP32。 |
-| 3.5.2 | [压缩前缀树](../src/flexengine/engine/kv_cache/radix.py) 跟踪精确 token 分支、快照和共享 KV 引用。按实际有机会回收的物理页选择淘汰对象。 |
-| 4.0 | [规划与分析](../src/flexengine/research/benchmark/production.py)、[受管服务](../src/flexengine/research/experiments/managed.py)、[批量执行](../src/flexengine/research/experiments/suite.py)、[引擎指标](../src/flexengine/research/analysis/production_engine.py) 和 [稳定性测试](../src/flexengine/research/experiments/soak.py) 使用同一套模型版本和工作负载定义。 |
+| 3.5.2 | [压缩前缀树](../src/memory/radix.py) 跟踪精确 token 分支、快照和共享 KV 引用。按实际有机会回收的物理页选择淘汰对象。 |
+| 4.0 | [规划与分析](../src/research/benchmark/production.py)、[受管服务](../src/research/experiments/managed.py)、[批量执行](../src/research/experiments/suite.py)、[引擎指标](../src/research/analysis/production_engine.py) 和 [稳定性测试](../src/research/experiments/soak.py) 使用同一套模型版本和工作负载定义。 |
 
 ### 冷热状态如何协作
 
@@ -49,7 +49,7 @@ flexengine serve --host 127.0.0.1 --model Qwen/Qwen3.5-4B --port 8080 \
 
 ## 3. 测试环境和口径
 
-- 单张 NVIDIA GeForce RTX 5090 32 GB，驱动 595.99.02。FlexEngine 使用 Python 3.12.16、PyTorch 2.14.1+cu130、Transformers 5.19.0。每次启动一个本地服务，以固定的 [模型修订号](../src/flexengine/inference/models/revisions.py) 加载 BF16 权重。使用流式 `/v1/completions` 和贪心解码。
+- 单张 NVIDIA GeForce RTX 5090 32 GB，驱动 595.99.02。FlexEngine 使用 Python 3.12.16、PyTorch 2.14.1+cu130、Transformers 5.19.0。每次启动一个本地服务，以固定的 [模型修订号](../src/models/revisions.py) 加载 BF16 权重。使用流式 `/v1/completions` 和贪心解码。
 - 4.0 使用 auto、硬件标定、Triton attention、选择性 LM Head、纯 decode CUDA Graph。混合模型另开槽索引 kernel、4 个 GPU 热快照、4 个 CPU FP32 冷快照和预取。每步预算 512，每请求预填充上限 256，页长 16，快照间隔 64，活动槽数等于并发上限。
 - 历史 3.2 使用 `d3df7eb` 的源代码、state_aware 和混合 eager 路径。此环境没有可选的 FLA 或 causal-conv1d，使用原生回退路径。版本差异包括调度、算子、图和缓存，不能全部归因于 3.5。
 - vLLM 0.36.0 和 SGLang 0.5.23 分别运行在独立环境。Qwen3.5 只测语言部分，递归状态指定 FP32，显存比例均为 0.80。vLLM 开 prefix caching，SGLang 用 Triton attention 并关闭 prefill graph。第三方引擎各自管理页池，低压设置不保证物理页数相同。中高压规划分别映射到字节和 token 上限，需另行验证实际分配。

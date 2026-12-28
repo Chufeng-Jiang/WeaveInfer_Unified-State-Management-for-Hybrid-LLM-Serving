@@ -42,10 +42,10 @@
 
 | 现有代码 | 已有能力与约束 | 该改哪里 |
 |---|---|---|
-| [模型适配器](../src/flexengine/inference/models/qwen2.py) | 9B 的 8 层全注意力写分页 KV，24 层线性注意力按请求调用 Transformers 模块，使用 DynamicCache | 保留参考路径，在状态读写边界接入槽位视图；先验证真实 dtype 和内存布局 |
-| [分配器](../src/flexengine/engine/kv_cache/allocator.py) 与 [前缀索引](../src/flexengine/engine/kv_cache/prefix.py) | KV 页引用计数，按完整块匹配，至少留一个 token 重算 logits；请求结束清除递归对象 | 统一管理页、卷积、递归状态的所有权；把缓存容量从条目数改成真实字节 |
-| [引擎](../src/flexengine/engine/runtime.py) 与 [调度器](../src/flexengine/engine/scheduler/policies.py) | 先准入再对运行队列排步；页不足时先回收空闲前缀，再按优先级和已缓存长度挑牺牲者，清零重算；9B 拒绝前缀复用和图回放 | 在准入前取得恢复代价，估算可实际释放的页数，保留旧策略作为对照 |
-| [客户端](../src/flexengine/research/benchmark/runner.py) | 已有闭环、Poisson 和轨迹文件。信号量在发送计时前获取，非空 SSE 文本被计为 token，公共前缀长度按句子近似 | 增加绝对到达时刻、客户端等待、引擎 token 事件、实际分词与最长公共前缀统计 |
+| [模型适配器](../src/models/qwen/adapter.py) | 9B 的 8 层全注意力写分页 KV，24 层线性注意力按请求调用 Transformers 模块，使用 DynamicCache | 保留参考路径，在状态读写边界接入槽位视图；先验证真实 dtype 和内存布局 |
+| [分配器](../src/memory/allocator.py) 与 [前缀索引](../src/memory/prefix.py) | KV 页引用计数，按完整块匹配，至少留一个 token 重算 logits；请求结束清除递归对象 | 统一管理页、卷积、递归状态的所有权；把缓存容量从条目数改成真实字节 |
+| [引擎](../src/engine/runtime.py) 与 [调度器](../src/scheduler/policies.py) | 先准入再对运行队列排步；页不足时先回收空闲前缀，再按优先级和已缓存长度挑牺牲者，清零重算；9B 拒绝前缀复用和图回放 | 在准入前取得恢复代价，估算可实际释放的页数，保留旧策略作为对照 |
+| [客户端](../src/research/benchmark/runner.py) | 已有闭环、Poisson 和轨迹文件。信号量在发送计时前获取，非空 SSE 文本被计为 token，公共前缀长度按句子近似 | 增加绝对到达时刻、客户端等待、引擎 token 事件、实际分词与最长公共前缀统计 |
 | [现有实验矩阵](../data/config/qwen3_matrix.json) | 47 个配置，E1 覆盖四个模型，E2–E6 使用 Qwen3-4B | 保留历史矩阵，新增独立 H 系列，禁止覆盖旧报告 |
 
 ### 2.1 哪些机制已有先例
@@ -108,7 +108,7 @@ flowchart TD
 
 ## 4. 三项核心机制与实现顺序
 
-以下文件和接口均为拟新增项，路径相对于 `src/flexengine/`。每项都保留参考路径，便于定位收益来源。
+以下文件和接口均为拟新增项，路径相对于 `src/`。每项都保留参考路径，便于定位收益来源。
 
 ### 4.1 混合状态池与原子准入
 

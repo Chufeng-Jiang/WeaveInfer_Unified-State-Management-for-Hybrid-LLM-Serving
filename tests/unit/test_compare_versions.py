@@ -29,9 +29,11 @@ def _fixture(root, variant, repeat=1):
     }
     command = ["serve", "--model", MODEL, "--policy", policy, "--model-revision", "fixed", "--attention", "triton"]
     api = experiment.VERSIONS[version]
-    if version in ("v332", "v34", "v34g"):
-        config.update(cuda_graph=version == "v34g", hybrid_kernels=True, selective_lm_head=True,
+    if version.removesuffix("g") in ("v332", "v34", "v42", "v50"):
+        config.update(cuda_graph=version.endswith("g"), hybrid_kernels=True, selective_lm_head=True,
                       cost_microbench=True, batched_decode=True)
+    if version.removesuffix("g") in ("v42", "v50"):
+        config.update(packed_prefill=True)
     _write(folder / "server.json", {"version": api, "command": command})
     _write(engine / "run_metadata.json", {
         "config": config, "model": MODEL, "model_revision": "fixed", "trace_identity": IDENTITY,
@@ -54,8 +56,8 @@ def _fixture(root, variant, repeat=1):
             "step": i, "running": int(i not in (2, 4, 6, 7)), "waiting": 0, "policy": policy,
             "attention": "triton", "predicted_ms": predicted, "gpu_ms": actual,
         }
-        if version in ("v34", "v34g"):
-            step.update(hybrid_kernel_steps=i, cuda_graph_delta={"replays": int(version == "v34g")})
+        if config.get("hybrid_kernels"):
+            step.update(hybrid_kernel_steps=i, cuda_graph_delta={"replays": int(config["cuda_graph"])})
         if version != "v32":
             step["predicted_p50_ms"] = predicted - (2 if i != 7 else 1)
         steps.append(step)
@@ -184,21 +186,37 @@ def matrices(tmp_path, monkeypatch):
     return args, calls, source, other
 
 
-def test_three_versions_rotate_in_source_order_and_share_legacy_trace(tmp_path, matrices, monkeypatch):
+def test_three_versions_rotate_in_source_order_and_share_trace(tmp_path, matrices):
     args, calls, source, other = matrices
     trace_path = tmp_path / "report" / "workload.json"
-    monkeypatch.setattr(experiment, "__version__", "3.3.0")
-    experiment.main([*args, "--rounds", "1"])
-    assert calls == [(source, "v32_state_aware", 1), (experiment.ROOT, "v33_state_aware", 1),
-                     (experiment.ROOT, "v33_auto", 1)]
+    args = [*args, "--baseline-33", str(other)]
+    experiment.main([*args, "--rounds", "1", "--variants", "v32_state_aware", "v33_state_aware", "v33_auto"])
+    assert calls == [(source, "v32_state_aware", 1), (other, "v33_state_aware", 1), (other, "v33_auto", 1)]
     old = trace_path.read_bytes()
     assert json.loads(old)["trace_identity"] == "hybrid-scheduler-v33-mixed-24"
     calls.clear()
-    monkeypatch.setattr(experiment, "__version__", "3.3.1")
-    experiment.main([*args, "--baseline-33", str(other)])
+    experiment.main([*args, "--variants", "v32_state_aware", "v33_auto", "v50_auto"])
     assert trace_path.read_bytes() == old
-    order = [(source, "v32_state_aware"), (other, "v33_auto"), (experiment.ROOT, "v331_auto")]
+    order = [(source, "v32_state_aware"), (other, "v33_auto"), (experiment.ROOT, "v50_auto")]
     assert calls == [(path, variant, i + 1) for i in range(3) for path, variant in order[i:] + order[:i]]
+
+
+def test_current_and_frozen_sources_use_separate_graph_variants(matrices):
+    args, calls, source, _ = matrices
+    experiment.main(["--baseline-42", str(source), *args[2:], "--rounds", "1"])
+    assert calls == [
+        (source, "v42_auto", 1), (source, "v42g_auto", 1),
+        (experiment.ROOT, "v50_auto", 1), (experiment.ROOT, "v50g_auto", 1),
+    ]
+
+
+def test_missing_current_checkout_is_actionable(matrices, tmp_path, monkeypatch, capsys):
+    args, calls, _, _ = matrices
+    monkeypatch.setattr(experiment, "ROOT", tmp_path)
+    with pytest.raises(SystemExit):
+        experiment.main(args)
+    assert "current FlexEngine checkout" in capsys.readouterr().err
+    assert calls == []
 
 
 def test_long_replay_has_independent_trace_and_selected_sources(tmp_path, matrices):
@@ -239,7 +257,10 @@ def test_patch_requires_exact_api_version(tmp_path):
         compare(tmp_path)
 
 
-def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, monkeypatch):
+@pytest.mark.parametrize("variant", ["v50_auto", "v50g_auto"])
+def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, monkeypatch, variant):
+    from flexengine.serving.cli.server import build_parser
+
     commands = []
     probe = MagicMock()
     probe.return_value.__enter__.return_value.connect_ex.return_value = 1
@@ -259,7 +280,7 @@ def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, m
         "--models",
         MODEL,
         "--variants",
-        "v32_state_aware",
+        variant,
         "--rounds",
         "1",
     ]
@@ -271,6 +292,10 @@ def test_active_slots_change_only_the_two_server_limits_and_trace_id(tmp_path, m
         trace = json.loads((output / "workload.json").read_text())
         traces.append(trace)
         command = commands[-1]
+        parsed = build_parser().parse_args(command[3:])
+        assert parsed.cuda_graph == variant.startswith("v50g")
+        assert parsed.hybrid_kernels and parsed.packed_prefill and parsed.selective_lm_head
+        assert parsed.cost_microbench and parsed.batched_decode and parsed.policy == "auto"
         for option in ("--max-num-seqs", "--hybrid-state-slots"):
             index = command.index(option) + 1
             assert command[index] == str(limit)
@@ -296,9 +321,10 @@ def test_hybrid_runs_use_distinct_sources_and_the_same_trace(matrices, monkeypat
         experiment.main(["--baseline-331", str(source), *args[2:], "--variants", "v332_auto"])
 
 
-def test_graph_measurements_must_include_a_replay_after_warmup(tmp_path):
-    _fixture(tmp_path, "v34_auto")
-    run = _fixture(tmp_path, "v34g_auto")
+@pytest.mark.parametrize(("baseline", "graph"), [("v34_auto", "v34g_auto"), ("v42_auto", "v50g_auto")])
+def test_graph_measurements_must_include_a_replay_after_warmup(tmp_path, baseline, graph):
+    _fixture(tmp_path, baseline)
+    run = _fixture(tmp_path, graph)
     assert len(compare(tmp_path)[1]) == 2
     trace = run / "engine-trace" / "steps.jsonl"
     steps = list(map(json.loads, trace.read_text().splitlines()))

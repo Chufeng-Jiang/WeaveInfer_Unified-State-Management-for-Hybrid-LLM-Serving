@@ -59,7 +59,7 @@
 
 第一轮 4B 两版的前缀命中率均为 98.4%。9B 初次 4.1 的三次独立启动命中率分别为 36.6%、98.4% 和 98.4%。第一次启动时，第 853 步的调度耗时为 237.60 ms，热恢复成本估计从 0.54 跳至 44.30 ms，之后保持不变。自适应策略一旦认为重算更便宜，就会跳过同一条前缀的所有后续恢复，无法再得到新的恢复样本。
 
-[恢复成本更新](../src/flexengine/engine/kv_cache/checkpoints.py) 现在对自适应热快照单独处理极端耗时。若超过 4 ms 且超过当前估计的 8 倍，先等待下一次恢复确认。若连续出现则仍按 20% 权重更新。正常样本照常更新。指标 `restore_spike_deferrals` 记录推迟采纳的次数。这个机制影响后续路由决策，无法消除当次停顿。[回归测试](../tests/integration/test_hybrid_runtime.py) 重放单次尖峰并验证热点分支仍命中，连续慢恢复时仍会切回重算。
+[恢复成本更新](../src/memory/checkpoints.py) 现在对自适应热快照单独处理极端耗时。若超过 4 ms 且超过当前估计的 8 倍，先等待下一次恢复确认。若连续出现则仍按 20% 权重更新。正常样本照常更新。指标 `restore_spike_deferrals` 记录推迟采纳的次数。这个机制影响后续路由决策，无法消除当次停顿。[回归测试](../tests/integration/test_hybrid_runtime.py) 重放单次尖峰并验证热点分支仍命中，连续慢恢复时仍会切回重算。
 
 修正后按同一计划重新启动六个独立进程。命中率按正式请求计算，健康检查中的累计推迟次数包括预热。
 
@@ -78,11 +78,11 @@
 
 4.0 已将通用 MLP 和注意力投影合并，混合步里的 Gated DeltaNet 仍对每条预填充请求单独调用原生路径。9B 的 4.0 基线共有 2,001 个混合步，耗费 183.70 GPU 秒，占测量步 GPU 时间的 75.78%。如果只优化纯解码图回放，就无法减少这部分开销。
 
-1. [批次映射](../src/flexengine/inference/models/linear_state.py) 在提交 GPU 写入前检查 slot 唯一性、当前状态、页边界和写入页的私有性。按请求记录首 token、长度、槽号和是否已有历史。页表只在设备上按 token 展开一次，供所有层复用。
-2. [Triton 卷积和递归](../src/flexengine/inference/kernels/packed_qwen.py) 将不同长度的预填充和单 token 解码共用一组 QKV、门控和输出投影。卷积读取旧历史后单独提交尾部更新，避免尚未计算的 token 看到新历史。每个递归程序只负责一个请求、一个头和一块独立的 FP32 状态，在该请求内部按时间顺序更新。新槽从零开始，已有历史直接从原槽读取。
-3. [Qwen 适配器](../src/flexengine/inference/models/qwen2.py) 先散写私有 KV，再用各 token 的绝对位置做因果掩码和输出门控。保留选择性 LM Head，避免中间块或重放重复采样。纯解码仍可走原有 CUDA Graph。
-4. [成本估计](../src/flexengine/engine/scheduler/cost_operators.py) 为共享执行计一次 mixer 启动开销，仍按请求估计状态流量。校准时检查 `packed_prefill`，避免旧路径的耗时污染新分桶。[调度器](../src/flexengine/engine/scheduler/state_aware.py) 在 ITL 剩余时间达到目标的 75% 时，允许 4 条及以上解码请求搭配最长 128 token 的预填充块。保留 P95 预算、请求上限、页余量和防饥饿逻辑。
-5. [贪心采样](../src/flexengine/engine/sampling/sampler.py) 对连续的词表行复用原有存储，统一归约并一次读取 token ID。分散的结果只合并标量 ID。随机采样保留每请求 RNG，已经越过提示边界的解码跳过快照检查。
+1. [批次映射](../src/models/linear_state.py) 在提交 GPU 写入前检查 slot 唯一性、当前状态、页边界和写入页的私有性。按请求记录首 token、长度、槽号和是否已有历史。页表只在设备上按 token 展开一次，供所有层复用。
+2. [Triton 卷积和递归](../src/kernels/deltanet/packed_qwen.py) 将不同长度的预填充和单 token 解码共用一组 QKV、门控和输出投影。卷积读取旧历史后单独提交尾部更新，避免尚未计算的 token 看到新历史。每个递归程序只负责一个请求、一个头和一块独立的 FP32 状态，在该请求内部按时间顺序更新。新槽从零开始，已有历史直接从原槽读取。
+3. [Qwen 适配器](../src/models/qwen/adapter.py) 先散写私有 KV，再用各 token 的绝对位置做因果掩码和输出门控。保留选择性 LM Head，避免中间块或重放重复采样。纯解码仍可走原有 CUDA Graph。
+4. [成本估计](../src/scheduler/cost_model/operators.py) 为共享执行计一次 mixer 启动开销，仍按请求估计状态流量。校准时检查 `packed_prefill`，避免旧路径的耗时污染新分桶。[调度器](../src/scheduler/state_aware.py) 在 ITL 剩余时间达到目标的 75% 时，允许 4 条及以上解码请求搭配最长 128 token 的预填充块。保留 P95 预算、请求上限、页余量和防饥饿逻辑。
+5. [贪心采样](../src/execution/sampling/sampler.py) 对连续的词表行复用原有存储，统一归约并一次读取 token ID。分散的结果只合并标量 ID。随机采样保留每请求 RNG，已经越过提示边界的解码跳过快照检查。
 
 ### 修正恢复成本前的服务 GPU 时间
 

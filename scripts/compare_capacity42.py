@@ -13,8 +13,8 @@ import json
 import math
 from pathlib import Path
 
-from flexengine.inference.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production import _verify_requests
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.research.benchmark.production import verify_requests
 from flexengine.research.benchmark.production_http import summarize
 from flexengine.research.benchmark.production_workload import DIMENSIONS, Case
 
@@ -75,7 +75,7 @@ def audit_round(root, report, trial, server_index):
     original = capacity.read(folder / "summary.json")
     match(original, trial, original.keys())
     rows = read_lines(folder / "requests.jsonl")
-    _verify_requests(rows, workload, trial, folder)
+    verify_requests(rows, workload, trial, folder)
     match(workload, trial, ("arrival_window_s",))
     measured = summarize(rows, trial["wall_s"], trial["arrival_window_s"])
     match(measured, trial, measured.keys())

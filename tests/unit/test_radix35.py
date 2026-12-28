@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.kv_cache.radix import RadixTree, eviction_group, utility
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.memory.radix import RadixTree, eviction_group, utility
 
 
 def _matches(tree, tokens):

@@ -1,16 +1,18 @@
 """FLEX_RUN_SCHEDULER_TESTS=1 pytest -s tests/gpu/test_batched_qwen331.py"""
 import gc
 import os
+from dataclasses import replace
 from itertools import pairwise
 
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.registry import load_adapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.execution.state import BatchExecution
+from flexengine.models.registry import load_adapter
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
@@ -25,10 +27,10 @@ PROMPTS = {
 
 
 def _forward(engine, chunks, batched):
-    engine.cache.batched_decode = batched
+    assert engine.execution.capabilities.batched_decode is batched
     manager = engine.hybrid_state
     leases = [manager.try_reserve(c.request_id, c.start + len(c.input_ids)) for c in chunks]
-    output = torch.stack(engine.adapter.forward(chunks, engine.cache))
+    output = torch.stack(engine.adapter.forward(chunks, engine.cache, BatchExecution(engine.execution)))
     for lease in leases:
         manager.commit(lease)
     manager.assert_invariants()
@@ -147,7 +149,7 @@ def test_three_reordered_decode_rows_match_unbatched(model):
     config = EngineConfig(model=model, model_revision=revision, attention_backend="triton",
                           max_num_seqs=3, max_model_len=64, kv_num_blocks=12, kv_block_size=16,
                           hybrid_state_backend="pool", hybrid_state_slots=3, trace_steps=False)
-    reference = Engine(config, adapter)
+    reference = Engine(replace(config, batched_decode=False), adapter)
     candidate = Engine(config, adapter)
     try:
         ids = {key: adapter.tokenizer.encode(prompt, add_special_tokens=False) for key, prompt in PROMPTS.items()}
@@ -155,21 +157,21 @@ def test_three_reordered_decode_rows_match_unbatched(model):
         a, b, c = PROMPTS
         orders = [(a, b, c), (c, a, b), (b, c, a), (c, b, a)]
         addresses = {}
-        before = candidate.cache.batched_decode_steps
+        before = candidate.execution.batched_decode_steps
         for step, order in enumerate(orders):
             chunks = [
                 Chunk(key, ids[key][-1:], len(ids[key]) - 1) if step else Chunk(key, ids[key].copy(), 0)
                 for key in order
             ]
             expected = _forward(reference, chunks, batched=False)
-            assert candidate.cache.batched_decode_steps == before + max(0, step - 1)
+            assert candidate.execution.batched_decode_steps == before + max(0, step - 1)
             actual = _forward(candidate, chunks, batched=True)
-            assert candidate.cache.batched_decode_steps == before + step
+            assert candidate.execution.batched_decode_steps == before + step
             next_ids = _compare(reference, candidate, expected, actual, addresses, step)
             for key, token in zip(order, next_ids, strict=True):
                 ids[key].append(token)
-        assert candidate.cache.batched_decode_steps - before == 3
-        assert not reference.cache.batched_decode_steps
+        assert candidate.execution.batched_decode_steps - before == 3
+        assert not reference.execution.batched_decode_steps
         # Continue two independent rows, while replaying a multi-token
         # fragment in the third. The old batch order must not leak across rows.
         chunks = [Chunk(key, ids[key][-1:], len(ids[key]) - 1) for key in (b, a)]
@@ -177,9 +179,9 @@ def test_three_reordered_decode_rows_match_unbatched(model):
         expected = _forward(reference, chunks, batched=False)
         actual = _forward(candidate, chunks, batched=True)
         _compare(reference, candidate, expected, actual, addresses, "mixed")
-        assert candidate.cache.batched_decode_steps == 4
-        assert candidate.cache.mixed_decode_steps == 1
-        assert not reference.cache.batched_decode_steps
+        assert candidate.execution.batched_decode_steps == 4
+        assert candidate.execution.mixed_decode_steps == 1
+        assert not reference.execution.batched_decode_steps
         _paired_decode_timing(reference, candidate, chunks, expected)
     finally:
         _release(candidate)

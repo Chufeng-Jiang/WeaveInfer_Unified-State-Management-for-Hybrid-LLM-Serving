@@ -7,10 +7,10 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.inference.models.qwen2 import QwenAdapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.models.revisions import MODEL_REVISIONS
 
 pytestmark = [
     pytest.mark.gpu,

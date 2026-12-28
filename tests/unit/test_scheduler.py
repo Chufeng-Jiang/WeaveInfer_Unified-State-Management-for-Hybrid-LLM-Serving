@@ -1,7 +1,7 @@
 import pytest
 
-from flexengine.engine.scheduler.policies import Scheduler
-from flexengine.engine.scheduler.state import Request, State
+from flexengine.core.request import Request, State
+from flexengine.scheduler.policies import Scheduler
 
 
 def req(name, prompt, cached=0, generated=None):

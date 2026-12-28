@@ -5,13 +5,13 @@ from dataclasses import replace
 
 import pytest
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.research.benchmark.production_workload import Case
 from flexengine.research.experiments import suite
 from flexengine.research.experiments.managed import command
 from flexengine.serving.cli.server import apply_args, build_parser
 
-CASE = Case("Qwen/Qwen3.5-4B", "flex4", 4, 128, 32, 50, "burst", "low")
+CASE = Case("Qwen/Qwen3.5-4B", "flexengine", 4, 128, 32, 50, "burst", "low")
 
 
 def _cmd(tmp_path, case):
@@ -22,8 +22,8 @@ def test_server_selection_isolates_versions_and_config(tmp_path, monkeypatch):
     import os
 
     monkeypatch.setattr(os, "environ", {})
-    legacy = _cmd(tmp_path, replace(CASE, engine="flex32"))
-    assert "--cold-slots" not in legacy and "--no-cuda-graph" in legacy
+    with pytest.raises(ValueError, match="engine"):
+        replace(CASE, engine="flex32")
     for item in (CASE, replace(CASE, model="Qwen/Qwen3-4B")):
         cmd = _cmd(tmp_path, item)
         apply_args(build_parser().parse_args(cmd[3:]))

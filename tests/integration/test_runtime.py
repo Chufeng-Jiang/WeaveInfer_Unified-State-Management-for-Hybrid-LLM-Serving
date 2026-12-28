@@ -4,8 +4,9 @@ from queue import Empty
 
 from conftest import TinyAdapter
 
-from flexengine.engine.runtime import BusyError, Engine
-from flexengine.engine.scheduler.state import State
+from flexengine.core.errors import BusyError
+from flexengine.core.request import State
+from flexengine.engine.runtime import Engine
 
 
 def drain(req):

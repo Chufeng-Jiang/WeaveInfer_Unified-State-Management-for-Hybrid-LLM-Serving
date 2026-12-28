@@ -6,11 +6,12 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.qwen2 import QwenAdapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.execution.state import BatchExecution
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
@@ -21,7 +22,7 @@ pytestmark = [
 def _forward(engine, chunks):
     state = engine.hybrid_state
     leases = [state.try_reserve(c.request_id, c.start + len(c.input_ids)) for c in chunks]
-    logits = engine.adapter.forward(chunks, engine.cache)
+    logits = engine.adapter.forward(chunks, engine.cache, BatchExecution(engine.execution))
     for lease in leases:
         state.commit(lease)
     return torch.stack(logits)

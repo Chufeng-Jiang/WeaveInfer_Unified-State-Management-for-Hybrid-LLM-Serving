@@ -13,11 +13,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.qwen2 import QwenAdapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.execution.state import BatchExecution
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
@@ -52,7 +53,7 @@ def _step(engine, chunks, *, graph=False):
     leases = [manager.try_reserve(c.request_id, c.start + len(c.input_ids)) for c in chunks]
     start, stop = (torch.cuda.Event(enable_timing=True) for _ in range(2))
     start.record()
-    outputs = engine.graph_manager.forward(chunks) if graph else engine.adapter.forward(chunks, engine.cache)
+    outputs = engine.graph_manager.forward(chunks) if graph else engine.adapter.forward(chunks, engine.cache, BatchExecution(engine.execution))
     stop.record()
     for lease in leases:
         manager.commit(lease)
@@ -111,7 +112,7 @@ def _state_cosines(engines, keys):
 def _trial(engines, snapshots, suffixes, prefill):
     timings = [[], []]
     scores, tails, graphs, states = [], [], [], []
-    before = [e.cache.packed_prefill_steps for e in engines]
+    before = [e.execution.packed_prefill_steps for e in engines]
     for trial in range(WARMUP + TRIALS):
         # Rotate the prefill slots. The decode order differs from allocation order.
         order = [str((7 * i + trial * 3) % N) for i in range(N)]
@@ -144,7 +145,7 @@ def _trial(engines, snapshots, suffixes, prefill):
 
     report = {"model": engines[0].config.model, "decode": N - prefill, "prefill": prefill, "chunk": 64,
               "warmup": WARMUP, "trials": TRIALS, "baseline_ms": median(timings[0]), "packed_ms": median(timings[1]),
-              "packed_steps": engines[1].cache.packed_prefill_steps - before[1],
+              "packed_steps": engines[1].execution.packed_prefill_steps - before[1],
               "state_cos_min": torch.cat(states).amin().item()}
     for name, samples in (("mixed", scores), ("prefill", tails), ("graph", graphs)):
         agree, cosine, js = torch.cat(samples).unbind(1)
@@ -152,12 +153,12 @@ def _trial(engines, snapshots, suffixes, prefill):
                        name + "_cos_mean": cosine.mean().item(), name + "_cos_min": cosine.amin().item(),
                        name + "_js_mean": js.mean().item(), name + "_js_max": js.amax().item()})
     print("PACKED41", json.dumps(report, allow_nan=False), flush=True)
-    assert not engines[0].cache.packed_prefill_steps and before[0] == 0
+    assert not engines[0].execution.packed_prefill_steps and before[0] == 0
     assert report["packed_steps"] == WARMUP + TRIALS
     assert report["state_cos_min"] > 0.98
     if engines[1].config.model == "Qwen/Qwen3.5-4B":
-        assert engines[1].cache.grouped_prefill_steps > 0
-        assert engines[1].cache.chunk_graphs[64].replays > 0
+        assert engines[1].execution.grouped_prefill_steps > 0
+        assert engines[1].execution.chunk_graphs[64].replays > 0
         for name in ("mixed", "graph"):
             assert report[name + "_top1"] == report[name + "_rows"]
             assert report[name + "_cos_min"] > 0.99999

@@ -4,8 +4,8 @@ import json
 import pytest
 import torch
 
-from flexengine.engine.kv_cache.cold import ColdSnapshot, ColdStore
-from flexengine.engine.kv_cache.state_pool import StateLayout, StatePool
+from flexengine.memory.cold import ColdSnapshot, ColdStore
+from flexengine.memory.state_pool import StateLayout, StatePool
 
 
 def _pool():

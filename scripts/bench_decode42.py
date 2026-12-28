@@ -1,9 +1,9 @@
-"""Matched Qwen3.5 decode measurements on one GPU, compatible with 4.0, 4.1 and 4.2.
+"""Matched Qwen3.5 decode measurements on one GPU using the current FlexEngine API.
 
-    PYTHONPATH=src python scripts/bench_decode42.py --model Qwen/Qwen3.5-4B --output results/4b.json
+    python scripts/bench_decode42.py --model Qwen/Qwen3.5-4B --output results/4b.json
 
-Point PYTHONPATH at the desired source tree. Run versions sequentially in
-separate processes, alternating their order across independent repetitions.
+Use each checkout’s own script and environment. Run versions sequentially
+in separate processes, alternating their order across independent repetitions.
 Each process loads weights once. Rounds reset KV and recurrent state and
 shuffle the order of the active row counts using the same seed across builds.
 
@@ -28,12 +28,13 @@ from time import perf_counter_ns
 import torch
 
 from flexengine import __version__
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.qwen2 import QwenAdapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.execution.state import BatchExecution
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.models.revisions import MODEL_REVISIONS
 from flexengine.research.benchmark.statistics import percentile
+from flexengine.scheduler.policies import Chunk
 
 MODELS = ("Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B")
 TIMERS = ("graph", "gpu", "wall")
@@ -110,7 +111,7 @@ def prefill(engine, tokens, length):
     for start in range(0, len(tokens), group):
         chunks = [Chunk(str(i), tokens[i][:length], 0) for i in range(start, min(start + group, len(tokens)))]
         leases = [state.try_reserve(c.request_id, length) for c in chunks]
-        engine.adapter.forward(chunks, engine.cache)
+        engine.adapter.forward(chunks, engine.cache, BatchExecution(engine.execution))
         for lease in leases:
             state.commit(lease)
     torch.cuda.synchronize()

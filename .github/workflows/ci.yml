@@ -3,10 +3,22 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   tests:
     runs-on: ubuntu-latest
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      HF_HUB_OFFLINE: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install -e '.[dev]'
-      - run: pytest -q tests/unit tests/integration
+      - run: python -m pip install -e '.[dev,triton]'
+      - run: ruff check src scripts tests
+      - run: python -m pytest -q -m 'not gpu'
+      - name: Check installed package outside the checkout
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir dist
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          python -I "$GITHUB_WORKSPACE/scripts/check_install.py"
+          flexengine --help
+          flexengine benchmark run --config "$GITHUB_WORKSPACE/benchmarks/configs/phase1.json" --dry-run

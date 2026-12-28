@@ -4,7 +4,7 @@
 
 **RTX 5090 · 32,607 MiB（此前实例读数） · 单模型 BF16 文本推理**
 
-[返回系统升级方案](FLEXENGINE_HYBRID_SERVING_PLAN_CN.md)　｜　[当前适配器](../src/flexengine/inference/models/qwen2.py)　｜　[当前 GPU 测试](../tests/gpu/test_qwen3.py)
+[返回系统升级方案](FLEXENGINE_HYBRID_SERVING_PLAN_CN.md)　｜　[当前适配器](../src/models/qwen/adapter.py)　｜　[当前 GPU 测试](../tests/gpu/test_qwen3.py)
 
 ## 1. 当前进度与投入顺序
 
@@ -42,7 +42,7 @@
 | [Olmo-Hybrid-7B](https://huggingface.co/allenai/Olmo-Hybrid-7B/blob/main/config.json) | 13.84 | 120 | 52.73 | 16.13 | 18.12 |
 | [Nemotron Nano 9B v2](https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-9B-v2/blob/main/config.json) | 16.56 | 16 | 137.53 | 17.88 | 18.15 |
 
-- **KV** 每 token 字节数为 `全注意力层数 × 2 × KV 头数 × 头维度 × 2 字节`。页容量为 16 token。当前 [分配器](../src/flexengine/engine/kv_cache/allocator.py) 一次性创建 K/V 张量，应按已配置的页池计算，即使只提交一个短请求。
+- **KV** 每 token 字节数为 `全注意力层数 × 2 × KV 头数 × 头维度 × 2 字节`。页容量为 16 token。当前 [分配器](../src/memory/allocator.py) 一次性创建 K/V 张量，应按已配置的页池计算，即使只提交一个短请求。
 - **状态** 假设递归张量 FP32、卷积缓冲 BF16 保留四个位置。Qwen3.5-4B/9B 每线性层的两项分别为 `32 × 128 × 128 × 4` 和 `8192 × 4 × 2` 字节。乘 24 层为 49.5 MiB。OLMo 按 30 个 96 × 192 状态头计算，Nemotron 按 27 个 Mamba 块、128 个 80 × 128 状态头计算。后两者尚未实测，若后端使用 BF16 递归或不同的卷积缓冲区，必须重算。
 - **可用预算** 按此前设备读数 31.84 GiB，首轮假设为 CUDA 上下文、激活、临时张量、其他占用与安全余量合计预留 4 GiB，约剩 27.84 GiB。实际以空闲显存、预热与最大批次的测量替代。不要对同一底层存储重复加总 allocated 和 reserved。
 - **快照成本** 64 份额外的 49.5 MiB 状态副本就要约 3.09 GiB，尚未计算被固定的额外 KV 页。状态池、KV 页池的空闲空间不可默认互换。当前混合路径没有可用的前缀快照功能，相关预算为设计模拟。
@@ -56,7 +56,7 @@
 
 ## 3. 接入边界和本次验证
 
-**2026-12-28，单张 RTX 5090**　Python 3.12.16、PyTorch 2.14.1+cu130、Transformers 5.19.0。使用[固定版本](../src/flexengine/inference/models/revisions.py)，一次加载一个模型。正式测试采用 BF16、Triton 注意力、128 个 16-token 页，单次预填充上限 4 token。与 Transformers 对照的是同一提示词最后一个位置的 logits。显存列为每个独立测试期间的 PyTorch 分配峰值，包含参考前向，不能代替长上下文服务的容量测量。
+**2026-12-28，单张 RTX 5090**　Python 3.12.16、PyTorch 2.14.1+cu130、Transformers 5.19.0。使用[固定版本](../src/models/revisions.py)，一次加载一个模型。正式测试采用 BF16、Triton 注意力、128 个 16-token 页，单次预填充上限 4 token。与 Transformers 对照的是同一提示词最后一个位置的 logits。显存列为每个独立测试期间的 PyTorch 分配峰值，包含参考前向，不能代替长上下文服务的容量测量。
 
 | 模型 | logits 余弦相似度 | 首步 top-1 | 峰值 MiB | API 续写开头 |
 |---|---:|---|---:|---|
@@ -99,10 +99,10 @@ flexengine-run-warm-benchmarks --matrix "$out/warm.json" --output "$out/warm"
 
 | 原问题 | 实现与验证 |
 |---|---|
-| 正式和预热路径缺少启动超时 | [实验入口](../src/flexengine/research/experiments/runner.py) 复用同一个服务管理器，等待上限 300 秒，支持 FLEX_BENCH_PORT，健康检查、服务端与客户端对齐。启动超时测试断言清理子进程 |
-| 两个 4B 模型实验同名 | [矩阵](../src/flexengine/research/experiments/matrix.py) 使用模型短名并拒绝重复配置名。结果目录增加版本、配置与轨迹指纹。续跑需匹配完成标记、计量数和客户端产物，历史目录不覆盖 |
-| 空闲前缀占满页池后新请求停滞 | [引擎](../src/flexengine/engine/runtime.py) 在抢占前按 LRU 回收空闲缓存引用，以实际空闲页数决定停止。CPU 测试覆盖共享引用，4B 和 8B 的 4 页小池按 8、8、4 token 连续提交请求均成功 |
-| 只有 adaptive 限制单请求分块 | [调度器](../src/flexengine/engine/scheduler/policies.py) 四种策略均按剩余预算、单请求上限和剩余输入的最小值分块。fcfs 真实权重测试核对 4、8、12、16 和跨页进度。相同参数下 adaptive 与 decode_first 目前排序相同 |
+| 正式和预热路径缺少启动超时 | [实验入口](../src/research/experiments/runner.py) 复用同一个服务管理器，等待上限 300 秒，支持 FLEX_BENCH_PORT，健康检查、服务端与客户端对齐。启动超时测试断言清理子进程 |
+| 两个 4B 模型实验同名 | [矩阵](../src/research/experiments/matrix.py) 使用模型短名并拒绝重复配置名。结果目录增加版本、配置与轨迹指纹。续跑需匹配完成标记、计量数和客户端产物，历史目录不覆盖 |
+| 空闲前缀占满页池后新请求停滞 | [引擎](../src/engine/runtime.py) 在抢占前按 LRU 回收空闲缓存引用，以实际空闲页数决定停止。CPU 测试覆盖共享引用，4B 和 8B 的 4 页小池按 8、8、4 token 连续提交请求均成功 |
+| 只有 adaptive 限制单请求分块 | [调度器](../src/scheduler/policies.py) 四种策略均按剩余预算、单请求上限和剩余输入的最小值分块。fcfs 真实权重测试核对 4、8、12、16 和跨页进度。相同参数下 adaptive 与 decode_first 目前排序相同 |
 
 建议在上述回归之后增加模型能力清单与启动前容量校验。清单记录架构、每层类型、状态布局、可用后端、前缀与图回放能力、实测版本及测试级别。状态接口只暴露申请、估算、克隆、恢复、释放和字节统计，保留各模型的原生计算语义。OLMo 的配置中 rope_theta 为空，不能套用 Qwen 默认 10000 的回退逻辑。
 

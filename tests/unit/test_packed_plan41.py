@@ -4,11 +4,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.engine.scheduler.state_aware import StateAwareScheduler
-from flexengine.inference.models.linear_state import pack_rows
+from flexengine.core.config import EngineConfig
+from flexengine.execution.capabilities import ExecutionCapabilities
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.models.linear_state import pack_rows
+from flexengine.scheduler.policies import Chunk
+from flexengine.scheduler.state_aware import StateAwareScheduler
 from flexengine.serving.cli.server import apply_args, build_parser
 
 
@@ -48,17 +49,17 @@ def test_invalid_packed_writes_are_rejected_before_gpu_launch():
 def test_packed_admission_keeps_p95_guard_and_tight_itl_cap():
     cfg = EngineConfig(itl_slo_ms=200, prefill_chunk_size=256, max_model_len=2048)
     cache = PagedKVCache(CacheLayout(1, 64, 16, 1, 2))
-    cache.packed_prefill = True
+    features = ExecutionCapabilities(packed_prefill=True)
     cost = SimpleNamespace(family="qwen3_5_text", weights=16 * 2**30,
                            estimate=lambda p, *_: SimpleNamespace(confidence=0., p95_ms=2 * p))
-    planner = StateAwareScheduler(cfg, cost, cache, None)
+    planner = StateAwareScheduler(cfg, cost, cache, None, capabilities=features)
     assert planner._cap(14, 190) == 128
     assert planner._cap(14, 100) == 64
     assert planner._cap(14, 35) == 32
     assert planner._fit(128, 0, 14, 512, 15, 190, False) == 64
     assert not planner._fit(128, 0, 14, 512, 15, 15, False)
-    cache.packed_prefill = False
-    assert StateAwareScheduler(cfg, cost, cache, None)._cap(14, 190) == 64
+    planner = StateAwareScheduler(cfg, cost, cache, None, capabilities=ExecutionCapabilities())
+    assert planner._cap(14, 190) == 64
 
 
 def test_packed_prefill_is_opt_in_and_reversible(monkeypatch):

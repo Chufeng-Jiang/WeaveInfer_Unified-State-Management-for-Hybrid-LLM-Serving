@@ -1,74 +1,58 @@
-# FlexEngine 本地快速复现（RTX 3080 Ti / WSL2）
+# FlexEngine 5.0 快速开始
 
-## 第一步：解压并安装
+## 环境
+
+在 Linux 或 WSL2 下从仓库根目录执行。先为当前 GPU 安装兼容的 CUDA 版 PyTorch。Python 版本需至少 3.10。
 
 ```bash
-unzip FlexEngine_2_0_Source.zip
-cd FlexEngine
 nvidia-smi
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-# 首先确认当前 torch 是 CUDA 版，若不是从 https://pytorch.org/get-started/locally/ 安装。
-python -m pip install -e '.[dev]'
-python -c 'import torch; print(torch.__version__, torch.cuda.is_available())'
+python -m pip install -e '.[dev,triton]'
+flexengine check-env
 ```
 
-## 第二步：先跑测试（无需下载模型）
+由 4.x 升级时重新执行安装命令，以更新包映射和 CLI。源码现在直接位于 `src/core/`、`src/engine/` 等目录。仅使用[当前模块路径](ARCHITECTURE.md)。默认模型和实验使用[固定修订号](../src/models/revisions.py)，首次运行需要相应的 Hugging Face 权重或可用的本地缓存。
+
+## 启动服务
 
 ```bash
-CUDA_VISIBLE_DEVICES="" python -m pytest -q tests/unit tests/integration
-CUDA_VISIBLE_DEVICES="" python -m pytest -q tests/gpu/test_hf_parity.py -k tiny_random
+flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
+  --attention triton --policy auto --prefix-cache --checkpoint-policy adaptive \
+  --checkpoint-interval 64 --max-num-seqs 4 --hybrid-state-slots 4 \
+  --prefill-chunk-size 256 --token-budget 512 --trace-dir results/quickstart
 ```
 
-第一条测试应该无需 GPU，也不下载权重；第二条需要 `transformers`，但使用随机小模型，不下载权重。显式清空 `CUDA_VISIBLE_DEVICES` 可让 CPU 基线不受本机 CUDA 驱动状态影响。所有报告中的官方模型 parity 和 GPU benchmark 都要在你的设备上确认。
-
-## 第三步：下载官方权重并运行
+在另一个终端检查就绪状态并提交流式请求。
 
 ```bash
-FLEX_RUN_REAL_MODEL_TESTS=1 python -m pytest -q tests/gpu/test_hf_parity.py -k real_qwen
-
-# 两个 Proposal 目标模型的完整生成与 KV 回收
-FLEX_RUN_REAL_MODEL_TESTS=1 FLEX_MODEL=Qwen/Qwen2.5-0.5B-Instruct \
-  python -m pytest -q tests/gpu/test_real_generation.py -s
-FLEX_RUN_REAL_MODEL_TESTS=1 FLEX_MODEL=Qwen/Qwen2.5-1.5B-Instruct \
-  python -m pytest -q tests/gpu/test_real_generation.py -s
-
-# Terminal A：启动服务器
-FLEX_KV_NUM_BLOCKS=512 FLEX_MAX_MODEL_LEN=2048 \
-  flexengine serve --policy decode_first --attention blockwise \
-  --trace-dir results/local_3080ti
-
-# Terminal B：测试 HTTP SSE
-curl -s http://127.0.0.1:8000/healthz
+curl -fsS http://127.0.0.1:8080/readyz
+curl -N http://127.0.0.1:8080/v1/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Explain a KV cache in one sentence.","temperature":0,"max_tokens":32,"stream":true}'
+curl -fsS http://127.0.0.1:8080/healthz
 ```
 
-如果 GPU 显存不足，先将 `FLEX_KV_NUM_BLOCKS=512` 降为 `256`；如果速度非常慢（blockwise PyTorch 按页运行很多小 Kernel），换成 `--attention materialized` 运行对照。
+等待队列满时返回 429。工作线程异常退出时，服务会通知已有请求并拒绝新请求，健康与就绪检查均返回 503。若健康信息出现 `trace_error`，已有追踪文件可能不完整，排查磁盘和写入权限后重启服务并换用新的追踪目录。
 
-## 第四步：测性能并生成报告
+## 跑测试
 
 ```bash
-flexengine benchmark --workload w1 --concurrency 2 --requests 20 \
-  --output results/w1_c2
-cp results/local_3080ti/requests.jsonl results/w1_c2/requests.jsonl
-python -m flexengine.research.analysis.plots results/w1_c2 \
-  --output results/analysis --plots
+ruff check src scripts tests
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 python -m pytest -q -m 'not gpu'
 ```
 
-从 `results/analysis/RESULTS.md` 和 CSV 获取汇总结果。正式论文/面试不要用唯一一轮数据下性能结论，至少做 3–5 次重复，并准备 Nsight 截图。
-
-## 第五步：Profiling
+完整回归需独占一张容量足够的 GPU。先停止手动启动的服务，准备七款实验模型及 Qwen2.5 测试权重。按当前 PyTorch 与 CUDA 版本安装 FlashInfer，检查所有真实权重测试的通过和跳过计数。全量脚本显式传入测试文件，防止环境中的 pytest 自动发现规则漏掉部分用例。
 
 ```bash
-nsys profile --trace=cuda,nvtx,osrt --sample=none -o flex_nsys \
-  python -m flexengine.research.profiling.engine --steps 80 --batch-size 4
-
-python -m flexengine.research.profiling.pytorch --steps 12 --batch-size 2
-
-ncu --set full --target-processes all -o flex_ncu \
-  python -m flexengine.research.profiling.kernel --backend blockwise --seq-len 512
+python -m pip install -e '.[dev,triton,flashinfer]'
+bash scripts/test_all.sh -q
 ```
 
-## 完整实现范围说明
+## 跑基准
 
-当前实现已包含自研 Qwen2.5 eager forward、Scheduler、Paged KV、Prefix Cache、Triton/FlashInfer Paged Decode、CUDA Graph、SSE、Benchmark 和 Profiling。它是可复现的研究系统，不宣称替代或超越 vLLM。代码位于 `src/`，配置与环境快照位于 `data/`，日志位于 `logs/`，实验产物位于 `results/`。
+对正在运行的服务进行单次 HTTP 回放时使用 `flexengine benchmark replay --help`。在独立 GPU 上自动启动服务并进行矩阵测量时，先查看计划。下列命令不会加载模型。
+
+```bash
+flexengine benchmark run --config benchmarks/configs/phase1.json --dry-run
+```
+
+[单轮实验指南](../benchmarks/configs/README.md)说明如何开始、续跑、核验和生成报告。每次使用单独的运行目录。[4.2 的 RTX 5090 对照结果](RTX5090_phase1/README.md)保留原始版本标识，5.0 的测试结果不能用来推断吞吐差异。

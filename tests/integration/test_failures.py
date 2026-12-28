@@ -1,23 +1,25 @@
+import threading
 import time
+from contextlib import contextmanager
 from dataclasses import replace
 
 from conftest import TinyAdapter
 from fastapi.testclient import TestClient
 
+from flexengine.core.request import State
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.state import State
 from flexengine.serving.api.server import create_app
 
 
 class FailingAdapter(TinyAdapter):
-    def forward(self, chunks, cache):
+    def forward(self, chunks, cache, batch):
         raise RuntimeError("injected executor failure")
 
 
 class SlowAdapter(TinyAdapter):
-    def forward(self, chunks, cache):
+    def forward(self, chunks, cache, batch):
         time.sleep(0.03)
-        return super().forward(chunks, cache)
+        return super().forward(chunks, cache, batch)
 
 
 class CapturingEngine(Engine):
@@ -95,3 +97,41 @@ def test_closing_sse_stream_cancels_request_and_reclaims_blocks(conf):
             time.sleep(0.01)
         assert engine.last_request.state is State.CANCELLED
         assert engine.cache.used_blocks == 0
+
+
+def test_cancellation_waiting_during_forward_runs_before_next_batch(conf, monkeypatch):
+    entered = threading.Event()
+    announced = threading.Event()
+
+    class PausedAdapter(TinyAdapter):
+        def forward(self, chunks, cache, batch):
+            entered.set()
+            assert announced.wait(timeout=5)
+            return super().forward(chunks, cache, batch)
+
+    engine = Engine(conf, PausedAdapter())
+    pending = engine.cancellations.pending
+
+    @contextmanager
+    def notify_adapter():
+        with pending():
+            announced.set()
+            yield
+
+    monkeypatch.setattr(engine.cancellations, "pending", notify_adapter)
+    req = engine.submit("a", max_tokens=8)
+    engine.start()
+    try:
+        assert entered.wait(timeout=5)
+        assert engine.cancel(req.request_id)
+        assert req.state is State.CANCELLED
+        assert len(req.generated_ids) == 1
+        assert not engine.cache.used_blocks
+        assert not engine.cancel(req.request_id)
+        # A repeated cancellation must not prevent another forward.
+        other = engine.submit("b", max_tokens=1)
+        assert other.events.get(timeout=5).kind == "token"
+        assert other.events.get(timeout=5).kind == "done"
+        assert other.state is State.FINISHED
+    finally:
+        engine.stop()

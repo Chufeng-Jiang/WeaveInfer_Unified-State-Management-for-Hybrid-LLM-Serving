@@ -14,7 +14,7 @@ from flexengine.research.benchmark.production import Case, analyze, plan, run_ca
 from flexengine.research.benchmark.production_http import join_tokens
 from flexengine.research.benchmark.production_workload import DIMENSIONS, arrivals, prompts
 
-CASE = Case("Qwen/Qwen3.5-4B", "flex4", 4, 128, 32, 50, "burst", "low")
+CASE = Case("Qwen/Qwen3.5-4B", "flexengine", 4, 128, 32, 50, "burst", "low")
 
 
 class Words:
@@ -48,11 +48,11 @@ def test_exact_prefix_refuses_insufficient_vocabulary():
 
 def test_all_dimensions_and_pressure_filter(tmp_path):
     assert len(DIMENSIONS["model"]) == 7
-    assert set(DIMENSIONS["engine"]) == {"flex4", "flex32", "vllm", "sglang"}
-    assert CASE.id == "flex4-Qwen3.5-4B-c4-i128-o32-p50-burst-low"
+    assert set(DIMENSIONS["engine"]) == {"flexengine", "vllm", "sglang"}
+    assert CASE.id == "flexengine-Qwen3.5-4B-c4-i128-o32-p50-burst-low"
     assert [replace(CASE, pressure=p).kv_blocks for p in ("low", "medium", "high")] == [50, 32, 20]
     path = tmp_path / "matrix.jsonl"
-    args = {"model": ["Qwen/Qwen3-8B"], "engine": ["flex4", "sglang"], "concurrency": [1, 32],
+    args = {"model": ["Qwen/Qwen3-8B"], "engine": ["flexengine", "sglang"], "concurrency": [1, 32],
             "input_length": [8192], "output_length": [128], "prefix_share": [0], "arrival": ["poisson"],
             "pressure": ["low"]}
     assert plan(path, **args) == {"total": 4, "feasible": 2, "written": 4}

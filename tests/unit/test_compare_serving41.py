@@ -10,7 +10,7 @@ from runpy import run_path
 
 import pytest
 
-from flexengine.research.benchmark.production import _dump
+from flexengine.research.benchmark.production import canonical_json
 from flexengine.research.benchmark.production_http import summarize
 from flexengine.research.benchmark.production_workload import Case
 
@@ -22,16 +22,16 @@ RESOURCE_KEYS = script["RESOURCE_KEYS"]
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix == ".jsonl":
-        path.write_text("".join(_dump(r) + "\n" for r in data))
+        path.write_text("".join(canonical_json(r) + "\n" for r in data))
     else:
-        path.write_text(_dump(data))
+        path.write_text(canonical_json(data))
 
 
 def digest(data):
-    return hashlib.sha256(_dump(data).encode()).hexdigest()
+    return hashlib.sha256(canonical_json(data).encode()).hexdigest()
 
 
-def suite(root, *, independent=False, prompt="abc", fail=False, wall=2, engine="flex4"):
+def suite(root, *, independent=False, prompt="abc", fail=False, wall=2, engine="flexengine"):
     case = Case("Qwen/Qwen3.5-9B", engine, 2, 3, 2, 0, "burst", "low")
     cfg = dict.fromkeys(RESOURCE_KEYS, 8)
     cfg.update(model=case.model, model_revision="rev", dtype="bfloat16", max_num_seqs=2)

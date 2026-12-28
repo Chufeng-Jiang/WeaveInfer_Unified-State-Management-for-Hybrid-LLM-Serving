@@ -6,10 +6,11 @@ from dataclasses import replace
 import pytest
 import torch
 
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.qwen2 import QwenAdapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.execution.state import BatchExecution, ExecutionState
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("hybrid", [False, True])
@@ -31,12 +32,13 @@ def test_interleaved_qwen3(hybrid):
         base = Qwen3ForCausalLM(Qwen3Config(**args))
     adapter = QwenAdapter(base, "cpu")
     cache = PagedKVCache(CacheLayout(adapter.layers, 12, 4, 2, 16), device="cpu", dtype=torch.float32)
+    batch = BatchExecution(ExecutionState())
     prompts = {"a": [1, 2, 3, 4, 5, 6], "b": [9, 7, 5, 3, 2, 1]}
     for key in prompts:
         cache.reserve(key, 6)
     for start, end, order in [(0, 3, "ab"), (3, 5, "ba"), (5, 6, "ab")]:
         chunks = [Chunk(k, prompts[k][start:end], start) for k in order]
-        for k, out in zip(order, adapter.forward(chunks, cache)):
+        for k, out in zip(order, adapter.forward(chunks, cache, batch)):
             expected = base(torch.tensor([prompts[k][:end]]), use_cache=False).logits[0, -1]
             torch.testing.assert_close(out, expected, atol=2e-4, rtol=2e-4)
     for key in prompts:
@@ -64,7 +66,7 @@ def isolated_gpu_model():
 def test_official_qwen3(model):
     from fastapi.testclient import TestClient
 
-    from flexengine.engine.config import EngineConfig
+    from flexengine.core.config import EngineConfig
     from flexengine.engine.runtime import Engine
     from flexengine.serving.api.server import create_app
 
@@ -84,7 +86,7 @@ def test_official_qwen3(model):
             lease = engine.hybrid_state.try_reserve("ref", len(ids))
         else:
             engine.cache.reserve("ref", len(ids))
-        actual = adapter.forward([Chunk("ref", ids, 0)], engine.cache)[0]
+        actual = adapter.forward([Chunk("ref", ids, 0)], engine.cache, BatchExecution(engine.execution))[0]
         if adapter.hybrid:
             engine.hybrid_state.commit(lease)
             engine.hybrid_state.release("ref")
@@ -124,8 +126,8 @@ def test_official_qwen3(model):
 
 
 def _check_prefix_pressure(config, adapter):
+    from flexengine.core.request import State
     from flexengine.engine.runtime import Engine
-    from flexengine.engine.scheduler.state import State
 
     limited = replace(config, prefix_cache=True, cuda_graph=False, max_model_len=16,
                       kv_num_blocks=4, kv_block_size=4, prefill_chunk_size=16)

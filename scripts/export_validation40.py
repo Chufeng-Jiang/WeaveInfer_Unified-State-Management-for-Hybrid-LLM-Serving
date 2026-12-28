@@ -60,7 +60,7 @@ def slo_breakdown(folder, group):
 
 def study(root, logs, output):
     models = {"Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B"}
-    expected = {(m, "flex4") for m in DIMENSIONS["model"]}
+    expected = {(m, "flexengine") for m in DIMENSIONS["model"]}
     expected.update((m, e) for m in models for e in DIMENSIONS["engine"])
     rows, diagnostics, rounds, comparisons = [], [], [], []
     with tempfile.TemporaryDirectory() as scratch:
@@ -77,7 +77,7 @@ def study(root, logs, output):
                 require(stats["matched_pairs"] == 6 and stats["requests"] == 624, "pairing mismatch")
             elif study_name == "formal":
                 require(len(groups) == 2 and {r["model"] for r in groups} == models, "missing formal group")
-                require(all(r["engine"] == "flex4" and r["formal"] and r["independent_servers"] and r["repeats"] == 3
+                require(all(r["engine"] == "flexengine" and r["formal"] and r["independent_servers"] and r["repeats"] == 3
                             and r["requests"] == 3000 for r in groups), "formal sample size mismatch")
             elif study_name == "rate":
                 require(len(groups) == 4 and stats["requests"] == 640

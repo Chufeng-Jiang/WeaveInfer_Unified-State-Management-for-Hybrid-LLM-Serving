@@ -7,12 +7,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.scheduler import policies, state_aware
-from flexengine.engine.scheduler.cost import ArchitectureCost
-from flexengine.engine.scheduler.state import Request
-from flexengine.engine.scheduler.state_aware import StateAwareScheduler
+from flexengine.core.config import EngineConfig
+from flexengine.core.request import Request
+from flexengine.execution.capabilities import ExecutionCapabilities
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.scheduler import policies, state_aware
+from flexengine.scheduler.cost_model.model import ArchitectureCost
+from flexengine.scheduler.state_aware import StateAwareScheduler
 
 
 def profile(device="cpu"):
@@ -191,7 +192,7 @@ def scheduler(monkeypatch):
         replay_ms=lambda tokens, chunk: float(tokens),
         predict=lambda prefill, decode, context, sequences: float(prefill + decode),
     )
-    return StateAwareScheduler(config, cost, cache, checkpoints=None)
+    return StateAwareScheduler(config, cost, cache, checkpoints=None, capabilities=ExecutionCapabilities())
 
 
 def request(name, length, *, age_ms=0, since_token_ms=None):

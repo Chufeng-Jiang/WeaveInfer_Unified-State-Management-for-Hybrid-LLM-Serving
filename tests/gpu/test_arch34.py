@@ -7,10 +7,12 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.kv_cache.state_pool import StateLayout, StatePool
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.linear_state import LinearState
+from flexengine.core.config import EngineConfig
+from flexengine.execution.state import BatchExecution, ExecutionState
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.memory.state_pool import StateLayout, StatePool
+from flexengine.models.linear_state import LinearState
+from flexengine.scheduler.policies import Chunk
 
 pytestmark = [
     pytest.mark.gpu,
@@ -22,7 +24,7 @@ pytestmark = [
 @torch.inference_mode()
 def test_mamba_selective_update_rectangular_tail_and_inactive_lanes(dtype):
     pytest.importorskip("triton")
-    from flexengine.inference.kernels.hybrid_mamba import selective_update
+    from flexengine.kernels.mamba.hybrid_mamba import selective_update
 
     torch.manual_seed(299)
     device = "cuda"
@@ -65,7 +67,7 @@ def _tiny_model(family):
     if family == "olmo":
         from transformers import OlmoHybridConfig, OlmoHybridForCausalLM
 
-        from flexengine.inference.models.olmo import OlmoAdapter
+        from flexengine.models.olmo import OlmoAdapter
 
         cfg = OlmoHybridConfig(
             **common, num_hidden_layers=4, linear_num_key_heads=2, linear_num_value_heads=4,
@@ -78,7 +80,7 @@ def _tiny_model(family):
     else:
         from transformers import NemotronHConfig, NemotronHForCausalLM
 
-        from flexengine.inference.models.nemotron import NemotronAdapter
+        from flexengine.models.nemotron import NemotronAdapter
 
         cfg = NemotronHConfig(
             **common, layers_block_type=["linear_attention", "mlp", "full_attention", "linear_attention", "mlp"],
@@ -98,10 +100,11 @@ def test_arch_slot_decode_reordered_mixed_rows_match_native(family):
     adapter = _tiny_model(family)
     layout = CacheLayout(adapter.layers, 16, 16, adapter.nkv, adapter.dim)
     caches = []
+    executions = []
     for fast in (False, True):
         cache = PagedKVCache(layout, device="cuda", dtype=torch.bfloat16)
-        cache.hybrid_kernels = fast
-        cache.hybrid_kernel_steps = 0
+        config = EngineConfig(attention_backend="triton", hybrid_kernels=fast)
+        executions.append(ExecutionState.from_config(config, adapter))
         pool = cache.state_pool = StatePool(StateLayout.from_config(adapter.config), 5, "cuda", torch.bfloat16)
         pool.conv.fill_(1)
         pool.recurrent.fill_(2)
@@ -112,16 +115,18 @@ def test_arch_slot_decode_reordered_mixed_rows_match_native(family):
                 cache.reserve(key, 14)
                 cache.recurrent[key] = LinearState(pool, slot)
         caches.append(cache)
-    reference, candidate = caches
+    reference, candidate = executions
     for step, batch in enumerate((
         [Chunk("a", [1, 3, 7], 0), Chunk("b", [5, 4], 0), Chunk("c", [8, 7, 6, 3], 0)],
         [Chunk("b", [11], 2), Chunk("a", [12], 3), Chunk("c", [13, 14], 4)],
         [Chunk("c", [15], 6), Chunk("a", [16], 4), Chunk("b", [17], 3)],
         [Chunk("a", [18], 5)],
     )):
-        for cache in caches:
-            cache.sampling_rows = (0, 1) if step == 1 else None
-        expected, actual = (adapter.forward(batch, cache) for cache in caches)
+        rows = (0, 1) if step == 1 else None
+        expected, actual = (
+            adapter.forward(batch, cache, BatchExecution(execution, rows))
+            for cache, execution in zip(caches, executions, strict=True)
+        )
         assert len(actual) == len(expected) == len(batch)
         assert candidate.hybrid_kernel_steps == step
         for i, (x, y) in enumerate(zip(expected, actual, strict=True)):
@@ -137,12 +142,12 @@ def test_arch_slot_decode_reordered_mixed_rows_match_native(family):
     assert candidate.batched_decode_steps == 2 and candidate.mixed_decode_steps == 1
     assert reference.hybrid_kernel_steps == 0
     with pytest.raises(ValueError, match="duplicate"):
-        adapter.forward([Chunk("a", [1], 6)] * 2, candidate)
+        adapter.forward([Chunk("a", [1], 6)] * 2, caches[1], BatchExecution(candidate))
 
 
-def _leased_forward(adapter, manager, chunks):
+def _leased_forward(adapter, manager, chunks, execution):
     leases = [manager.try_reserve(c.request_id, c.start + len(c.input_ids)) for c in chunks]
-    logits = adapter.forward(chunks, manager.cache)
+    logits = adapter.forward(chunks, manager.cache, BatchExecution(execution))
     for lease in leases:
         manager.commit(lease)
     manager.assert_invariants()
@@ -155,9 +160,9 @@ def _leased_forward(adapter, manager, chunks):
 @torch.inference_mode()
 def test_real_slot_kernel_against_native(model):
     """One set of weights, two pools. Force the same tokens after every comparison."""
-    from flexengine.engine.kv_cache.hybrid import HybridStateManager
-    from flexengine.inference.models.registry import load_adapter
-    from flexengine.inference.models.revisions import MODEL_REVISIONS
+    from flexengine.memory.hybrid import HybridStateManager
+    from flexengine.models.registry import load_adapter
+    from flexengine.models.revisions import MODEL_REVISIONS
 
     gc.collect()
     torch.cuda.empty_cache()
@@ -165,9 +170,11 @@ def test_real_slot_kernel_against_native(model):
                            attention_backend="triton", rmsnorm_backend="torch")
     layout = CacheLayout(adapter.layers, 16, 16, adapter.nkv, adapter.dim)
     managers = []
+    executions = []
     for fast in (False, True):
         cache = PagedKVCache(layout, adapter.device, torch.bfloat16)
-        cache.hybrid_kernels = fast
+        config = EngineConfig(attention_backend="triton", hybrid_kernels=fast)
+        executions.append(ExecutionState.from_config(config, adapter))
         managers.append(HybridStateManager(cache, adapter.config, capacity=3))
 
     a, b, c = "numbers", "days", "letters"
@@ -179,7 +186,10 @@ def test_real_slot_kernel_against_native(model):
     tokens = {k: adapter.tokenizer.encode(v, add_special_tokens=False) for k, v in prompts.items()}
     front = [Chunk(k, tokens[k], 0) for k in (a, b)]
     try:
-        expected, current = (_leased_forward(adapter, manager, front) for manager in managers)
+        expected, current = (
+            _leased_forward(adapter, manager, front, execution)
+            for manager, execution in zip(managers, executions, strict=True)
+        )
         torch.testing.assert_close(current, expected, atol=0, rtol=0)
         next_ids = dict(zip((a, b), expected.argmax(-1).tolist(), strict=True))
         similarities, matches, confident_misses = [], [], []
@@ -192,7 +202,10 @@ def test_real_slot_kernel_against_native(model):
                     tokens[key].append(next_ids[key])
                 else:
                     batch.append(Chunk(key, tokens[key].copy(), 0))
-            expected, current = (_leased_forward(adapter, manager, batch) for manager in managers)
+            expected, current = (
+                _leased_forward(adapter, manager, batch, execution)
+                for manager, execution in zip(managers, executions, strict=True)
+            )
             next_ids = dict(zip(order, expected.argmax(-1).tolist(), strict=True))
             similarities.append(F.cosine_similarity(expected.float(), current.float(), dim=-1))
             agree = expected.argmax(-1) == current.argmax(-1)
@@ -211,9 +224,9 @@ def test_real_slot_kernel_against_native(model):
         match = torch.cat(matches)
         print(model, "slot_vs_native", "top1", int(match.sum()), "/", match.numel(),
               "min_logits_cos", min_logit, "min_state_cos", state_cos, flush=True)
-        assert managers[0].cache.hybrid_kernel_steps == 0
-        assert managers[1].cache.hybrid_kernel_steps == 4
-        assert managers[1].cache.mixed_decode_steps == 1
+        assert executions[0].hybrid_kernel_steps == 0
+        assert executions[1].hybrid_kernel_steps == 4
+        assert executions[1].mixed_decode_steps == 1
         assert min_logit > 0.98 and min(state_cos.values()) > 0.98
         assert int(match.sum()) >= 11 and not torch.cat(confident_misses).any()
     finally:
@@ -231,19 +244,20 @@ def test_real_slot_kernel_against_native(model):
 @torch.inference_mode()
 def test_arch_graph_replays_dynamic_mapping_and_masks_padding(family):
     pytest.importorskip("triton")
-    from flexengine.engine.config import EngineConfig
-    from flexengine.engine.execution.hybrid_graph import HybridGraphs
+    from flexengine.execution.graphs.hybrid_graph import HybridGraphs
 
     torch.manual_seed(188)
     adapter = _tiny_model(family)
     config = EngineConfig(max_num_seqs=3, hybrid_state_slots=3, max_model_len=64, kv_block_size=16,
                           kv_num_blocks=12, cuda_graph=True, attention_backend="triton", hybrid_kernels=True)
     caches = []
+    executions = []
     for _ in range(2):
         layout = CacheLayout(adapter.layers, 12, 16, adapter.nkv, adapter.dim)
         cache = PagedKVCache(layout, device="cuda:0", dtype=torch.bfloat16)
         pool = cache.state_pool = StatePool(StateLayout.from_config(adapter.config), 3, "cuda:0", torch.bfloat16)
-        cache.hybrid_kernels = True
+        execution = ExecutionState.from_config(config, adapter)
+        executions.append(execution)
         cache.k.zero_()
         cache.v.zero_()
         chunks = []
@@ -251,7 +265,7 @@ def test_arch_graph_replays_dynamic_mapping_and_masks_padding(family):
             cache.reserve(key, 20)
             cache.recurrent[key] = LinearState(pool, pool.acquire(key))
             chunks.append(Chunk(key, [i + 1] * (14 + i), 0))
-        adapter.forward(chunks, cache)
+        adapter.forward(chunks, cache, BatchExecution(execution))
         caches.append(cache)
     eager, recorded = caches
 
@@ -259,14 +273,14 @@ def test_arch_graph_replays_dynamic_mapping_and_masks_padding(family):
         return cache.k, cache.v, cache.state_pool.conv, cache.state_pool.recurrent
 
     # Warm-up and capture should be no-ops on both pools, even with live requests.
-    graphs = HybridGraphs(adapter, recorded, config)
+    graphs = HybridGraphs(adapter, recorded, config, executions[1])
     assert graphs.buckets == (1, 2, 4)
     for x, y in zip(storage(eager), storage(recorded), strict=True):
         assert torch.equal(x, y)
     starts = dict(zip("abc", [14, 15, 16], strict=True))
     for step, order in enumerate(("cab", "bca", "ca", "a")):
         chunks = [Chunk(key, [step + j + 30], starts[key]) for j, key in enumerate(order)]
-        lhs = torch.stack(adapter.forward(chunks, eager))
+        lhs = torch.stack(adapter.forward(chunks, eager, BatchExecution(executions[0])))
         rhs = torch.stack(graphs.forward(chunks))
         assert F.cosine_similarity(lhs.float(), rhs.float(), dim=1).min() > 0.995
         for key in order:

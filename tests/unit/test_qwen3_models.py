@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from flexengine.engine.config import EngineConfig
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.core.config import EngineConfig
+from flexengine.models.revisions import MODEL_REVISIONS
 from flexengine.research.experiments.matrix import load_matrix
 
 MODELS = {"Qwen/Qwen3-4B", "Qwen/Qwen3.5-4B", "Qwen/Qwen3-8B", "Qwen/Qwen3.5-9B"}

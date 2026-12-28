@@ -18,12 +18,12 @@ from unittest.mock import patch
 import torch
 
 from flexengine import __version__
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.inference.attention.paged import attention_for_request
-from flexengine.inference.models.linear_state import run_delta
-from flexengine.inference.models.qwen2 import QwenAdapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.kernels.attention.paged import attention_for_request
+from flexengine.models.linear_state import run_delta
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.models.revisions import MODEL_REVISIONS
 
 
 def emit(kind, **values):
@@ -35,9 +35,10 @@ class ProbeAdapter(QwenAdapter):
 
     mode = "packed"
 
-    def _packed_forward(self, chunks, cache, states, x, positions):
-        from flexengine.inference.kernels import packed_qwen, paged_attention
-        from flexengine.inference.kernels.hybrid_qwen import delta_decode
+    def _packed_forward(self, chunks, cache, states, x, positions, execution):
+        from flexengine.kernels.attention import paged_attention
+        from flexengine.kernels.deltanet import packed_qwen
+        from flexengine.kernels.deltanet.hybrid_qwen import delta_decode
 
         lengths = [len(c.input_ids) for c in chunks]
         n = next(i for i, size in enumerate(lengths) if size > 1)
@@ -73,7 +74,7 @@ class ProbeAdapter(QwenAdapter):
                 stack.enter_context(patch.object(packed_qwen, "delta_chunks", native_mixer))
             if self.mode in ("native-attention", "both"):
                 stack.enter_context(patch.object(paged_attention, "triton_paged_decode_batch", native_attention))
-            return super()._packed_forward(chunks, cache, states, x, positions)
+            return super()._packed_forward(chunks, cache, states, x, positions, execution)
 
 
 def capture_seed(engine, prefix, suffixes, probe):
@@ -177,15 +178,18 @@ def main():
                           hybrid_kernels=True, cuda_graph=True, max_num_seqs=probe.N, max_model_len=256,
                           kv_num_blocks=256, max_num_batched_tokens=512, prefix_cache=True,
                           checkpoint_slots=1, checkpoint_policy="fixed", checkpoint_interval=probe.PREFIX,
-                          packed_prefill=False, trace_steps=False)
+                          # Operator substitutions target the token-packed path, not grouped kernels.
+                          packed_prefill=False, packed_numerics="fast", trace_steps=False)
     for mode in args.variants:
         engines = [Engine(config, adapter), Engine(replace(config, packed_prefill=True), adapter)]
         try:
             adapter.mode = mode
-            engines[1].cache.packed_prefill = mode != "native-seed"
+            execution = engines[1].execution
+            features = execution.capabilities
+            execution.capabilities = replace(features, packed_prefill=mode != "native-seed")
             ref, ref_snapshot = capture_seed(engines[0], prefix, suffixes, probe)
             got, snapshot = capture_seed(engines[1], prefix, suffixes, probe)
-            engines[1].cache.packed_prefill = True
+            execution.capabilities = features
             changes = residuals(ref, got)
             emit("prefix", mode=mode, first=changes[:4], different_sites=len(changes), observed_sites=len(ref))
             del ref, got

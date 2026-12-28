@@ -7,11 +7,12 @@ from statistics import median
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.qwen2 import QwenAdapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.execution.state import BatchExecution
+from flexengine.models.qwen.adapter import QwenAdapter
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.scheduler.policies import Chunk
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")]
 
@@ -22,7 +23,7 @@ def _step(engine, chunks, graph=False):
     if graph:
         outputs = engine.graph_manager.forward(chunks)
     else:
-        outputs = engine.adapter.forward(chunks, engine.cache)
+        outputs = engine.adapter.forward(chunks, engine.cache, BatchExecution(engine.execution))
     for lease in leases:
         manager.commit(lease)
     return torch.stack(outputs)
@@ -196,7 +197,7 @@ def test_real_qwen_mixed_and_graph(model):
             assert torch.all(measured >= control.clamp(max=0.99))
             assert measured.mean() > 0.999 and agreed[label] >= 105
             e = engines[label]
-            assert e.cache.hybrid_kernel_steps == 37 and e.cache.mixed_decode_steps == 1
+            assert e.execution.hybrid_kernel_steps == 37 and e.execution.mixed_decode_steps == 1
             for key in names:
                 state = e.cache.recurrent[key]
                 assert state.slot.owner == key and state.has_previous_state()

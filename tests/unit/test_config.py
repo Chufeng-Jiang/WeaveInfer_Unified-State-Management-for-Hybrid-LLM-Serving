@@ -1,6 +1,6 @@
 import os
 
-from flexengine.engine.config import matched_kv_blocks
+from flexengine.core.config import matched_kv_blocks
 from flexengine.serving.cli.server import apply_args, build_parser
 
 

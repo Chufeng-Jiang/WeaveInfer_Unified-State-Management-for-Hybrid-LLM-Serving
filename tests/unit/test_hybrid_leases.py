@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from flexengine.engine.kv_cache.allocator import CacheExhausted, CacheLayout, PagedKVCache
-from flexengine.engine.kv_cache.hybrid import Demand, HybridStateManager, StateExhausted
+from flexengine.memory.allocator import CacheExhausted, CacheLayout, PagedKVCache
+from flexengine.memory.hybrid import Demand, HybridStateManager, StateExhausted
 
 
 def make_manager(*, capacity=2, pages=4, snapshots=0):

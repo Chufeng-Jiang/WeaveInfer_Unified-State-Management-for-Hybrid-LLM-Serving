@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
-from flexengine.engine.scheduler.cost import ArchitectureCost
+from flexengine.core.config import EngineConfig
+from flexengine.scheduler.cost_model.model import ArchitectureCost
 
 pytestmark = [
     pytest.mark.gpu,

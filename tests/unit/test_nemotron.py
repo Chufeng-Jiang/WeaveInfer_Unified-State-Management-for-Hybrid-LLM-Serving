@@ -3,12 +3,13 @@ import pytest
 import torch
 from transformers import NemotronHConfig, NemotronHForCausalLM
 
-from flexengine.engine.kv_cache.allocator import CacheLayout, PagedKVCache
-from flexengine.engine.kv_cache.checkpoints import Checkpoint
-from flexengine.engine.kv_cache.hybrid import HybridStateManager
-from flexengine.engine.kv_cache.state_pool import StateLayout
-from flexengine.engine.scheduler.policies import Chunk
-from flexengine.inference.models.nemotron import NemotronAdapter
+from flexengine.execution.state import BatchExecution, ExecutionState
+from flexengine.memory.allocator import CacheLayout, PagedKVCache
+from flexengine.memory.checkpoints import Checkpoint
+from flexengine.memory.hybrid import HybridStateManager
+from flexengine.memory.state_pool import StateLayout
+from flexengine.models.nemotron import NemotronAdapter
+from flexengine.scheduler.policies import Chunk
 
 
 @pytest.mark.parametrize("pooled", [True, False])
@@ -29,6 +30,7 @@ def test_nemotron_interleaved_prefill_and_incremental_logits(pooled):
     assert layout.recurrent_shape == (4, 8, 12)
     assert layout.conv_shape == (80, 4)
     cache = PagedKVCache(CacheLayout(adapter.layers, 8, 4, adapter.nkv, adapter.dim), device="cpu")
+    batch = BatchExecution(ExecutionState())
     prompts = {"a": [1, 5, 6, 4, 7, 8, 9], "b": [3, 2, 1, 5, 4, 1, 6]}
     manager = HybridStateManager(cache, cfg, capacity=2, backend="pool" if pooled else "reference",
                                  snapshot_capacity=1 if pooled else 0)
@@ -36,7 +38,7 @@ def test_nemotron_interleaved_prefill_and_incremental_logits(pooled):
     for start, end, order in ((0, 2, "ab"), (2, 4, "ba"), (4, 6, "ab"), (6, 7, "ba")):
         chunks = [Chunk(k, prompts[k][start:end], start) for k in order]
         leases = [manager.try_reserve(k, end) for k in order]
-        outputs = adapter.forward(chunks, cache)
+        outputs = adapter.forward(chunks, cache, batch)
         for lease in leases:
             manager.commit(lease)
         if pooled and end == 4:
@@ -56,7 +58,7 @@ def test_nemotron_interleaved_prefill_and_incremental_logits(pooled):
         for token in (14, 15):
             manager.restore("branch", snapshot)
             lease = manager.try_reserve("branch", 5)
-            out = adapter.forward([Chunk("branch", [token], 4)], cache)[0]
+            out = adapter.forward([Chunk("branch", [token], 4)], cache, batch)[0]
             manager.commit(lease)
             ids = torch.tensor([prompts["a"][:4] + [token]])
             expected = model(ids, use_cache=False).logits[0, -1]

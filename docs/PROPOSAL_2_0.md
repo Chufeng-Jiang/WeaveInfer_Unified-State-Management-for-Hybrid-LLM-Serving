@@ -336,8 +336,8 @@ aiperf profile \
 ### 8.2 推荐仓库结构
 
 ```text
-src/flexengine/
-  src/flexengine/
+src/
+  src/
     api/             # OpenAI-compatible endpoints / SSE
     scheduler/       # policies / admission / lifecycle
     kv_cache/        # blocks / prefix / preemption
@@ -351,7 +351,7 @@ src/flexengine/
     correctness/     # logits parity / paged attention
     integration/     # multi-request / API / cancellation
     stress/          # OOM / preemption / repeated reuse
-  src/flexengine/research/
+  src/research/
     benchmark/
       runner.py       # deterministic HTTP workload replay
       statistics.py   # percentile and confidence summaries

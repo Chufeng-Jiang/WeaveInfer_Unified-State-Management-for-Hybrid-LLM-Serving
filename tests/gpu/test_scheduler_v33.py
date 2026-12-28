@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 import torch
 
-from flexengine.engine.config import EngineConfig
+from flexengine.core.config import EngineConfig
+from flexengine.core.request import State
 from flexengine.engine.runtime import Engine
-from flexengine.engine.scheduler.state import State
-from flexengine.inference.models.registry import load_adapter
-from flexengine.inference.models.revisions import MODEL_REVISIONS
+from flexengine.models.registry import load_adapter
+from flexengine.models.revisions import MODEL_REVISIONS
 
 pytestmark = [
     pytest.mark.gpu,

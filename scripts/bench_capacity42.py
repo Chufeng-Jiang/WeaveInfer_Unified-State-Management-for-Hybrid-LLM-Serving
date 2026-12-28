@@ -21,8 +21,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from flexengine import __version__
-from flexengine.inference.models.revisions import MODEL_REVISIONS
-from flexengine.research.benchmark.production import _dump, _verify_requests, run_case
+from flexengine.models.revisions import MODEL_REVISIONS
+from flexengine.research.benchmark.production import canonical_json, run_case, verify_requests
 from flexengine.research.benchmark.production_http import summarize
 from flexengine.research.benchmark.production_workload import Case, make_tokenizer
 from flexengine.research.experiments.managed import server
@@ -66,7 +66,7 @@ def read(path):
 
 
 def digest(value):
-    return hashlib.sha256(_dump(value).encode()).hexdigest()
+    return hashlib.sha256(canonical_json(value).encode()).hexdigest()
 
 
 def completion_window(rows, wall_s, concurrency):
@@ -140,7 +140,7 @@ def analyze(args, case, runs):
         if (digest(data) != stats["workload_sha256"] or rate != stats["rate"] or len(rows) != expected
                 or stats["id"] != case.id or len(data["warmup"]) != args.warmup):
             raise ValueError(f"Invalid workload in {folder}")
-        _verify_requests(rows, data, stats, folder)
+        verify_requests(rows, data, stats, folder)
         measured = summarize(rows, stats["wall_s"], data["arrival_window_s"])
         if any(stats[k] != v for k, v in measured.items()):
             raise ValueError(f"Invalid metrics in {folder}")
@@ -166,7 +166,7 @@ def analyze(args, case, runs):
 
 
 def run(args):
-    case = Case(args.model, "flex4", args.concurrency, args.input_length, args.output_length,
+    case = Case(args.model, "flexengine", args.concurrency, args.input_length, args.output_length,
                 args.prefix_share, "burst", "low")
     model_path = None
     if args.hub:
