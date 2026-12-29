@@ -1,6 +1,6 @@
 # FlexEngine 4.2.0 与 4.1.0 的解码、数值与吞吐对照
 
-> 本文记录 4.2 的实验。原始脚本和当时的命令参数见 [4.2 源码快照](https://github.com/Chufeng-Jiang/FlexEngine/tree/842fdcf)。当前版本的运行命令见 [快速开始](../../QUICK_START.zh-CN.md)。
+> 本页记录历史测量。原始命令见[当时的报告](https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving/blob/c9c2d911172ab6717810bc1125a8cd8c44577fed/docs/experiments/archive/FLEXENGINE_4_2_CN.md)，当前操作见[基准测试指南](../../../benchmarks/configs/README.md)。
 
 ## RTX 5090 单轮对照
 
@@ -28,32 +28,13 @@
 
 自由生成时，逐条比较同输入的 SSE 完整回复，4B 默认模式有 934/1,000 条与 4.1 相同，4B fast 为 943/1,000，9B 默认模式为 757/1,000。动态批次及前序 token 都可能影响后续输出。这些数字衡量跨版本一致性，无法说明哪版生成质量更好。
 
-[单轮纯解码](RTX5090_4_2/decode.csv) · [参考路径对照](RTX5090_4_2/precision.csv) · [混合步明细](RTX5090_4_2/mixed_reference.csv)
+[单轮纯解码](RTX5090_4_2/decode.csv) · [参考路径对照](RTX5090_4_2/precision.csv) · [混合步明细](../../../experiment-records/results/rtx5090-42/analysis-all/mixed_reference.csv)
 
 ### 环境与复测
 
 从 GitHub 克隆的 4.2 为 `2c30834`，4.1 从 `5070862` 提取独立源码，核对两版源码哈希、模型修订、服务版本和请求指纹。单张 RTX 5090，驱动 595.99.02，Python 3.12.16，PyTorch 2.14.1+cu130，Transformers 5.19.0，Triton 3.8.0，BF16。16 项专项测试通过。保留 Jupyter 的 8080 端口，压测仅监听 `127.0.0.1:18084`。
 
-复测时在项目根目录使用以下命令，每个版本每个模型仅运行一轮。默认配置使用 GitHub 的原始实现，4B fast 补测仅在 4.2 服务启动命令中额外传入 `--packed-numerics fast`。
-
-```bash
-set -e
-export HF_HOME=/workspace/.hf_home HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false
-py=/venv/main/bin/python
-out=$(mktemp -d results/single-XXXXXX)
-git archive 5070862 src | tar xf - -C "$out"
-for model in 4B 9B; do
-  for version in 41 42; do
-    source_dir=src
-    if [ "$version" = 41 ]; then source_dir="$out/src"; fi
-    PYTHONPATH="$source_dir" "$py" scripts/bench_decode42.py --model "Qwen/Qwen3.5-$model" \
-      --rounds 1 --output "$out/decode/$model-$version.json"
-    PYTHONPATH="$source_dir" "$py" scripts/bench_capacity42.py --model "Qwen/Qwen3.5-$model" \
-      --port 18084 --hub "$HF_HOME/hub" --requests 1000 --rounds 1 --rates 128 \
-      --output "$out/cap$version/$model"
-  done
-done
-```
+[实测记录](../../../experiment-records/results/rtx5090-42/)中每个版本每个模型仅运行一轮。默认配置使用 GitHub 的原始实现，4B fast 补测仅在 4.2 服务启动命令中额外传入 `--packed-numerics fast`。
 
 ## 实现
 
@@ -90,9 +71,9 @@ done
 
 **温度与频率影响很大。** 每 500 ms 采样一次，仅看 GPU 利用率 ≥ 80% 的样本，按启动顺序记录的温度中位数为 70、77、82、83 °C，SM 频率中位数为 1,530、1,350、1,410、1,260 MHz。最后一次运行 4.1 时出现明显降频。两组结果都保留，不能把合并后的耗时差直接归因于代码优化。
 
-[正序结果](Local_4_2/4B/abba/ab/decode.csv) · [反序结果](Local_4_2/4B/abba/ba/decode.csv) · [逐轮数据和监控记录](Local_4_2/4B/abba)
+[正序结果](../../../experiment-records/results/abba42/ab/decode.csv) · [反序结果](../../../experiment-records/results/abba42/ba/decode.csv) · [逐轮数据和监控记录](../../../experiment-records/results/abba42)
 
-另保留两次未同步采集频率的探索测量。第一次 16 行图重放均值从 42.14 增到 95.94 ms，候选版本 P99 超过 300 ms。第二次调整顺序后同一指标从 32.37 降到 30.63 ms。各次都匹配 4,320 个位置。5090 结果见上文。[首次测量](Local_4_2/4B/initial/decode.csv) · [第二次测量](Local_4_2/4B/decode.csv)
+另保留两次未同步采集频率的探索测量。第一次 16 行图重放均值从 42.14 增到 95.94 ms，候选版本 P99 超过 300 ms。第二次调整顺序后同一指标从 32.37 降到 30.63 ms。各次都匹配 4,320 个位置。5090 结果见上文。[首次测量](../../../experiment-records/results/compareFirst42/decode.csv) · [第二次测量](Local_4_2/4B/decode.csv)
 
 ### 4B HTTP 短测
 
@@ -109,4 +90,4 @@ done
 | 混合步 GPU 均值，ms | 90.49 | 116.49 |
 | 纯解码步 GPU 均值，ms | 30.56 | 29.23 |
 
-准确性优先的路径下，混合步次数和平均耗时都增加，端到端吞吐下降 **15.42%**。混合服务中的纯解码步平均活跃行数也从 15.67 变为 15.55。该短测只反映过载下单轮表现，无法确定持续吞吐上限。SLO 要求首段非空文本在 2 秒内到达，后续非空文本之间的间隔不超过 200 毫秒。[配对统计](Local_4_2/4B/paired.csv) · [请求数量、负载指纹和分位数](Local_4_2/4B/rounds.csv)
+准确性优先的路径下，混合步次数和平均耗时都增加，端到端吞吐下降 **15.42%**。混合服务中的纯解码步平均活跃行数也从 15.67 变为 15.55。该短测只反映过载下单轮表现，无法确定持续吞吐上限。SLO 要求首段非空文本在 2 秒内到达，后续非空文本之间的间隔不超过 200 毫秒。[配对统计](../../../experiment-records/results/abba42/ab/paired.csv) · [请求数量、负载指纹和分位数](../../../experiment-records/results/abba42/ab/rounds.csv)

@@ -1,6 +1,6 @@
 # FlexEngine 4.2 在单张 RTX 5090 上的第一阶段对比
 
-[离线交互看板](dashboard.html) · [逐组数据](runs.csv) · [两两比较](comparisons.csv) · [FlexEngine 执行轨迹汇总](steps.csv)
+[离线交互看板](dashboard.html) · [逐组数据](runs.csv) · [两两比较](comparisons.csv) · [FlexEngine 执行轨迹汇总](../../../../experiment-records/results/phase1/steps.csv)
 
 2026-12-28，单张 NVIDIA GeForce RTX 5090（32,607 MiB），BF16。对比 FlexEngine 4.2.0（[2c30834](https://github.com/Chufeng-Jiang/FlexEngine/commit/2c30834ac623581c8d792aff624724f177bdd9bb)）、[vLLM 0.36.0](https://github.com/vllm-project/vllm/releases/tag/v0.36.0) 和 [SGLang 1.0.1](https://github.com/sgl-project/sglang/releases/tag/v1.0.1)。
 
@@ -39,13 +39,13 @@
 - **Qwen3.5 的长输入主要耗时集中在混合批次。** 并发 16 下，输入从 512 增至 2,048 时，4B 的混合批次耗时占 GPU 步骤总耗时的比例从 53.8% 升至 70.3%，9B 从 23.0% 升至 78.1%。对应长输入组的纯解码步骤仍有 415/415、386/386 次图重放。应先分解混合批次中的预填充、状态更新和解码耗时。
 - **吞吐和延迟目标可能给出不同排序。** Qwen3.5-0.8B 的 512/128、并发 16 下，SGLang 达到 3,533 tok/s，54 条达标。vLLM 达到 3,266 tok/s，64 条达标。并发 16、2,048/128 下，Qwen3.5-4B 和 9B 的 FlexEngine 达标数均为 0，TTFT 包含突发请求在客户端等待并发名额的时间。
 
-上述分析来自同一轮 [84 组 FlexEngine 步骤数据](steps.csv)。所有计时请求均未发生抢占。GPU 时间采用逐步 CUDA 事件耗时求和，混合批次指同时包含预填充和解码的步骤。这些观测能指导后续排查，本轮未做分项消融。
+上述分析来自同一轮 [84 组 FlexEngine 步骤数据](../../../../experiment-records/results/phase1/steps.csv)。所有计时请求均未发生抢占。GPU 时间采用逐步 CUDA 事件耗时求和，混合批次指同时包含预填充和解码的步骤。这些观测能指导后续排查，本轮未做分项消融。
 
 ## 测试口径
 
 | 维度 | 设置 |
 |---|---|
-| 模型与版本 | 同模型三引擎固定同一权重修订。各自独占 GPU，依次启动。环境、驱动与依赖见 [environment.json](environment.json) |
+| 模型与版本 | 同模型三引擎固定同一权重修订。各自独占 GPU，依次启动。环境、驱动与依赖见 [environment.json](../../../../experiment-records/results/phase1/environment.json) |
 | 输入 / 输出上限 | 128/32、512/128、2,048/128。文本补全接口，贪心采样，允许 EOS 提前结束 |
 | 请求负载 | 客户端并发 1、4、8、16。每组 2 条预热，64 条计时，50% token 共享前缀。0.5 秒内以 128 请求/秒的平均速率分批到达，并发 1 时每批到达 2 条，其他档位每批到达数等于并发数 |
 | 服务端 | 同一模型与引擎复用一次启动，最多 16 路、上下文 2,176 token。FlexEngine 的 token budget 为 512、预填充分块 256。vLLM 最大批次 token 数为 512，SGLang 用 Triton 注意力、预填充分块 512，关闭预填充 CUDA Graph。详细参数见 [servers.json](servers.json) |
@@ -58,7 +58,7 @@
 ## 数据完整性
 
 - **OLMo Hybrid** 的 SGLang 1.0.1 服务启动时报告缺少 `OlmoHybridForCausalLM` 原生实现，且当前 Transformers 后端不兼容。对应 12 行标为 `unsupported`，未发计时请求，不参与配对或排名。原始诊断见 [启动记录](attempts.csv)。
-- **Nemotron Nano** 的 SGLang 首次尝试在文本前添加了一个 BOS，首组 64 条输入均从 128 变成 129，整组作废。有效测试只对独立分词器副本关闭单段输入的自动 BOS，保留词表、特殊 token、权重和请求文本。12 组共 792 条提示词含预热逐条验证了 token ID，见 [校验清单](nano_tokenizer_check.json)。作废请求不计入样本数。
+- **Nemotron Nano** 的 SGLang 首次尝试在文本前添加了一个 BOS，首组 64 条输入均从 128 变成 129，整组作废。有效测试只对独立分词器副本关闭单段输入的自动 BOS，保留词表、特殊 token、权重和请求文本。12 组共 792 条提示词含预热逐条验证了 token ID，见 [校验清单](../../../../experiment-records/results/phase1/nano_tokenizer_check.json)。作废请求不计入样本数。
 - **提前结束** 对比时用 `mean_output_tokens` 观察实际输出长度。`comparisons.csv` 中 `both_at_output_limit` 标明双方都生成满上限，`output_volume_gap_pct` 为输出总数之差的绝对值除以较大一方。228 个有效的两两配对中，13 个配对的输出总量相差超过 5%。例如 Nemotron Nano 的 2,048/128、并发 16，三方平均实际输出分别为 126.6、91.7 和 106.5 个 token。这类配置仅反映当前提示词上的实际服务表现。
 - **空文本响应** Qwen3.5-4B 的 128/32、并发 4 下，vLLM 与 SGLang 各有 1 条请求只生成 1 个 token 并以 `stop` 结束，没有非空文本事件。这两条计入已完成请求与输出总量，均未达标，不参与 TTFT 分位数。
 - **可比范围** 以相同模型、输入、输出上限和并发为一对。每个有效配置等权，先计算 FlexEngine 与对照引擎的吞吐比，再取几何平均。主表采用三方共同可比配置，另行列出覆盖七款模型的 vLLM 对比。完整计数见 [audit.json](audit.json)。

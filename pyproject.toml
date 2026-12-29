@@ -27,10 +27,6 @@ weaveinfer-check-env = "weaveinfer.operations.tooling.environment:check_main"
 weaveinfer-export-env = "weaveinfer.operations.tooling.environment:export_main"
 weaveinfer-cross-arch = "weaveinfer.research.experiments.cross_arch:main"
 weaveinfer-benchmark = "weaveinfer.benchmarks.cli:main"
-weaveinfer-run-proposal = "weaveinfer.research.experiments.runner:main"
-weaveinfer-run-warm-benchmarks = "weaveinfer.research.experiments.runner:warm_main"
-weaveinfer-analyze-proposal = "weaveinfer.research.analysis.results:main"
-weaveinfer-analyze-warm-benchmarks = "weaveinfer.research.analysis.results:warm_main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.7", "numpy>=1.24", "matplotlib>=3.7", "requests>=2.31"]

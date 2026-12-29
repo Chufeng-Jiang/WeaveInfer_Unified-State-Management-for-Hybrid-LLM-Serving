@@ -1,5 +1,7 @@
 # FlexEngine 3.3 与 3.2 的 RTX 5090 对照
 
+> 本页记录历史测量。原始命令见[当时的报告](https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving/blob/c9c2d911172ab6717810bc1125a8cd8c44577fed/docs/experiments/archive/FLEXENGINE_3_3_CN.md)，当前操作见[基准测试指南](../../../benchmarks/configs/README.md)。
+
 ## 结论
 
 在这两档短时回放中，Qwen3.5-9B 的自动调度降低了首字尾延迟，Qwen3.5-4B 出现回退。3.3 保持 `fcfs` 为兼容默认值。使用 `--policy auto` 启用自动切换，`--policy state_aware` 与 `--policy memory_aware` 也使用新规划器。建议在真实到达分布下决定是否切换。
@@ -88,28 +90,9 @@
 - [自动控制器](../../../src/scheduler/controller.py) 每步准入前根据排队量、解码并发、KV 占用、近期前缀命中和剩余时限，在 FCFS、解码优先、状态感知、显存感知和 SLO 感知之间切换。默认平滑窗口为 8 步、最少驻留 4 步。KV 压力模式使用 85% 进入和 70% 退出阈值，时限紧急和预测失准可以立即切换。可通过 `--policy-window` 和 `--policy-min-dwell` 调整。
 - [运行时](../../../src/engine/runtime.py) 在健康接口和步日志中记录估计、切换原因、分块和资源状态。使用 CUDA Graph 的稠密模型在准入前扣除图运行预留的 KV 页，避免请求永久等待。两款 Qwen3.5 混合模型关闭了 CUDA Graph。
 
-## 复现与验证
+## 原始记录与验证
 
-使用已安装本项目开发环境的 Linux GPU 主机，先激活虚拟环境。以下命令假定本地 Hugging Face 缓存已有固定版本权重、8080 端口空闲，并且从仓库根目录执行。使用新的输出目录，工具会拒绝覆盖已有轮次。
-
-```bash
-export HF_HUB_OFFLINE=1
-BASELINE=$(mktemp -d)
-git archive d3df7eb87dbfbb2f373e1069a62d54fc3f2d8c7a src pyproject.toml | tar xf - -C "$BASELINE"
-
-# 运行 4B 与 9B 各三种配置，每档三轮，逐轮轮换先后顺序
-flexengine compare-versions --baseline "$BASELINE" --output results/paired
-flexengine compare-versions --baseline "$BASELINE" --output results/pressure --burst-period-ms 1500
-for root in results/paired results/pressure; do
-    flexengine analyze-versions "$root"
-    python -m flexengine.research.analysis.replay_cost "$root"
-done
-
-# 比较同一模型、同一三路并发下两种 3.3 策略的贪心输出及缓存回收
-FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -q -s tests/gpu/test_scheduler_v33.py
-```
-
-[对照运行器](../../../src/research/experiments/compare_versions.py) 从指定基线和当前工作区分别启动服务。[汇总工具](../../../src/research/analysis/compare_versions.py) 输出 `per_run.csv` 和 `aggregate.csv`。[逐步回放工具](../../../src/research/analysis/replay_cost.py) 使用同型号 GPU 读取设备属性，通过 meta 模型取得参数字节数，无需再次执行模型前向，输出 `cost_replay.csv`。本次实测原始数据位于本地及远端工程目录的 `results/compare-33` 与 `results/compare-33-pressure`，原始日志由 Git 忽略，本文链接的汇总表保存在 docs 下。
+3.2 基线来自提交 `d3df7eb87dbfbb2f373e1069a62d54fc3f2d8c7a`。4B 与 9B 各运行三种配置，每档三轮，逐轮轮换先后顺序。见[常规负载](../../../experiment-records/results/compare-33/)和[压力负载](../../../experiment-records/results/compare-33-pressure/)。每组保留逐轮数据、汇总结果和成本回放记录。[逐步回放工具](../../../src/research/analysis/replay_cost.py) 读取同型号 GPU 的设备属性，通过 meta 模型取得参数字节数，无需再次执行模型前向。
 
 本地非 GPU 测试 273 项通过。远端显式枚举 unit、integration 和 gpu 下的测试，开启各模型测试开关后共 305 项通过，另有两条依赖弃用警告。3.3 专项 GPU 测试在 4B 和 9B 各用 3 条并发输入、每条 4 个贪心 token。两款模型的 `state_aware` 和 `auto` 输出 ID 逐项相同。测试将控制窗口和驻留步数临时设为 2，两款模型都从 FCFS 转入解码优先，重新加载历史记录时均剔除 2 个冷启动步、导入 2 个稳态步。该用例验证调度和重放一致性，未测量综合生成质量。
 

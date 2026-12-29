@@ -4,7 +4,7 @@
 
 WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transformer 与混合模型的 **KV 页、卷积状态和递归状态**。多个请求可以共享前缀，并在生成内容分叉后独立更新状态。调度器结合恢复成本与解码时限，决定下一批可以接纳多少预填充工作。
 
-**5.0** · **4 个模型家族，7 款模型** · [FlexEngine 5.0 在 RTX 5090 上通过 577 项测试](TEST_RESULTS.txt) · [与 vLLM、SGLang 的对比](#flexengine-vs-vllm-vs-sglang)
+**5.0** · **4 个模型家族，7 款模型** · [RTX 5090 全量回归通过 570 项](TEST_RESULTS.txt) · [与 vLLM、SGLang 的对比](#flexengine-vs-vllm-vs-sglang)
 
 ![请求 A 和 B 共享只读 KV 页，分别更新私有递归状态。调度器判断请求 C 的预填充块能否与两条解码请求一起执行。](docs/figures/hybrid-serving.zh-CN.svg)
 
@@ -18,7 +18,7 @@ WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transform
 2. **隔离分叉后的写入。** A、B 共享编号为 2、5、8 的只读 KV 页，各自使用独立的可写尾页。引擎将卷积和递归状态分别复制到[私有状态槽](src/memory/state_pool.py)。A 更新槽 7 时，B 的槽 11 不受影响。
 3. **卸载冷快照。** [冷缓存](src/memory/cold.py)将线性状态异步转移到 CPU 锁页内存，并预取可能用到的快照。KV 页仍驻留 GPU。[状态管理器](src/memory/hybrid.py)在前向成功后提交预留资源，若原地写入失败，则使受影响的状态失效。
 
-**实验验证**　在 [3.5 分层缓存回放](docs/experiments/archive/RTX5090_4_0/tiers.csv)中，Qwen3.5-4B 和 9B 各复用 256 个 token，执行步数均由 72 降至 68。每款模型各发生 3 次冷恢复，8 条请求的输出均与关闭缓存时一致。这组实验没有单独测量预取带来的加速。
+**实验验证**　在 [3.5 分层缓存回放](experiment-records/results/validation40/exported-final/tiers.csv)中，Qwen3.5-4B 和 9B 各复用 256 个 token，执行步数均由 72 降至 68。每款模型各发生 3 次冷恢复，8 条请求的输出均与关闭缓存时一致。这组实验没有单独测量预取带来的加速。
 
 ## 架构感知调度
 
@@ -53,7 +53,7 @@ WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transform
 
 ## 实验结果
 
-更名前，**FlexEngine 5.0 在单张 RTX 5090 上通过全部 577 项回归测试**，覆盖七款模型的真实权重。下列性能数据来自同型号 GPU 上的历史版本。5.0 尚未进行同条件吞吐对比。
+**WeaveInfer 5.0 在单张 RTX 5090 上通过全部 570 项回归测试**，包括 77 项 GPU 测试和七款模型的真实权重验证。下列性能数据来自同型号 GPU 上的历史版本。5.0 尚未进行同条件吞吐对比。
 
 ### FlexEngine vs. vLLM vs. SGLang
 
@@ -154,7 +154,7 @@ weaveinfer serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
 
 - 启用 `--packed-prefill` 后，`--packed-numerics auto` 为 4B 选择 grouped，为 9B 选择 fast。[执行条件检查](src/execution/capabilities.py)会核对实际位置、token 数和行顺序。
 - 使用 `--cost-microbench` 标定硬件，或用 `--cost-profile DIR` 加载兼容的追踪数据。新追踪请使用独立目录。
-- 冷快照中的递归状态默认使用 FP32。BF16 和 INT8 能减少主机内存占用，但可能改变贪心解码结果。[压缩实验](docs/experiments/archive/RTX5090_4_0/compression.csv)
+- 冷快照中的递归状态默认使用 FP32。BF16 和 INT8 能减少主机内存占用，但可能改变贪心解码结果。[压缩实验](experiment-records/results/validation40/exported-final/compression.csv)
 
 </details>
 
@@ -188,6 +188,8 @@ weaveinfer production plan --engine weaveinfer --model Qwen/Qwen3.5-4B \
 weaveinfer suite results/example.jsonl --smoke --output results/example --rate 8
 weaveinfer production analyze results/example --output results/example-report
 ```
+
+使用 [Benchmark 指南](benchmarks/configs/README.md) 中的 `weaveinfer benchmark capacity` 和 `decode` 分别测量持续吞吐与纯解码性能。用 `compare-capacity` 或 `compare-serving` 对照已保存的结果。
 
 用 `weaveinfer compare-versions --help` 查看当前代码的 CUDA Graph 开关对照参数，用 `weaveinfer soak --help` 查看生命周期压力测试选项。[性能分析指南](docs/PROFILING.zh-CN.md)
 

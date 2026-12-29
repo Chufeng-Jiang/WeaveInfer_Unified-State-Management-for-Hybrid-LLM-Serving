@@ -1,5 +1,7 @@
 # FlexEngine 4.1.0 高负载与混合批次对照
 
+> 本页记录历史测量。原始命令见[当时的报告](https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving/blob/c9c2d911172ab6717810bc1125a8cd8c44577fed/docs/experiments/archive/FLEXENGINE_4_1_CN.md)，当前操作见[基准测试指南](../../../benchmarks/configs/README.md)。
+
 ## 结论与适用范围
 
 在原有 16 并发、每秒 12 个请求的 128/32 突发负载下，Qwen3.5-4B 和 Qwen3.5-9B 最终复测的各 3,000 条请求全部达标。两版都要求首段非空文本在 2 秒内到达，后续非空文本之间的间隔不超过 200 毫秒。保留所有提前结束和未达标请求。
@@ -104,7 +106,7 @@
 | 9B | 15 + 1 | 61.51 | 20.06 | 3.07× | 160/160 | 150/150 |
 | 9B | 14 + 2 | 95.46 | 21.96 | 4.35× | 160/160 | 150/150 |
 
-上表使用最终回归的测量结果。[先前单独运行](RTX5090_4_1/formal/mixed.csv)时，9B 在 15 + 1 和 14 + 2 形状下分别加速 3.03× 和 4.39×，两次的 Top-1 一致数相同。[最终回归的完整数据](RTX5090_4_1/guarded/mixed.csv) 还给出 logits 余弦相似度、JS 散度、状态相似度和后续图回放的 Top-1 一致数。相同输入的逐位置比较不等价于自由生成整段文本相同。BF16 舍入、投影形状和递归计算顺序可能改变接近并列的 token。按混合步和后续回放合计，9B 在 620 个位置全部一致，4B 在 620 个位置有 6 个不同。4B 在 14 + 2 形状后的回放中，最小单行 logits 余弦相似度为 0.8253。若需要重现原路径的 token 选择，建议保留原执行路径，并对业务数据另做质量验证。两侧精度、温度、EOS、输出上限和计时门槛一致。
+上表使用最终回归的测量结果。[先前单独运行](../../../experiment-records/results/compare41/formal4b/mixed.csv)时，9B 在 15 + 1 和 14 + 2 形状下分别加速 3.03× 和 4.39×，两次的 Top-1 一致数相同。[最终回归的完整数据](RTX5090_4_1/guarded/mixed.csv) 还给出 logits 余弦相似度、JS 散度、状态相似度和后续图回放的 Top-1 一致数。相同输入的逐位置比较不等价于自由生成整段文本相同。BF16 舍入、投影形状和递归计算顺序可能改变接近并列的 token。按混合步和后续回放合计，9B 在 620 个位置全部一致，4B 在 620 个位置有 6 个不同。4B 在 14 + 2 形状后的回放中，最小单行 logits 余弦相似度为 0.8253。若需要重现原路径的 token 选择，建议保留原执行路径，并对业务数据另做质量验证。两侧精度、温度、EOS、输出上限和计时门槛一致。
 
 ## 扩展验证
 
@@ -121,50 +123,17 @@
 
 [高到达率数据](RTX5090_4_1/high/paired.csv) · [长输入数据](RTX5090_4_1/long/paired.csv)
 
-## 运行和复现
+## 原始记录与对照
 
 单卡 RTX 5090 32 GB，驱动 595.99.02。Python 3.12.16、PyTorch 2.14.1+cu130、Transformers 5.19.0。BF16 权重、FP32 活动递归状态和 FP32 冷快照。两版使用相同模型修订、自动策略、每步 512 token、单请求块上限 256、页长 16、16 个活动槽、4 个热快照、4 个冷快照、相同的低压 KV 预算和两条预热。4.0 正式数据沿用 [前一版测量](FLEXENGINE_4_0_CN.md)，通过原始请求和逐轮指纹复核。正式组设定每请求上下文上限 160、KV 池 200 页。扩展组的 4.0 使用从 `115be43` 导出的独立源码重跑。
 
 **计时规则**　TTFT 自计划到达起算，包含客户端排队。成功请求还须在 2,000 ms 内收到首段非空文本，且每两个非空 SSE 文本事件之间最多 200 ms，才记为达标。服务端逐 token ITL 由请求 ID 关联获取，和 SSE 时间独立。Goodput 为达标请求数除以墙钟时间，吞吐为实际生成 token 数除以该时间。分母取各轮到达窗口和含排空耗时的较大者之和。正式组种子 42、2042、4042。无效配对不计算加速比。
 
-**启用范围**　`suite` 为 Qwen3.5 的 `flex4` 实验添加 `--packed-prefill`，独立启动服务需手动指定。需同时满足 CUDA、Triton、混合 kernel、批量解码和池化状态条件。支持 16/32/64/128 的线性注意力头维度、每步最多 4,096 个新 token 和截至 2,048 的上下文。超过范围时走原路径。纯解码图与冷存储格式不变。可用 `--no-packed-prefill` 关闭合批。独立运行示例见 [README](../../../README.zh-CN.md#qwen35-加速配置)。
+**启用范围**　`suite` 为 Qwen3.5 的 `flex4` 实验添加 `--packed-prefill`，独立启动服务需手动指定。需同时满足 CUDA、Triton、混合 kernel、批量解码和池化状态条件。支持 16/32/64/128 的线性注意力头维度、每步最多 4,096 个新 token 和截至 2,048 的上下文。超过范围时走原路径。纯解码图与冷存储格式不变。可用 `--no-packed-prefill` 关闭合批。独立运行示例见 [README](../../../README.zh-CN.md)。
 
-下列 Bash 命令使用已安装本项目及测试依赖的环境。要求 `HF_HOME/hub` 已有固定修订号权重，8080 端口和 GPU 空闲，输出目录此前未使用。两版套件沿用 `flex4` 计划标签，比较脚本根据实际服务版本区分 4.0.0 和 4.1.0。`guarded41` 代表修正后的 4.1.0。下列命令会用当前代码重跑扩展组，表中存档的扩展组及 `formal41` 初测数据采自热快照修正之前。
+两版沿用 `flex4` 计划标签。扩展组及初测数据采自热快照修正之前，最终测量使用修正后的 4.1.0。见 [4.0 原始运行](../../../experiment-records/results/formal40/)、[4.1 初测](../../../experiment-records/results/formal41/)和[最终测量](../../../experiment-records/results/guarded41/)。
 
-```bash
-export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=4
-mkdir -p results/baselines/115be43 logs
-git archive 115be43 src | tar -x -C results/baselines/115be43
-plan=(--engine flex4 --model Qwen/Qwen3.5-4B Qwen/Qwen3.5-9B --concurrency 16 \
-      --output-length 32 --arrival burst --pressure low)
-flexengine production plan "${plan[@]}" --input-length 128 --prefix-share 50 \
-  --output results/formal-pair.jsonl
-flexengine production plan "${plan[@]}" --input-length 512 --prefix-share 75 \
-  --smoke --requests 160 --repeats 1 --output results/long41.jsonl
-flexengine production plan "${plan[@]}" --input-length 128 --prefix-share 50 \
-  --smoke --requests 160 --repeats 1 --output results/rates.jsonl
-
-for version in 40 41; do
-  source_dir="$PWD/src"
-  if [ "$version" = 40 ]; then source_dir="$PWD/results/baselines/115be43/src"; fi
-  suite=(env PYTHONPATH="$source_dir" python -m flexengine.research.experiments.suite)
-  formal_dir=results/guarded41
-  if [ "$version" = 40 ]; then formal_dir=results/formal40; fi
-  "${suite[@]}" results/formal-pair.jsonl --hub "$HF_HOME/hub" --rate 12 --output "$formal_dir"
-  "${suite[@]}" results/long41.jsonl --hub "$HF_HOME/hub" --rate 6 --smoke --output "results/long$version"
-  "${suite[@]}" results/rates.jsonl --hub "$HF_HOME/hub" --rate 20 --smoke --output "results/high$version"
-done
-
-FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -qs tests/gpu/test_packed41.py > logs/packed41.log
-python scripts/compare_serving41.py --baseline results/formal40 --candidate results/guarded41 \
-  --output results/audit41/guarded --mixed-log logs/packed41.log
-for study in long high; do
-  python scripts/compare_serving41.py --baseline "results/${study}40" --candidate "results/${study}41" \
-    --output "results/audit41/$study"
-done
-```
-
-[对比脚本](../../../scripts/compare_serving41.py) 读取原始工作负载、客户端记录、服务端请求与逐步 trace，校验到达时间、模型修订、资源配置、软件环境、预热和每轮请求归属。无法匹配的记录拒绝生成对比，失败的实验保留计数并留空加速比。
+[对比脚本](../../../scripts/compare_serving.py) 读取原始工作负载、客户端记录、服务端请求与逐步 trace，校验到达时间、模型修订、资源配置、软件环境、预热和每轮请求归属。无法匹配的记录拒绝生成对比，失败的实验保留计数并留空加速比。
 
 ## 回归检查
 

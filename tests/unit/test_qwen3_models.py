@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from weaveinfer.benchmarks.config import Plan
 from weaveinfer.core.config import EngineConfig
 from weaveinfer.models.revisions import MODEL_REVISIONS
-from weaveinfer.research.experiments.matrix import load_matrix
 
 MODELS = {"Qwen/Qwen3-4B", "Qwen/Qwen3.5-4B", "Qwen/Qwen3-8B", "Qwen/Qwen3.5-9B"}
 
@@ -20,10 +20,11 @@ def test_service_uses_validated_revision_unless_overridden(model, monkeypatch):
     assert EngineConfig.from_env().model_revision == "other"
 
 
-def test_qwen3_e1_has_distinct_runs():
-    specs = load_matrix(Path("data/config/qwen3_matrix.json"))
-    e1 = [s for s in specs if s.experiment == "E1"]
-    assert len(e1) == len({s.name for s in e1}) == 16
-    assert {(s.model, s.concurrency) for s in e1} == {
-        (model, batch) for model in MODELS for batch in (1, 2, 4, 8)
+def test_qwen3_plan_has_distinct_runs():
+    plan = Plan.load(Path("benchmarks/configs/phase1.json"))
+    cases = [case for tag, model in plan.models.items() if model in MODELS
+             for case, _ in plan.matrix(tag, "weaveinfer")]
+    assert len({(c.model, c.concurrency, c.input_length, c.output_length) for c in cases}) == len(cases) == 48
+    assert {(c.model, c.concurrency) for c in cases} == {
+        (model, batch) for model in MODELS for batch in (1, 4, 8, 16)
     }

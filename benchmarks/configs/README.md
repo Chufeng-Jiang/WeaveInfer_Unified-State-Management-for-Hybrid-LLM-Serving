@@ -44,3 +44,35 @@ weaveinfer benchmark replay --url http://127.0.0.1:8080/v1/completions \
 ```
 
 若本轮没有通过核验的 WeaveInfer 组，导出的 `steps.csv` 只包含表头，避免沿用上一轮的步骤数据。
+
+## Capacity and decode / 吞吐与解码
+
+Run from the installed project with an idle GPU and cached Qwen3.5-4B or 9B weights. The capacity command starts and stops its own server. The decode command runs the model directly. Choose unused output paths.
+
+在已安装项目的环境中运行，先准备 Qwen3.5-4B 或 9B 的权重和空闲 GPU。容量测试自行启动和关闭服务，解码测试直接调用模型。请使用新的输出目录和空闲端口。
+
+```bash
+weaveinfer benchmark capacity --model Qwen/Qwen3.5-4B --port 18084 \
+  --requests 64 --rounds 1 --concurrency 4 --output results/capacity-a
+weaveinfer benchmark decode --model Qwen/Qwen3.5-4B --rows 1 4 8 16 \
+  --steps 32 --rounds 1 --output results/decode-a.json
+```
+
+For a matched comparison, repeat with the candidate build using the same inputs and paths ending in `-b` or `-b.json`. Use matching hardware, software and request settings. Version labels come from the reports. Optionally require exact versions with `--baseline-version` and `--candidate-version`.
+
+对照时，使用候选版本和相同参数再运行一次，将输出改为 `-b` 或 `-b.json` 结尾。保持硬件、软件和请求配置一致。默认从报告读取版本，可用 `--baseline-version` 和 `--candidate-version` 指定预期版本。
+
+```bash
+weaveinfer benchmark compare-capacity --baseline results/capacity-a \
+  --candidate results/capacity-b --decode-baseline results/decode-a.json \
+  --decode-candidate results/decode-b.json --output results/capacity-pair
+weaveinfer benchmark compare-serving --help
+```
+
+Pass both decode files or omit both. Keep raw traces for auditing. Summary-only comparisons are marked unaudited. Use `compare-serving` for two audited `weaveinfer suite` directories. The source-only precision probe uses GPU test fixtures and requires the development dependencies.
+
+两个解码文件需同时提供或一同省略。只保留汇总文件时，结果会标为未经原始数据核验。`compare-serving` 用于两套经过校验的 `weaveinfer suite` 结果。精度探针依赖仓库中的 GPU 测试和开发依赖。
+
+```bash
+python scripts/probe_precision.py --help
+```

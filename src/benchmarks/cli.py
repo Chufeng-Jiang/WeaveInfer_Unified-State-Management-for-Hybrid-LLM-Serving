@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import re
@@ -53,14 +54,28 @@ def verify(root, plan, dest=None):
     return int(bool(summary["status"].keys() - {"completed", "unsupported"}))
 
 
+# Keep CUDA and model imports out of offline validation and reporting.
+TOOLS = {
+    "capacity": ("benchmark_capacity", "Measure sustained HTTP throughput and SLOs"),
+    "decode": ("benchmark_decode", "Measure pure decode latency and numerical agreement"),
+    "compare-capacity": ("compare_capacity", "Compare matched capacity and decode measurements"),
+    "compare-serving": ("compare_serving", "Compare audited serving suites"),
+}
+
+
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] in TOOLS:
+        module, _ = TOOLS[args[0]]
+        return importlib.import_module(f"weaveinfer.benchmarks.{module}").main(args[1:])
     if args[:1] == ["replay"]:
         from weaveinfer.research.benchmark import runner
 
         return runner.main(args[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
+    for name, (_, description) in TOOLS.items():
+        sub.add_parser(name, help=description)
     sub.add_parser("replay", help="Replay HTTP workloads against an existing service")
     run = sub.add_parser("run", help="Start a new single-round measurement")
     run.add_argument("--config", required=True, type=Path)

@@ -1,3 +1,24 @@
+WeaveInfer 5.0.0 validation after benchmark cleanup
+==================================================
+
+Full regression on one NVIDIA GeForce RTX 5090, Python 3.12.16
+    HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 bash scripts/test_all.sh -p no:cacheprovider -v --tb=short
+    570 passed, 51 warnings in 206.81 seconds
+    77 GPU-suite, 63 integration and 430 unit tests
+    No failures, skips or deselections.
+
+The first run had 569 passes and one subprocess import failure. The test
+launcher now passes the checkout's src directory to child processes.
+The numbers above reflect the complete rerun.
+
+The current suite covers the unified benchmark CLI and run lifecycle.
+Tests specific to the retired Proposal runner were removed. GPU and
+integration tests are unchanged. Local CPU selection (not gpu) passed
+495 tests. A separate Qwen3.5-4B smoke check on an RTX 3080 Ti Laptop
+GPU completed 16/16 HTTP requests and ran decode with 1 and 4 active rows.
+
+The report below records the earlier suite before the project rename.
+
 FlexEngine 5.0.0 validation
 2026-12-28
 

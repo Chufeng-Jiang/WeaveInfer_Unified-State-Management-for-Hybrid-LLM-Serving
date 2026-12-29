@@ -25,6 +25,11 @@ def main():
         if util.find_spec(f"weaveinfer.{obsolete}") is not None:
             raise RuntimeError(f"Wheel contains obsolete module {obsolete}")
     entries = [e for e in dist.entry_points if e.group == "console_scripts"]
+    for name in ("research.experiments.matrix", "research.experiments.runner", "research.analysis.results"):
+        if util.find_spec(f"weaveinfer.{name}") is not None:
+            raise RuntimeError(f"Wheel contains retired experiment module {name}")
+    if any("proposal" in e.name or "warm-benchmarks" in e.name for e in entries):
+        raise RuntimeError("Obsolete experiment entry point")
     if not entries or not all(e.name.split("-")[0] == "weaveinfer" and callable(e.load()) for e in entries):
         raise RuntimeError("Unusable console entry point")
     print(f"Verified WeaveInfer {dist.version} and {len(entries)} console entry points")

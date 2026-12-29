@@ -1,5 +1,7 @@
 # FlexEngine 3.3.1 在单卡 RTX 5090 上的验证
 
+> 本页记录历史测量。原始命令见[当时的报告](https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving/blob/c9c2d911172ab6717810bc1125a8cd8c44577fed/docs/experiments/archive/FLEXENGINE_3_3_1_CN.md)，当前操作见[基准测试指南](../../../benchmarks/configs/README.md)。
+
 [汇总 CSV](RTX5090_3_3_1.csv) · [逐轮 CSV](RTX5090_3_3_1_runs.csv) · [同一轨迹的预测误差](RTX5090_3_3_1_cost.csv) · [3.3 历史报告](FLEXENGINE_3_3_CN.md)
 
 ## 结论
@@ -106,29 +108,10 @@
 
 六组同轨迹回放中，3.3.1 的平均绝对误差和低估率均低于 3.3。低估率仍为 6.5% 至 20.2%，均高于理想的 5%。因此，P95 只作为调度参考，不能承诺有 95% 的步骤满足估计。实际运行时的批次组成和耗时也变了，线上估计误差另见汇总 CSV。常规和压力两档共记录到 1,051 次多行合批解码，其中 213 次包含预填充，保留预算均未触发。这两档的加速有执行器配对测试支撑，不能归功于保留预算。
 
-## 回归与复现
+## 回归与原始记录
 
-本地 CPU 环境 `python -m pytest -q -m 'not gpu'` 通过 306 项，排除 34 项 GPU 测试。远端最终全量回归通过 340 项，含 34 项 GPU 测试，耗时 102.63 秒，记录到 2 条 SWIG 弃用警告。测试日志为 `logs/5090-331-wide.log`。校验还确认所有正式请求都结束并释放活动状态，没有残留租约、未完成的回收、重复释放或中止。
+本地 CPU 环境 `python -m pytest -q -m 'not gpu'` 通过 306 项，排除 34 项 GPU 测试。远端最终全量回归通过 340 项，含 34 项 GPU 测试，耗时 102.63 秒，记录到 2 条 SWIG 弃用警告。见[测试日志](../../../experiment-records/logs/5090-331-wide.log)。校验还确认所有正式请求都结束并释放活动状态，没有残留租约、未完成的回收、重复释放或中止。
 
-原始快照和日志在本地及远程 workspace 中保留，Git 忽略 `results` 和 `logs`。本地基线位于 `results/baselines/{d3df7eb,3.3.0}`，远程为 `/workspace/FlexEngine/baselines/{d3df7eb,3.3.0}`。正式三档输出目录为 `results/rtx331-normal`、`results/rtx331-pressure` 和 `results/rtx331-wide`。`results/rtx331-long` 保留最后一次调度调整前的 8 槽对照。复现时请在已激活虚拟环境的 Linux GPU 主机上运行，使用带缓存权重、空闲端口 8080 和独立输出目录的环境。以下示例从远端工程根目录启动。
+三档正式输出分别为[常规](../../../experiment-records/results/rtx331-normal/)、[压力](../../../experiment-records/results/rtx331-pressure/)和[宽批次](../../../experiment-records/results/rtx331-wide/)。另有[最终调度调整前的 8 槽对照](../../../experiment-records/results/rtx331-long/)。旧源码快照与回放补丁已移除。
 
-```bash
-export HF_HUB_OFFLINE=1
-B32=baselines/d3df7eb
-B33=baselines/3.3.0
-flexengine compare-versions --baseline "$B32" --baseline-33 "$B33" --output results/repro-normal
-flexengine compare-versions --baseline "$B32" --baseline-33 "$B33" --output results/repro-pressure \
-  --burst-period-ms 1500
-flexengine compare-versions --baseline "$B32" --baseline-33 "$B33" --output results/repro-long \
-  --bursts 8 --max-output-tokens 32 --max-num-seqs 8 --rounds 1
-for root in results/repro-normal results/repro-pressure results/repro-long; do
-  flexengine analyze-versions "$root"
-  python -m flexengine.research.analysis.replay_patch "$root" --baseline-33 "$B33"
-done
-
-FLEX_RUN_SCHEDULER_TESTS=1 FLEX_RUN_CROSS_ARCH_TESTS=1 FLEX_RUN_HYBRID_TESTS=1 \
-  FLEX_RUN_QWEN3_TESTS=1 FLEX_RUN_REAL_MODEL_TESTS=1 \
-  python -m pytest -q -s tests/unit/test_*.py tests/integration/test_*.py tests/gpu/test_*.py
-```
-
-运行器默认在三轮间轮换三版的先后顺序。输出的 `aggregate.csv`、`per_run.csv` 和 `calibration.csv` 分别记录合并结果、逐轮结果和同轨迹预测误差。本文的 CSV 另带负载信息、每批解码行数对应的 GPU 时间中位数、合批和保留预算计数，以及各轮峰值。
+当时的运行器默认在三轮间轮换三版的先后顺序。输出的 `aggregate.csv`、`per_run.csv` 和 `calibration.csv` 分别记录合并结果、逐轮结果和同轨迹预测误差。本文的 CSV 另带负载信息、每批解码行数对应的 GPU 时间中位数、合批和保留预算计数，以及各轮峰值。

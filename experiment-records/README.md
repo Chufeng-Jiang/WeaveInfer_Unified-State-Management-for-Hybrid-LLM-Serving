@@ -12,7 +12,7 @@ This snapshot contains 6,048 files from the local `results/` and `logs/` directo
 | Decode and capacity / 解码与吞吐 | [4.2](results/rtx5090-42/) |
 | Mixed batches / 混合批次 | [4.0](results/formal40/), [4.1](results/formal41/), [4.1 guarded](results/guarded41/) |
 | Regression and packaging / 回归与打包 | [5.0](results/refactor5/), [logs](logs/) |
-| GPU profiling / GPU 性能分析 | [Existing tracked files / 已有文件](../results/profiling/) |
+| GPU profiling / GPU 性能分析 | [Existing tracked files / 已有文件](../docs/experiments/archive/profiling) |
 
 The manifest records the size and SHA-256 of each archived file after replacing local home paths in 47 files. Six step traces above 100 MiB are listed separately. The archive excludes source snapshots, scripts, patches, build packages and virtual environments.
 

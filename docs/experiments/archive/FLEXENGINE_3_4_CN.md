@@ -1,5 +1,7 @@
 # FlexEngine 3.3.2 与 3.4 的单卡验证
 
+> 本页记录历史测量。原始命令见[当时的报告](https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving/blob/c9c2d911172ab6717810bc1125a8cd8c44577fed/docs/experiments/archive/FLEXENGINE_3_4_CN.md)，当前操作见[基准测试指南](../../../benchmarks/configs/README.md)。
+
 在同一张 RTX 5090 上重新跑了 3.3.1、3.3.2、3.4 eager 和 3.4 graph。**8 槽、最多生成 48 token 时，建议在两款 Qwen3.5 上开启 3.4 的直接状态访问与 CUDA Graph**。4B 吞吐从 111.88 提高到 187.52 tok/s，9B 从 93.26 提高到 141.53 tok/s。短请求主要受到达速率限制，4B 首字尾延迟有所回退。
 
 [合并指标](RTX5090_3_4.csv) · [48 次独立运行](RTX5090_3_4_runs.csv) · [固定批量解码与精度](RTX5090_3_4_decode.csv)
@@ -105,39 +107,12 @@
 
 在真实权重上，OLMo Hybrid 7B 和 Nemotron Nano 9B v2 各经过 4 个混合或换序步骤，新槽内核与原生路径的 Top-1 均一致 12/12，最低 logits 余弦分别为 0.999982 和 0.999914。这两款模型的抽测不包含本报告的 HTTP 性能对比。
 
-远端分批验证覆盖 381 项不同测试。第一次完整目录运行 375 项通过。远端自动收集遗漏了 `test_triton_paged_attention.py`，按文件单独运行该文件的 5 项全部通过。新增固定批量报告校验后，本地和远端的非 GPU 测试各通过 327 项。两端按显式文件枚举的测试清单一致。以下回归命令显式列出 GPU 测试文件。
+远端分批验证覆盖 381 项不同测试。第一次完整目录运行 375 项通过。远端自动收集遗漏了 `test_triton_paged_attention.py`，按文件单独运行该文件的 5 项全部通过。新增固定批量报告校验后，本地和远端的非 GPU 测试各通过 327 项。两端按显式文件枚举的测试清单一致。
 
-## 复现实验
+## 版本与原始记录
 
-在项目根目录运行，使用已安装依赖的环境、具备目标提交的 Git 仓库和空闲显卡。先准备两个独立基线。3.3.1 来自 `58408e4031db75cbeab41f3615d37c911fd0324c`。3.3.2 是接入 3.4 前冻结的源码快照，脚本从同一提交应用 [3.3.2 补丁](../../baselines/3.3.2.patch)，核对完整文件树的 SHA-256 后才写出。已有基线时可直接复用，新的实验输出需用新目录。
+3.3.1 使用提交 `58408e4031db75cbeab41f3615d37c911fd0324c`。3.3.2 是接入 3.4 前的中间版本，未单独发布。当前项目保留测量数据，不再分发旧源码快照和重建补丁。
 
-```bash
-mkdir -p results/baselines/58408e4
-git archive 58408e4 src tests pyproject.toml data/config README.md \
-  | tar -x -C results/baselines/58408e4
-python scripts/rebuild_332.py results/baselines/3.3.2
+实测先跑完 3.3.1，再跑 3.3.2，最后交替运行两条 3.4 路径。三轮均独立启停服务，未做贯穿所有版本的随机交叉实验。原始记录按模型、配置和轮次组织，见[压力测试](../../../experiment-records/results/v34-pressure/)和[高负载测试](../../../experiment-records/results/v34-load/)。汇总器核对输入、预热边界、完成状态、版本、实际回放、状态生命周期和投影行数。
 
-flexengine compare-versions --baseline-331 results/baselines/58408e4 \
-  --baseline-332 results/baselines/3.3.2 --burst-period-ms 1500 \
-  --output results/repro/v34-pressure
-flexengine compare-versions --baseline-331 results/baselines/58408e4 \
-  --baseline-332 results/baselines/3.3.2 --burst-period-ms 1500 \
-  --max-num-seqs 8 --max-output-tokens 48 --output results/repro/v34-load
-python -m flexengine.research.analysis.hybrid_versions results/repro --output results/repro/reports
-```
-
-以上命令默认逐轮轮换四组配置和模型顺序，端口为本机 8080。实测在开发过程中先跑完 3.3.1，再跑 3.3.2，最后交替运行两个 3.4 路径。三轮均独立启停服务，未做贯穿所有版本的随机交叉实验。保留原始日志目录 `results/v34-{pressure,load}`，子目录按模型、配置和轮次组织。汇总器核对输入、预热边界、完成状态、版本、实际回放、状态生命周期和投影行数。
-
-```bash
-FLEX_RUN_SCHEDULER_TESTS=1 FLEX_RUN_QWEN3_TESTS=1 FLEX_RUN_CROSS_ARCH_TESTS=1 \
-  FLEX_RUN_REAL_MODEL_TESTS=1 FLEX_RUN_HYBRID_TESTS=1 python -m pytest -qs \
-  tests/unit tests/integration tests/gpu/test_*.py
-FLEX_RUN_SCHEDULER_TESTS=1 FLEX_PROFILE_34=1 python -m pytest -qs \
-  tests/gpu/test_decode34.py::test_real_qwen_mixed_and_graph
-FLEX_RUN_SCHEDULER_TESTS=1 python -m pytest -qs \
-  tests/gpu/test_decode34.py::test_real_qwen_all_graph_sizes > results/repro/decode.log
-python -m flexengine.research.analysis.hybrid_versions results/repro \
-  --output results/repro/reports --decode-log results/repro/decode.log
-```
-
-启用路径见 [README](../../../README.md)。服务端默认保留 FCFS、原生 mixer 和关闭图回放的配置。选择性 LM Head 默认开启。要复现主结果，需显式使用 `--policy auto --attention triton --batched-decode --hybrid-kernels --cuda-graph --cost-microbench` 以及实验条件中的缓存和预算配置。启动微基准、编译、模型加载和图捕获都在正式计时前完成。
+测量时启用了 `--policy auto --attention triton --batched-decode --hybrid-kernels --cuda-graph --cost-microbench`，同时使用实验条件中的缓存和预算配置。启动微基准、编译、模型加载和图捕获都在正式计时前完成。

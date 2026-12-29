@@ -210,3 +210,9 @@
 | 4.2 | 2026-12-28 | 吞吐与精度报告 | [8693f74](https://github.com/Chufeng-Jiang/FlexEngine/commit/8693f74af01b13b51972e9396ac09bd5c6afff2d) |
 | 4.2 | 2026-12-28 | 跨引擎报告 | [842fdcf](https://github.com/Chufeng-Jiang/FlexEngine/commit/842fdcfb7a9af752dab293f5d97be7bdd350c7c3) |
 | 4.2.1–5.0 | 2026-12-28 | 故障修复与重构 | [c5f2969](https://github.com/Chufeng-Jiang/FlexEngine/commit/c5f29694f63c7fe308f073d2600c4d4404c0f0f1) |
+
+## 历史资料
+
+[旧版工作负载配置](archive/config/) · [旧版环境](archive/environment/) · [Nsight 记录](archive/profiling/) · [4.0 导出工具](archive/tools/)
+
+以上资料对应历史实验。当前版本请使用[运行环境](../../data/environment/runtime/)、[基准测试指南](../../benchmarks/configs/README.md)和[实验记录清单](../../experiment-records/manifest.csv)。

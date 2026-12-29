@@ -73,23 +73,3 @@ def running_server(
             yield process
         finally:
             stop_process(process)
-
-
-def runs_complete(destination: Path, repetitions: int) -> bool:
-    """Return whether every expected repetition has a summary artifact."""
-    return all(
-        (destination / f"run-{index}" / "summary.json").exists()
-        for index in range(1, repetitions + 1)
-    )
-
-
-def add_workload_trace(
-    command: list[str],
-    *,
-    trace_path: Path,
-) -> list[str]:
-    """Attach a saved trace or request creation of a deterministic new trace."""
-    if trace_path.exists():
-        return [*command, "--workload-trace", str(trace_path)]
-    trace_path.parent.mkdir(parents=True, exist_ok=True)
-    return [*command, "--save-workload-trace", str(trace_path)]

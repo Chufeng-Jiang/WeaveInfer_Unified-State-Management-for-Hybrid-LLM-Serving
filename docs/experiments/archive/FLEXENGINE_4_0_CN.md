@@ -1,5 +1,7 @@
 # FlexEngine 3.5 与 4.0 的实现和 RTX 5090 验证
 
+> 本页记录历史测量。原始命令见[当时的报告](https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving/blob/c9c2d911172ab6717810bc1125a8cd8c44577fed/docs/experiments/archive/FLEXENGINE_4_0_CN.md)，当前操作见[基准测试指南](../../../benchmarks/configs/README.md)。
+
 单卡验证覆盖七款模型。经校验的 HTTP 性能数据共 22 组、52 轮、7,312 条请求，另有独立的稳定性与算子采样。Qwen3.5-4B 和 9B 各做了 3 次独立启动、每次 1,000 条请求的 FlexEngine 4.0 正式测试。跨引擎对照、缓存质量、压力、到达率和断连采用独立的小样本实验。不能据此宣称全矩阵通过或已经达到生产环境的容量要求。
 
 ## 1. 本次实现
@@ -43,9 +45,9 @@ flexengine serve --host 127.0.0.1 --model Qwen/Qwen3.5-4B --port 8080 \
 | BF16 | 25.500 | 48.48% | 76.500 | 94.38% | 95.63% |
 | INT8 | 13.875 | 71.97% | 89.625 | 85.31% | 79.69% |
 
-卷积保持 BF16。INT8 每槽含 0.375 MiB 的 scale。GPU 暂存含一个卸载缓冲区、至多两个恢复缓冲区和 INT8 需要的 48 MiB 临时工作区。质量测试只配置一个冷槽，故 [compression.csv](RTX5090_4_0/compression.csv) 中的实测暂存比表中少一行。节省比例仅适用于 CPU 冷槽，不能当作整卡显存节省。**FP32 的两次测试都得到零最大 logits 误差，建议继续作为默认值。BF16 和 INT8 只适用于明确接受误差的实验。**
+卷积保持 BF16。INT8 每槽含 0.375 MiB 的 scale。GPU 暂存含一个卸载缓冲区、至多两个恢复缓冲区和 INT8 需要的 48 MiB 临时工作区。质量测试只配置一个冷槽，故 [compression.csv](../../../experiment-records/results/validation40/exported-final/compression.csv) 中的实测暂存比表中少一行。节省比例仅适用于 CPU 冷槽，不能当作整卡显存节省。**FP32 的两次测试都得到零最大 logits 误差，建议继续作为默认值。BF16 和 INT8 只适用于明确接受误差的实验。**
 
-[分层回放实验](RTX5090_4_0/tiers.csv) 另用 1 个热槽、3 个冷槽和四条分支构造命中。每个模型 8/8 请求与关闭缓存时的输出相同，发生 3 次卸载和 3 次冷恢复，3 次预取均及时完成。每个模型复用 256 tokens，执行步数从 72 降至 68。验证了传输路径，尚未分离出预取本身的端到端加速比例。
+[分层回放实验](../../../experiment-records/results/validation40/exported-final/tiers.csv) 另用 1 个热槽、3 个冷槽和四条分支构造命中。每个模型 8/8 请求与关闭缓存时的输出相同，发生 3 次卸载和 3 次冷恢复，3 次预取均及时完成。每个模型复用 256 tokens，执行步数从 72 降至 68。验证了传输路径，尚未分离出预取本身的端到端加速比例。
 
 ## 3. 测试环境和口径
 
@@ -125,114 +127,29 @@ flexengine serve --host 127.0.0.1 --model Qwen/Qwen3.5-4B --port 8080 \
 | 中 | 109 | 101.69 | 2,176.62 | 3 | 413.15 |
 | 高 | 68 | 54.67 | 5,276.59 | 7 | 1,274.14 |
 
-高压下重算 528 tokens。9B 另做一次 512/32、共享 75%、并发 4、低压的 [24 条到达时间回放](../../../data/config/rtx5090_v40_trace.json)。24/24 达标，126.83 tokens/s，TTFT P95 为 627.55 ms，快照命中率 87.5%，有效复用 8,064 tokens。复用了先前压力实验的到达偏移，文本按本次长度和共享率重新构造。
+高压下重算 528 tokens。9B 另做一次 512/32、共享 75%、并发 4、低压的 [24 条到达时间回放](config/rtx5090_v40_trace.json)。24/24 达标，126.83 tokens/s，TTFT P95 为 627.55 ms，快照命中率 87.5%，有效复用 8,064 tokens。复用了先前压力实验的到达偏移，文本按本次长度和共享率重新构造。
 
 ### 4.4 稳定性与算子采样
 
-- [稳定性记录](RTX5090_4_0/soak.csv) 覆盖 4B 的 10 轮 INT8 冷状态扰动。60 条正常请求完成，10 条在有输出后主动断连并在服务端确认取消，10 条非法请求被拒绝。每轮排空后无未归属的 KV 页、状态槽、待处理租约或重复释放。共卸载 78 次、恢复 30 次，5 次预取均命中。该短测只验证生命周期，不提供多日运行稳定性或 INT8 生成质量保证。
-- [纯解码五档实测](RTX5090_4_0/decode.csv) 在 1/2/4/8/16 批量下各执行 18 步，并在每组排除前三步后计时。相同输入下，直接按槽执行和图回放相对原生 BF16 的 Top-1 一致数，4B 均为 552/558，9B 均为 556/558。改变算子和批形可能改变接近并列的 token 选择。此处比较的是不同解码路径，与单一解码路径下 FP32 冷恢复的逐位比较相互独立。
-- [独立 profiler 记录](RTX5090_4_0/profile.csv) 覆盖 4B、并发 4、128/4、1 次预热、4 条正式采样请求。7 个测量步累计 26,425 次 GPU kernel 执行。三个纯解码图回放步的实际批量为 3、2、1，设备 kernel 分别为 1,487、1,487、1,435 次，主机侧观察到的 launch API 分别是 11、11、7 次。图回放一次仍会执行多个设备 kernel。采样会干扰计时，未纳入性能对照。
+- [稳定性记录](../../../experiment-records/results/validation40/exported-final/soak.csv) 覆盖 4B 的 10 轮 INT8 冷状态扰动。60 条正常请求完成，10 条在有输出后主动断连并在服务端确认取消，10 条非法请求被拒绝。每轮排空后无未归属的 KV 页、状态槽、待处理租约或重复释放。共卸载 78 次、恢复 30 次，5 次预取均命中。该短测只验证生命周期，不提供多日运行稳定性或 INT8 生成质量保证。
+- [纯解码五档实测](../../../experiment-records/results/validation40/exported-final/decode.csv) 在 1/2/4/8/16 批量下各执行 18 步，并在每组排除前三步后计时。相同输入下，直接按槽执行和图回放相对原生 BF16 的 Top-1 一致数，4B 均为 552/558，9B 均为 556/558。改变算子和批形可能改变接近并列的 token 选择。此处比较的是不同解码路径，与单一解码路径下 FP32 冷恢复的逐位比较相互独立。
+- [独立 profiler 记录](../../../experiment-records/results/validation40/exported-final/profile.csv) 覆盖 4B、并发 4、128/4、1 次预热、4 条正式采样请求。7 个测量步累计 26,425 次 GPU kernel 执行。三个纯解码图回放步的实际批量为 3、2、1，设备 kernel 分别为 1,487、1,487、1,435 次，主机侧观察到的 launch API 分别是 11、11、7 次。图回放一次仍会执行多个设备 kernel。采样会干扰计时，未纳入性能对照。
 
-## 5. 规划范围与复现
+## 5. 规划范围与记录
 
 完整矩阵有 7 款模型、4 个引擎、6 个并发值（1/2/4/8/16/32）、5 个输入长度（128/512/2048/4096/8192）、3 个输出上限（32/128/256）、5 个共享率（0/25/50/75/90%）、3 种到达方式（Poisson、burst、trace）和 3 档 KV 压力。共 **113,400** 组。按 32,607 MiB 预算、3,072 MiB 预留、4 个热快照及 BF16 权重估算，110,520 组通过筛选，2,880 组超限。通过筛选的组合若各跑三轮、每轮千条，共需 331,560,000 条请求。**这里只生成并核对了全量计划，未执行全部组合。**
 
 以单请求占满输入和输出所需页数乘并发作为基数。低、中、高压分别按基数的 1.25、0.8、0.5 倍向上取整，至少能容纳一条完整请求。规划器另计混合状态、权重和预留，不能保证外部引擎支持每款模型，也不能消除编译、图捕获、临时缓冲或分配器造成的 OOM。建议逐模型执行并留存失败尝试。
 
-在已安装本项目、CUDA 依赖和对应模型快照的 Linux 环境中运行。将 `HF_HOME` 指向 Hugging Face 缓存父目录，`VLLM_PYTHON` 和 `SGLANG_PYTHON` 分别指向可直接启动这两个引擎的 Python 解释器。提交历史包含 3.2 版本时，可在仓库根目录执行下列命令。使用新的输出目录，套件会自行管理空闲的本地 8080 端口。
-
-```bash
-export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false
-mkdir -p results/baselines/d3df7eb logs
-git archive d3df7eb src | tar -x -C results/baselines/d3df7eb
-# 如需重建完整矩阵，使用 4.0 源码运行以下命令
-flexengine production plan --output results/plan-4.0.jsonl
-
-# 两个独立重启的正式配置
-pair=(--model Qwen/Qwen3.5-4B Qwen/Qwen3.5-9B --input-length 128 \
-      --output-length 32 --prefix-share 50 --arrival burst --pressure low)
-flexengine production plan "${pair[@]}" --engine flex4 --concurrency 16 --output results/formal.jsonl
-flexengine suite results/formal.jsonl --output results/formal40 --hub "$HF_HOME/hub" --rate 12 --keep-going
-
-# 两个负载点各跑一次，核对提示词与种子
-flexengine production plan "${pair[@]}" --engine flex4 --concurrency 16 --requests 160 \
-  --repeats 1 --smoke --output results/rates.jsonl
-for rate in 6 12; do
-  flexengine suite results/rates.jsonl --output "results/rates40/rate$rate" \
-    --hub "$HF_HOME/hub" --smoke --rate "$rate" --keep-going
-done
-
-# 四引擎的短对照
-flexengine production plan "${pair[@]}" --engine flex4 flex32 vllm sglang --concurrency 4 \
-  --requests 16 --repeats 3 --smoke --output results/cross.jsonl
-flexengine suite results/cross.jsonl --smoke --output results/probe40 --hub "$HF_HOME/hub" \
-  --baseline results/baselines/d3df7eb --vllm-python "$VLLM_PYTHON" \
-  --sglang-python "$SGLANG_PYTHON" --rate 8 --timeout 75 --keep-going
-
-# 其余五款模型
-flexengine production plan --engine flex4 --model Qwen/Qwen3-4B Qwen/Qwen3-8B Qwen/Qwen3.5-0.8B \
-  allenai/Olmo-Hybrid-7B nvidia/NVIDIA-Nemotron-Nano-9B-v2 --concurrency 4 --input-length 128 \
-  --output-length 32 --prefix-share 50 --arrival burst --pressure low --requests 16 --repeats 3 \
-  --smoke --output results/other.jsonl
-flexengine suite results/other.jsonl --smoke --output results/probe40 --hub "$HF_HOME/hub" \
-  --rate 8 --timeout 75 --keep-going
-flexengine production analyze results/probe40 --output results/cross-report
-```
-
-另外三组诊断采用以下配置。trace 需要与请求数完全一致、单调非负的纳秒偏移，以及覆盖最后偏移的到达窗口。随库示例只有 24 条，千条正式 trace 需提供对应长度的原始记录。
-
-```bash
-diag=(--engine flex4 --concurrency 4 --smoke --repeats 1)
-flexengine production plan "${diag[@]}" --model Qwen/Qwen3.5-4B --input-length 512 \
-  --output-length 32 --prefix-share 0 --arrival poisson --pressure high medium --requests 12 \
-  --output results/stress.jsonl
-flexengine suite results/stress.jsonl --hub "$HF_HOME/hub" --output results/stress40 \
-  --smoke --rate 6 --timeout 35 --keep-going
-
-flexengine production plan "${diag[@]}" --model Qwen/Qwen3.5-9B --input-length 512 \
-  --output-length 32 --prefix-share 75 --arrival trace --pressure low --requests 24 \
-  --output results/trace.jsonl
-flexengine suite results/trace.jsonl --hub "$HF_HOME/hub" --output results/stress40 \
-  --smoke --trace data/config/rtx5090_v40_trace.json --timeout 75
-
-flexengine production plan "${diag[@]}" --model Qwen/Qwen3.5-4B --input-length 128 \
-  --output-length 4 --prefix-share 50 --arrival burst --pressure low --requests 4 \
-  --output results/profile.jsonl
-flexengine suite results/profile.jsonl --hub "$HF_HOME/hub" --output results/kernels40 \
-  --smoke --profile-kernels --warmup 1 --rate 4
-```
-
-冷存储和稳定性测试使用独立服务。先运行下方的两组 GPU 测试，再启动专用服务。
-
-```bash
-FLEX_RUN_COLD_QUALITY=1 python -m pytest -qs tests/gpu/test_cold35_gpu.py > logs/cold35.log
-FLEX_RUN_COLD_QUALITY=1 python -m pytest -qs tests/gpu/test_tier35.py > logs/tier35.log
-flexengine serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-4B \
-  --policy auto --attention triton --cuda-graph --prefix-cache --hybrid-kernels --cost-microbench \
-  --token-budget 512 --prefill-chunk-size 256 --num-blocks 256 --max-model-len 1024 \
-  --max-num-seqs 2 --hybrid-state-slots 2 --checkpoint-policy fixed --checkpoint-interval 64 \
-  --checkpoint-slots 2 --cold-slots 4 --cold-dtype int8
-```
-
-在另一终端执行下列命令。测试完成后即可停止该专用服务，导出不需要 GPU。
-
-```bash
-flexengine soak --url http://127.0.0.1:8080 --model Qwen/Qwen3.5-4B --cycles 10 \
-  --concurrency 4 --output results/validation40/soak/report.json
-# 停止前述专用服务后，在空闲 GPU 上生成包含五个图桶的回归日志
-FLEX_RUN_SCHEDULER_TESTS=1 FLEX_RUN_QWEN3_TESTS=1 FLEX_RUN_CROSS_ARCH_TESTS=1 \
-  FLEX_RUN_REAL_MODEL_TESTS=1 FLEX_RUN_HYBRID_TESTS=1 FLEX_RUN_COLD_QUALITY=1 \
-  python -m pytest -qs --tb=short tests/unit tests/integration tests/gpu/test_*.py > logs/final40.log 2>&1
-python scripts/export_validation40.py --output results/audited40
-```
+本次实验分为正式测量、负载检查、四引擎短对照与跨模型验证。见[正式测量](../../../experiment-records/results/formal40/)、[压力测试](../../../experiment-records/results/stress40/)和[导出结果](../../../experiment-records/results/validation40/exported-final/)。原始到达轨迹包含 24 条请求，使用单调非负的纳秒偏移和覆盖最后一次到达的时间窗口。冷存储、稳定性和图回放测试独立运行。
 
 `suite --resume` 会校验计划、源码、模型版本、外部引擎版本或基线、输入 trace 和聚合文件摘要。已完成的不同配置不会互相覆盖，未完成的配置使用新尝试目录。更改源码后应换用新目录。本次部分早期短测通过相同的受管服务和 HTTP 客户端直接执行，未写入套件的完成标记。分析器对这些数据同样核对原始请求、预热计数、逐轮摘要和工作负载指纹。
 
 ## 6. 可复核的产物
 
-- [各配置及 P50/P95/P99](RTX5090_4_0/runs.csv)、[逐轮记录和种子](RTX5090_4_0/rounds.csv)、[六组配对](RTX5090_4_0/comparisons.csv)。
-- [每次服务启动的缓存、显存、抢占、预测误差与图回放](RTX5090_4_0/engine.csv)、[独立 profiler](RTX5090_4_0/profile.csv)。
-- [冷存储质量](RTX5090_4_0/compression.csv)、[分层回放](RTX5090_4_0/tiers.csv)、[稳定性](RTX5090_4_0/soak.csv)。
-- [校验与导出脚本](../../../scripts/export_validation40.py) 从本地 `results/{probe40,stress40,formal40,rates40,kernels40,validation40}` 和 `logs/{cold35,tier35}.log` 读取原始文件。若有 `logs/final40.log`，会额外导出五档纯解码结果。全回归还使用早期 Qwen2.5 测试权重和 FlashInfer。仓库只保留精简数据、回放到达偏移和复现代码。
+- [各配置及 P50/P95/P99](../../../experiment-records/results/validation40/exported-final/runs.csv)、[逐轮记录和种子](../../../experiment-records/results/validation40/exported-final/rounds.csv)、[六组配对](../../../experiment-records/results/validation40/exported-final/comparisons.csv)。
+- [每次服务启动的缓存、显存、抢占、预测误差与图回放](../../../experiment-records/results/validation40/exported-final/engine.csv)、[独立 profiler](../../../experiment-records/results/validation40/exported-final/profile.csv)。
+- [冷存储质量](../../../experiment-records/results/validation40/exported-final/compression.csv)、[分层回放](../../../experiment-records/results/validation40/exported-final/tiers.csv)、[稳定性](../../../experiment-records/results/validation40/exported-final/soak.csv)。
+- [校验与导出脚本](tools/export_validation40.py) 从本地 `results/{probe40,stress40,formal40,rates40,kernels40,validation40}` 和 `logs/{cold35,tier35}.log` 读取原始文件。若有 `logs/final40.log`，会额外导出五档纯解码结果。全回归还使用早期 Qwen2.5 测试权重和 FlashInfer。仓库只保留精简数据、回放到达偏移和复现代码。
 
 本地 CPU 回归为 391 项通过。远端 RTX 5090 上显式包含全部 GPU 测试，454 项通过，耗时 159.88 秒，有两条 SWIG 类型弃用警告。Ruff 和 Git 差异空白检查均通过。

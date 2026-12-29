@@ -34,7 +34,7 @@ def check_main() -> None:
 
 def export_main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "data" / "environment")
+    parser.add_argument("--output", type=Path, default=ROOT / "results" / "environment")
     parser.add_argument("--python", type=Path, default=Path(sys.executable))
     parser.add_argument("--vllm-python", type=Path, default=ROOT / ".venv-vllm" / "bin" / "python")
     args = parser.parse_args()

@@ -62,7 +62,7 @@ At 512 context tokens the microbenchmark measured:
 
 The fused kernel is about **62.7×** faster than the blockwise research baseline
 in this microbenchmark. Nsight raw reports are retained under
-`results/profiling/`, including the final `_paged_decode_kernel` NCU capture.
+[the profiling archive](profiling/), including the final `_paged_decode_kernel` NCU capture.
 
 ## Matched vLLM comparison
 
@@ -79,7 +79,7 @@ This honestly quantifies the remaining production-performance gap.
 
 The complete English guide is `README.md`; Chinese quick start is
 `docs/QUICK_START.zh-CN.md`. Frozen package exports and machine/model metadata are
-under `data/environment/`. Reproduction commands cover installation, Docker, parity,
+under [the environment archive](environment/). Reproduction commands cover installation, Docker, parity,
 generation, service sanity, E1-E6, artifact audit, Nsight and vLLM.
 
 ## Threats to validity

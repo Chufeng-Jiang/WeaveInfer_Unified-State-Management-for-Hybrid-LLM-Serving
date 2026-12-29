@@ -210,3 +210,9 @@ Dates refer to commits. Several milestones shipped together. Use the correspondi
 | 4.2 | 2026-12-28 | Throughput and numerical results | [8693f74](https://github.com/Chufeng-Jiang/FlexEngine/commit/8693f74af01b13b51972e9396ac09bd5c6afff2d) |
 | 4.2 | 2026-12-28 | Cross-engine results | [842fdcf](https://github.com/Chufeng-Jiang/FlexEngine/commit/842fdcfb7a9af752dab293f5d97be7bdd350c7c3) |
 | 4.2.1–5.0 | 2026-12-28 | Reliability and refactor | [c5f2969](https://github.com/Chufeng-Jiang/FlexEngine/commit/c5f29694f63c7fe308f073d2600c4d4404c0f0f1) |
+
+## Historical artifacts
+
+[Workload configurations](archive/config/) · [Environment snapshots](archive/environment/) · [Nsight captures](archive/profiling/) · [4.0 export tool](archive/tools/)
+
+These artifacts describe earlier experiments. See the [runtime environment](../../data/environment/runtime/), [benchmark guide](../../benchmarks/configs/README.md) and [record manifest](../../experiment-records/manifest.csv) for current paths.

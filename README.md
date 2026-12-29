@@ -4,7 +4,7 @@
 
 WeaveInfer is a single-GPU LLM serving engine that manages **KV pages, convolution state and recurrent state** together across Transformers and hybrid decoders. Requests share prefix computations and update private state as they diverge. The scheduler uses restore costs and decode deadlines to decide how much prefill fits in the next batch.
 
-**5.0** · **7 models across 4 families** · [FlexEngine 5.0 · 577 tests passed on RTX 5090](TEST_RESULTS.txt) · [vLLM and SGLang comparison](#flexengine-vs-vllm-vs-sglang)
+**5.0** · **7 models across 4 families** · [570 tests passed on RTX 5090](TEST_RESULTS.txt) · [vLLM and SGLang comparison](#flexengine-vs-vllm-vs-sglang)
 
 ![Requests A and B share read-only KV pages but update private recurrent slots. The scheduler estimates whether a prefill chunk for C fits alongside both decodes.](docs/figures/hybrid-serving.svg)
 
@@ -18,7 +18,7 @@ Attention reads earlier tokens from KV pages. Gated DeltaNet and Mamba-2 also up
 2. **Isolate each continuation.** A and B share read-only KV pages 2, 5 and 8. Each gets its own writable tail and a copy of the convolution and recurrent state in a [private slot](src/memory/state_pool.py). Updating slot 7 cannot change slot 11.
 3. **Move cold snapshots off GPU.** The [cold cache](src/memory/cold.py) asynchronously transfers linear state to pinned CPU memory and prefetches likely restores. KV pages stay on the GPU. The [state manager](src/memory/hybrid.py) commits a reservation after a successful forward and invalidates affected state after a failed in-place update.
 
-**What we measured.** In the [3.5 tiered-cache replay](docs/experiments/archive/RTX5090_4_0/tiers.csv), Qwen3.5-4B and 9B each reused 256 tokens and took 68 steps instead of 72. All eight outputs per model matched uncached execution, including three cold restores. The test did not isolate the speedup from prefetching alone.
+**What we measured.** In the [3.5 tiered-cache replay](experiment-records/results/validation40/exported-final/tiers.csv), Qwen3.5-4B and 9B each reused 256 tokens and took 68 steps instead of 72. All eight outputs per model matched uncached execution, including three cold restores. The test did not isolate the speedup from prefetching alone.
 
 ## Architecture-Aware Scheduling
 
@@ -53,7 +53,7 @@ The [adapter registry](src/models/registry.py) selects a decoder without executi
 
 ## Experimental results
 
-Before the rename, **FlexEngine 5.0 passed all 577 regression tests** on a single RTX 5090, including real-weight tests across the seven models. The performance studies below used earlier releases on the same GPU model. A matched 5.0 throughput comparison is still outstanding.
+**WeaveInfer 5.0 passed all 570 regression tests** on a single RTX 5090, including 77 GPU tests and real-weight coverage of all seven models. The performance studies below used earlier releases on the same GPU model. A matched 5.0 throughput comparison is still outstanding.
 
 ### FlexEngine vs. vLLM vs. SGLang
 
@@ -154,7 +154,7 @@ weaveinfer serve --host 127.0.0.1 --port 8080 --model Qwen/Qwen3.5-9B \
 
 - With `--packed-prefill`, `--packed-numerics auto` selects grouped execution on 4B and fast execution on 9B. The [eligibility checks](src/execution/capabilities.py) enforce position, token and row-order limits.
 - Use `--cost-microbench` for hardware calibration or `--cost-profile DIR` to load compatible traces. Write new traces to a separate directory.
-- FP32 is the default for cold recurrent state. BF16 and INT8 reduce host storage but can change greedy outputs. [Compression measurements](docs/experiments/archive/RTX5090_4_0/compression.csv)
+- FP32 is the default for cold recurrent state. BF16 and INT8 reduce host storage but can change greedy outputs. [Compression measurements](experiment-records/results/validation40/exported-final/compression.csv)
 
 </details>
 
@@ -188,6 +188,8 @@ weaveinfer production plan --engine weaveinfer --model Qwen/Qwen3.5-4B \
 weaveinfer suite results/example.jsonl --smoke --output results/example --rate 8
 weaveinfer production analyze results/example --output results/example-report
 ```
+
+Use `weaveinfer benchmark capacity` and `decode` to measure sustained throughput and decode latency. The [benchmark guide](benchmarks/configs/README.md) explains how to compare saved runs with `compare-capacity` and `compare-serving`.
 
 Use `weaveinfer compare-versions --help` to compare CUDA Graph on and off in the current checkout and `weaveinfer soak --help` for lifecycle stress tests. [Profiling guide](docs/PROFILING.md)
 
