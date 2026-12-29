@@ -38,7 +38,7 @@ WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transform
 
 每个进程加载一个模型，由[一个工作线程](src/engine/worker.py)执行连续批处理。[Triton 内核](src/kernels/)通过槽位 ID 更新状态。[Qwen3.5 混合批次](src/kernels/deltanet/packed_qwen.py)让预填充与解码共享计算，[LM Head](src/models/projection.py)跳过无需采样的行。符合条件的解码批次支持 1、2、4、8、16 行 [CUDA Graph 回放](src/execution/graphs/)。
 
-[运行时](src/engine/runtime.py)先提交状态，再通过兼容 OpenAI 的文本补全接口流式返回 token。服务支持请求取消。若发布前发生可恢复的显存不足，引擎最多重放一次。[架构与 5.0 迁移指南](docs/ARCHITECTURE.md)
+[运行时](src/engine/runtime.py)先提交状态，再通过兼容 OpenAI 的文本补全接口流式返回 token。服务支持请求取消。若发布前发生可恢复的显存不足，引擎最多重放一次。[引擎架构](docs/ARCHITECTURE.zh-CN.md)
 
 ## 已验证模型
 
@@ -189,7 +189,7 @@ weaveinfer suite results/example.jsonl --smoke --output results/example --rate 8
 weaveinfer production analyze results/example --output results/example-report
 ```
 
-用 `weaveinfer compare-versions --help` 查看当前代码的 CUDA Graph 开关对照参数，用 `weaveinfer soak --help` 查看生命周期压力测试选项。[性能分析文件](docs/PROFILING.md)
+用 `weaveinfer compare-versions --help` 查看当前代码的 CUDA Graph 开关对照参数，用 `weaveinfer soak --help` 查看生命周期压力测试选项。[性能分析指南](docs/PROFILING.zh-CN.md)
 
 </details>
 
@@ -204,7 +204,7 @@ bash scripts/test_all.sh -q
 
 [全量回归](scripts/test_all.sh)需要七款模型的权重、Qwen2.5 测试权重以及 FlashInfer。[手动 CPU 工作流](.github/workflows/ci.yml)还会在仓库外检查 wheel 安装结果。
 
-[架构与迁移](docs/ARCHITECTURE.md) · [中文快速开始](docs/QUICK_START_CN.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [测试结果](TEST_RESULTS.txt)
+[文档目录](docs/README.zh-CN.md) · [架构](docs/ARCHITECTURE.zh-CN.md) · [中文快速开始](docs/QUICK_START.zh-CN.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [测试结果](TEST_RESULTS.txt)
 
 ## 创建环境并运行 WeaveInfer
 

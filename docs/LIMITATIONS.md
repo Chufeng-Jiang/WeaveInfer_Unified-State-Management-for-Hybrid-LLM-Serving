@@ -1,20 +1,27 @@
-# Limitations / truthful implementation ledger
+# WeaveInfer 5.0 — API and limits
 
-**Completed, CPU tested:** token-budget scheduler, variable-size chunked prefill, request isolation, physical KV block allocator/free list, blockwise online-softmax attention across physical pages, materialized SDPA comparison backend, cancellation, HTTP SSE, bounded waiting, serial GPU-worker design, OpenAI-style one-choice completions, prompt/output admission checks, JSONL metrics, synthetic Qwen-style decoder parity.
+**English** · [简体中文](LIMITATIONS.zh-CN.md) · [Documentation](README.md)
 
-**Implemented but not verified on a real model/GPU in this delivery environment:** Qwen2.5 checkpoint loading, GPU execution, NVTX and Nsight traces, CUDA Event accuracy, optional Triton RMSNorm, real W1–W4 performance at target hardware, Hugging Face Qwen logits parity, OOM recovery under injected CUDA failures.
+## Deployment
 
-**Not implemented:** accelerated fused Paged Attention kernel, CUDA Graph capture/replay of the actual decoder, shared-prefix cache or radix tree, copy-on-write reference counting, speculative decoding, TP/PP/EP or NCCL, quantized weights, exact OpenAI API parity, server-side request timeout, distributed backpressure and autoscaling, production authentication/TLS.
+One server process loads one model and runs one GPU worker. The built-in HTTP server has no authentication or TLS. Keep it on localhost or put an authenticated proxy in front of it. The [quick start](QUICK_START.md) uses a single local client.
 
-## Engineering next steps
+## Request contract
 
-1. Run `tests/gpu/test_hf_parity.py` with installed transformers and real weights; adjust architecture compatibility if Transformer version changes.
-2. Run 0.5B with `materialized` then `blockwise`; capture correct generation and compare step traces. Evaluate whether large per-block Python overhead warrants fused CUDA/Triton paged attention.
-3. Profile single-step decode with Nsight Systems: assess GPU idle intervals, kernel launch overhead, memory traffic and dynamic batching efficiency.
-4. Implement static-bucket, memory-address-stable CUDA Graph replay for an optimized decode backend only after establishing a reliable fixed-shape prefill/decode split.
-5. Add exact full-block prefix cache and COW, including tests for shared-prefix cancellation and eviction.
-6. Perform multiple repeated matched benchmarks; record measured metrics, errors and confidence intervals. Do not invent speedups.
+[POST /v1/completions](../src/serving/api/server.py) accepts one string `prompt` and returns one choice. Set `stream` to `true` for SSE. Chat messages, images, prompt arrays and extra fields are unsupported.
 
-## Model-specific caveats
+| Optional field | Accepted value |
+| --- | --- |
+| `model` | Loaded model ID |
+| `max_tokens` | Positive integer within the configured output and context limits |
+| `temperature`, `top_k` | Temperature from 0 to 5 and a nonnegative integer for top-k |
+| `priority`, `seed` | Integer from −10 to 10 and a nonnegative integer seed |
 
-Qwen2.5-0.5B/1.5B/3B standard dense checkpoints use the Qwen2 model architecture. Non-default model revisions, RoPE scaling or architecture additions may require changes. The implemented position computation matches basic half-split rotary embedding but must be compared against the installed Transformers revision.
+Use `DELETE /v1/requests/{request_id}` to cancel an active request. Unknown or finished IDs return 404. A full waiting queue returns 429 with `Retry-After: 1`. If the worker fails, check `GET /healthz` and the server log before restarting. Readiness returns 503 while unavailable.
+
+## Memory and execution
+
+- The [KV cache](../src/memory/allocator.py) and [hybrid state pool](../src/memory/hybrid.py) have separate budgets. Check both free KV blocks and state slots if admission stalls. CPU offload moves cold linear snapshots only. KV pages stay on the GPU.
+- [Packed prefill](../src/execution/capabilities.py) requires compatible Qwen3.5 layers, CUDA, Triton attention, batched decode and hybrid kernels with pooled state. The engine checks each batch separately. [Execution limits](ARCHITECTURE.md#execution-and-state-ownership) describe row order and token limits.
+- CUDA Graph replay applies to eligible decode batches. Enabling a feature alone does not demonstrate that a given batch used it. Inspect [step traces](PROFILING.md) to confirm execution.
+- Model support follows the [adapter registry](../src/models/registry.py) and [pinned revisions](../src/models/revisions.py). Verify new checkpoints before using them for comparisons.

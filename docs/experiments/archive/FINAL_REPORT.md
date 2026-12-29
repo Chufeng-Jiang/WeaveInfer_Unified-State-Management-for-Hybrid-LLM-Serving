@@ -78,7 +78,7 @@ This honestly quantifies the remaining production-performance gap.
 ## Reproduction and environment
 
 The complete English guide is `README.md`; Chinese quick start is
-`docs/QUICK_START_CN.md`. Frozen package exports and machine/model metadata are
+`docs/QUICK_START.zh-CN.md`. Frozen package exports and machine/model metadata are
 under `data/environment/`. Reproduction commands cover installation, Docker, parity,
 generation, service sanity, E1-E6, artifact audit, Nsight and vLLM.
 

@@ -38,7 +38,7 @@ The [cost model](src/scheduler/cost_model/) estimates attention, linear mixers, 
 
 [One worker](src/engine/worker.py) runs continuous batches for one model per process. [Triton kernels](src/kernels/) update state by slot ID. [Packed Qwen3.5 batches](src/kernels/deltanet/packed_qwen.py) share work across prefill and decode, and the [LM head](src/models/projection.py) skips rows that need no sample. Eligible decode batches replay [CUDA Graphs](src/execution/graphs/) for 1, 2, 4, 8 or 16 rows.
 
-The [runtime](src/engine/runtime.py) commits state before streaming tokens over the OpenAI-compatible completions API. It supports cancellation and one bounded replay for eligible out-of-memory failures before publication. [Architecture and 5.0 migration guide (中文)](docs/ARCHITECTURE.md)
+The [runtime](src/engine/runtime.py) commits state before streaming tokens over the OpenAI-compatible completions API. It supports cancellation and one bounded replay for eligible out-of-memory failures before publication. [Engine architecture](docs/ARCHITECTURE.md)
 
 ## Validated models
 
@@ -189,7 +189,7 @@ weaveinfer suite results/example.jsonl --smoke --output results/example --rate 8
 weaveinfer production analyze results/example --output results/example-report
 ```
 
-Use `weaveinfer compare-versions --help` to compare CUDA Graph on and off in the current checkout and `weaveinfer soak --help` for lifecycle stress tests. [Profiling artifacts](docs/PROFILING.md)
+Use `weaveinfer compare-versions --help` to compare CUDA Graph on and off in the current checkout and `weaveinfer soak --help` for lifecycle stress tests. [Profiling guide](docs/PROFILING.md)
 
 </details>
 
@@ -204,7 +204,7 @@ bash scripts/test_all.sh -q
 
 The [full suite](scripts/test_all.sh) needs the seven model checkpoints, Qwen2.5 test weights and FlashInfer. The [manual CPU workflow](.github/workflows/ci.yml) also checks the installed wheel outside the checkout.
 
-[Architecture](docs/ARCHITECTURE.md) · [中文快速开始](docs/QUICK_START_CN.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [Test results](TEST_RESULTS.txt)
+[Documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quick start](docs/QUICK_START.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [Test results](TEST_RESULTS.txt)
 
 ## Create the environment and run WeaveInfer
 
