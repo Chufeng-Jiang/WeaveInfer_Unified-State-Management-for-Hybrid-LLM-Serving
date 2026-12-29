@@ -1,6 +1,6 @@
 # WeaveInfer：面向混合架构大语言模型服务的统一状态管理
 
-[English](README.md) · **简体中文** · [混合状态管理](#混合状态管理) · [架构感知调度](#架构感知调度) · [实验结果](#实验结果) · [快速开始](#快速开始)
+[English](README.md) · **简体中文** · [混合状态管理](#混合状态管理) · [架构感知调度](#架构感知调度) · [实验结果](#实验结果) · [快速开始](#快速开始) · [运行服务](#创建环境并运行-weaveinfer)
 
 WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transformer 与混合模型的 **KV 页、卷积状态和递归状态**。多个请求可以共享前缀，并在生成内容分叉后独立更新状态。调度器结合恢复成本与解码时限，决定下一批可以接纳多少预填充工作。
 
@@ -205,3 +205,50 @@ bash scripts/test_all.sh -q
 [全量回归](scripts/test_all.sh)需要七款模型的权重、Qwen2.5 测试权重以及 FlashInfer。[手动 CPU 工作流](.github/workflows/ci.yml)还会在仓库外检查 wheel 安装结果。
 
 [架构与迁移](docs/ARCHITECTURE.md) · [中文快速开始](docs/QUICK_START_CN.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [测试结果](TEST_RESULTS.txt)
+
+## 创建环境并运行 WeaveInfer
+
+以下命令在本机启动 **Qwen3.5-4B 文本补全服务**。需要 Linux x86_64 或 WSL2、Git、curl、uv 和支持 CUDA 13.2 的 NVIDIA 驱动。已在 16 GiB RTX 3080 Ti Laptop GPU 上验证。首次加载需要从 Hugging Face 下载指定版本的模型，已有缓存时可以直接使用。
+
+[运行依赖](data/environment/runtime/requirements.txt) · [已验证的软硬件环境](data/environment/runtime/system.json) · [实验记录归档](experiment-records/README.md)
+
+### 1. 创建环境
+
+如果已经在项目根目录，跳过前两行。若尚未安装 uv，可先用 `python3 -m pip install --user uv` 安装，并确保 `~/.local/bin` 在 `PATH` 中。
+
+```bash
+git clone https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving.git weaveinfer
+cd weaveinfer
+nvidia-smi
+uv venv --python 3.13.5 .venv
+source .venv/bin/activate
+uv pip install -r data/environment/runtime/requirements.txt -e '.[triton]'
+uv pip check
+weaveinfer check-env
+```
+
+### 2. 在第一个终端启动服务
+
+确认 `weaveinfer check-env` 的 `gpu` 字段显示显卡名称。此配置允许两个并发请求，每个请求最多 2,048 个 token（含输入和输出）。请保持终端开启。
+
+```bash
+weaveinfer serve --host 127.0.0.1 --port 18080 --model Qwen/Qwen3.5-4B \
+  --attention triton --policy auto --prefix-cache --checkpoint-policy adaptive \
+  --checkpoint-interval 64 --max-num-seqs 2 --hybrid-state-slots 2 \
+  --num-blocks 256 --max-model-len 2048 --prefill-chunk-size 256 --token-budget 512
+```
+
+服务只监听本机，未启用身份验证。运行环境使用 Triton 注意力。未安装可选的 `causal-conv1d` 和 `flash-linear-attention` 时，部分混合算子会使用较慢的 PyTorch 实现。
+
+### 3. 在第二个终端发送请求
+
+模型加载完成后执行以下命令。第一条应返回 `"ready":true`，第二条会逐步输出文本。
+
+```bash
+curl -fsS http://127.0.0.1:18080/readyz
+curl -fsSN http://127.0.0.1:18080/v1/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen/Qwen3.5-4B","prompt":"The capital of France is","max_tokens":8,"temperature":0,"stream":true}'
+```
+
+看到 `data: [DONE]` 表示请求结束。回到第一个终端按 **Ctrl+C** 停止服务并释放显存。下次启动只需在项目根目录执行 `source .venv/bin/activate`，再运行第 2 步。

@@ -1,6 +1,6 @@
 # WeaveInfer: Unified State Management for Hybrid LLM Serving
 
-**English** · [简体中文](README.zh-CN.md) · [State management](#hybrid-state-management) · [Scheduling](#architecture-aware-scheduling) · [Results](#experimental-results) · [Quick start](#quick-start)
+**English** · [简体中文](README.zh-CN.md) · [State management](#hybrid-state-management) · [Scheduling](#architecture-aware-scheduling) · [Results](#experimental-results) · [Quick start](#quick-start) · [Run the server](#create-the-environment-and-run-weaveinfer)
 
 WeaveInfer is a single-GPU LLM serving engine that manages **KV pages, convolution state and recurrent state** together across Transformers and hybrid decoders. Requests share prefix computations and update private state as they diverge. The scheduler uses restore costs and decode deadlines to decide how much prefill fits in the next batch.
 
@@ -205,3 +205,50 @@ bash scripts/test_all.sh -q
 The [full suite](scripts/test_all.sh) needs the seven model checkpoints, Qwen2.5 test weights and FlashInfer. The [manual CPU workflow](.github/workflows/ci.yml) also checks the installed wheel outside the checkout.
 
 [Architecture](docs/ARCHITECTURE.md) · [中文快速开始](docs/QUICK_START_CN.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [Test results](TEST_RESULTS.txt)
+
+## Create the environment and run WeaveInfer
+
+Start a local **Qwen3.5-4B text completion server** with Linux x86_64 or WSL2, Git, curl, uv and an NVIDIA driver compatible with CUDA 13.2. This configuration was tested on a 16 GiB RTX 3080 Ti Laptop GPU. The first launch downloads the pinned model from Hugging Face unless it is already cached.
+
+[Runtime requirements](data/environment/runtime/requirements.txt) · [Tested environment](data/environment/runtime/system.json) · [Experiment archive](experiment-records/README.md)
+
+### 1. Set up the environment
+
+Skip the first two lines if you are already in the repository root. If needed, install uv with `python3 -m pip install --user uv` and ensure `~/.local/bin` is on your `PATH`.
+
+```bash
+git clone https://github.com/Chufeng-Jiang/WeaveInfer_Unified-State-Management-for-Hybrid-LLM-Serving.git weaveinfer
+cd weaveinfer
+nvidia-smi
+uv venv --python 3.13.5 .venv
+source .venv/bin/activate
+uv pip install -r data/environment/runtime/requirements.txt -e '.[triton]'
+uv pip check
+weaveinfer check-env
+```
+
+### 2. Start the server in terminal 1
+
+Confirm that `weaveinfer check-env` shows your GPU name in the `gpu` field. This configuration allows two concurrent requests with up to 2,048 tokens each, including input and output. Leave the terminal open.
+
+```bash
+weaveinfer serve --host 127.0.0.1 --port 18080 --model Qwen/Qwen3.5-4B \
+  --attention triton --policy auto --prefix-cache --checkpoint-policy adaptive \
+  --checkpoint-interval 64 --max-num-seqs 2 --hybrid-state-slots 2 \
+  --num-blocks 256 --max-model-len 2048 --prefill-chunk-size 256 --token-budget 512
+```
+
+The server listens on localhost without authentication. It uses Triton attention. Without the optional `causal-conv1d` and `flash-linear-attention` packages, some hybrid operations fall back to slower PyTorch implementations.
+
+### 3. Send a request from terminal 2
+
+Wait for model loading to finish. The first command should return `"ready":true`. The second streams the completion.
+
+```bash
+curl -fsS http://127.0.0.1:18080/readyz
+curl -fsSN http://127.0.0.1:18080/v1/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen/Qwen3.5-4B","prompt":"The capital of France is","max_tokens":8,"temperature":0,"stream":true}'
+```
+
+The stream ends with `data: [DONE]`. Press **Ctrl+C** in terminal 1 to stop the server and release GPU memory. For later launches, run `source .venv/bin/activate` from the project root and repeat step 2.

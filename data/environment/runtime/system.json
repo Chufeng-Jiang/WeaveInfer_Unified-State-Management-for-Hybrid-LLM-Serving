@@ -1,0 +1,22 @@
+{
+  "system": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "python": "3.13.5",
+  "torch": "2.15.0+cu132",
+  "cuda": "13.2",
+  "configured_device": "cuda:0",
+  "gpu": "NVIDIA GeForce RTX 3080 Ti Laptop GPU",
+  "gpu_total_bytes": 17179344896,
+  "driver": "610.60",
+  "git_commit": "3be8442a1c2ae2f662a5fae13b0c105df06aa296",
+  "transformers": "5.22.2",
+  "gpu_capability": [
+    8,
+    6
+  ],
+  "gpu_sm_count": 58,
+  "triton": "3.9.0",
+  "weaveinfer-runtime": "5.0.0",
+  "accelerate": "1.15.0",
+  "fastapi": "0.162.2",
+  "uvicorn": "0.54.0"
+}
