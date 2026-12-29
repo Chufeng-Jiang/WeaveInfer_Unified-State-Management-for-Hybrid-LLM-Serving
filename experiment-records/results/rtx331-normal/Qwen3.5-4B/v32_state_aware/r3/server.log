@@ -1,0 +1,45 @@
+INFO:     Started server process [61686]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 7109.84it/s]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8080 (Press CTRL+C to quit)
+INFO:     127.0.0.1:40434 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40450 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40450 - "GET /readyz HTTP/1.1" 200 OK
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+INFO:     127.0.0.1:40450 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40450 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40450 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54806 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54794 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54810 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54822 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54824 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54830 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54846 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54856 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54866 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54880 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54894 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54910 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54926 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54930 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54946 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54958 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54972 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54982 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54996 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55010 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55026 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55040 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55050 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55056 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55064 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55064 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [61686]

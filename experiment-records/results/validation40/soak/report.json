@@ -1,0 +1,1026 @@
+{
+  "status": "passed",
+  "url": "http://127.0.0.1:8080",
+  "model": "Qwen/Qwen3.5-4B",
+  "requested_cycles": 10,
+  "concurrency": 4,
+  "cycles": [
+    {
+      "cycle": 1,
+      "wall_s": 1.4131625751033425,
+      "invalid_status": 400,
+      "requests": [
+        {
+          "id": "cmpl-8e613bef135e4f3692c1c2a1cf0e3cd1",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-2c722c02ca6b4daf9285aca777032ce4",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-8e63547d99bc4e158c936c3aaddb498d",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-514fb7bb33ed476cbee3808089483b13",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-f5c5465b9b334a7b9d097e72c10cff03",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-50e2085a28e040789d094fc7f2cb06d4",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-51e90153e47e48769d6600555588fc4a",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 3,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 7,
+        "completed": 7,
+        "cancelled": 1,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 3,
+        "evictions": 2,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 6,
+          "restores": 3,
+          "prefetches": 0,
+          "prefetch_hits": 0,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 87293952,
+          "h2d_bytes": 43646976,
+          "save_ms": 6.304595059938434,
+          "restore_ms": 0.9711449360847473,
+          "h2d_ms": 0.7996210956573486,
+          "unpack_ms": 0.17152384042739868
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "wall_s": 1.0977803189307451,
+      "invalid_status": 422,
+      "requests": [
+        {
+          "id": "cmpl-927c0be45990429eb7ccfdf76b9fd3ae",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-10e9c6614a38478f8796ac001f4e0a56",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-0cc45da8ec284d669e2d30c1867c972e",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-03309906525241a6af28e732eb421ee3",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-9c9716bdeb2046fdbb711f206a46750f",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-78a92198907f46a4bef67aeb31f8702a",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-1eec2f879b5048009f88195ac77cf0e1",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 14,
+        "completed": 14,
+        "cancelled": 2,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 6,
+        "evictions": 10,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 14,
+          "restores": 6,
+          "prefetches": 0,
+          "prefetch_hits": 0,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 203685888,
+          "h2d_bytes": 87293952,
+          "save_ms": 1.4313699431519986,
+          "restore_ms": 0.6913924830150605,
+          "h2d_ms": 0.5721098755645753,
+          "unpack_ms": 0.11928260745048526
+        }
+      }
+    },
+    {
+      "cycle": 3,
+      "wall_s": 1.0981704900041223,
+      "invalid_status": 400,
+      "requests": [
+        {
+          "id": "cmpl-f9f890e6dbe14e5d8cbbb9da4bdc7b4b",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-eae6be2db9d141c3acb4a2987096aa34",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-7943627c2085440c942480b658d7b601",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-16f72b1ffc8a40c8a1e7a3ace317348e",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-62108952eac340788673a1a35dc8369b",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-a154d99ab419471086291cc195eb7952",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-bbc2d4aea815474682ec5e78081e4f88",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 21,
+        "completed": 21,
+        "cancelled": 3,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 9,
+        "evictions": 18,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 22,
+          "restores": 9,
+          "prefetches": 0,
+          "prefetch_hits": 0,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 320077824,
+          "h2d_bytes": 130940928,
+          "save_ms": 0.6174551856606592,
+          "restore_ms": 0.5427322820126916,
+          "h2d_ms": 0.4486296996198274,
+          "unpack_ms": 0.09410258239286426
+        }
+      }
+    },
+    {
+      "cycle": 4,
+      "wall_s": 1.0929561769589782,
+      "invalid_status": 422,
+      "requests": [
+        {
+          "id": "cmpl-897deadb6e7f44c9b7145d4550a883af",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-3589a8c2a65748a89547e3c4c26dfbca",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-a9dd160e307f478a964f0bf46d78f504",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-d255faf22c0e436c93267c750c16d736",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-02604122e1e14dfd8c24c550a8733d2f",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-633d59a280ef47319a4a07ab0f4bc925",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-73a7d16339d44e2d8311c417e72df57a",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 28,
+        "completed": 28,
+        "cancelled": 4,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 12,
+        "evictions": 26,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 30,
+          "restores": 12,
+          "prefetches": 0,
+          "prefetch_hits": 0,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 436469760,
+          "h2d_bytes": 174587904,
+          "save_ms": 0.481270012478025,
+          "restore_ms": 0.550278798726554,
+          "h2d_ms": 0.4715482609130696,
+          "unpack_ms": 0.07873053781348438
+        }
+      }
+    },
+    {
+      "cycle": 5,
+      "wall_s": 1.1455540861934423,
+      "invalid_status": 400,
+      "requests": [
+        {
+          "id": "cmpl-685109e00ec843b19210f5525f42c7fe",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-1bb46e035e144cb484ef91c31fdf326f",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-69a461ea1df34068b6e4dca1cfbc021e",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-cb28feb07e414638bd11029793fc6822",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-0c14dfbdc8be44f38713ecb424f08f79",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-482943a138bb47f68326f7213b8f076f",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-b5742c89413e4b84b12b4c301f94c81d",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 35,
+        "completed": 35,
+        "cancelled": 5,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 15,
+        "evictions": 34,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 38,
+          "restores": 15,
+          "prefetches": 0,
+          "prefetch_hits": 0,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 552861696,
+          "h2d_bytes": 218234880,
+          "save_ms": 0.46055809330062714,
+          "restore_ms": 0.455789207960691,
+          "h2d_ms": 0.3842661165126931,
+          "unpack_ms": 0.07152309144799791
+        }
+      }
+    },
+    {
+      "cycle": 6,
+      "wall_s": 1.095276400912553,
+      "invalid_status": 422,
+      "requests": [
+        {
+          "id": "cmpl-0e7543879780492fbb9f74fd10e4ac15",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-7b86816d4a9846dbb84adfc8b53b6745",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-60a3ad3e26f54b23bbd400550c966283",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-87c19e1910ea49a6bb02f95b2d5af33f",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-7c52f4bf0de84f74a6e54fc4396acf51",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-f1d4c134d2bd42a5950aaef5287372bb",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-ddc4b909708e4391a25bd064905aa44b",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 42,
+        "completed": 42,
+        "cancelled": 6,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 18,
+        "evictions": 42,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 46,
+          "restores": 18,
+          "prefetches": 1,
+          "prefetch_hits": 1,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 669253632,
+          "h2d_bytes": 261881856,
+          "save_ms": 0.4493807144690528,
+          "restore_ms": 0.42491888869534866,
+          "h2d_ms": 0.3387932750443152,
+          "unpack_ms": 0.08612561365103345
+        }
+      }
+    },
+    {
+      "cycle": 7,
+      "wall_s": 1.1340033076703548,
+      "invalid_status": 400,
+      "requests": [
+        {
+          "id": "cmpl-62e1a5179bf24c34b018b0dae26ae4c9",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-49c330193bb3472b954e3675db4d689f",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-c736e6aae7e442c3a4a13735d808f112",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-5028731753594a73888e84a9db522232",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-ddafab023d594c4c9eaf03414f307eb4",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-7ab111bf4c62408fb06f7264ed0fc96a",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-4096cb6b80cf4564acbcccaeca155aab",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 49,
+        "completed": 49,
+        "cancelled": 7,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 21,
+        "evictions": 50,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 54,
+          "restores": 21,
+          "prefetches": 2,
+          "prefetch_hits": 2,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 785645568,
+          "h2d_bytes": 305528832,
+          "save_ms": 0.4546404147099321,
+          "restore_ms": 0.6952990109204278,
+          "h2d_ms": 0.6098182492756924,
+          "unpack_ms": 0.08548076164473534
+        }
+      }
+    },
+    {
+      "cycle": 8,
+      "wall_s": 1.1360461879521608,
+      "invalid_status": 422,
+      "requests": [
+        {
+          "id": "cmpl-baafc8fe25c743bebf20352667eb0894",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-31ec084b29014576914288019b41696b",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-aca7907a3bac49e6a9b2d07cf7557235",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-e8d1c09d4ea14158b1b9de2dda00e8df",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-9826cc2ae749474bb8c31fea2533aabe",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-ab33dd0bc26f46f8af4f4512989e3c22",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-e46a9ad309e3424ab67875ab8deee902",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 56,
+        "completed": 56,
+        "cancelled": 8,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 24,
+        "evictions": 58,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 62,
+          "restores": 24,
+          "prefetches": 3,
+          "prefetch_hits": 3,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 902037504,
+          "h2d_bytes": 349175808,
+          "save_ms": 0.45461206041251734,
+          "restore_ms": 0.6005765224509698,
+          "h2d_ms": 0.5162740522793621,
+          "unpack_ms": 0.08430247017160769
+        }
+      }
+    },
+    {
+      "cycle": 9,
+      "wall_s": 1.0926431799307466,
+      "invalid_status": 400,
+      "requests": [
+        {
+          "id": "cmpl-9ac8d83548d2480c98604439dc43adfb",
+          "input": 338,
+          "output": 2
+        },
+        {
+          "id": "cmpl-11b7850ac0ac49309a543e69d4d7a1ae",
+          "input": 167,
+          "output": 2
+        },
+        {
+          "id": "cmpl-da1c19fe2f5f49388e063d4453b56fe9",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-8299a56f004f472a8ee4188661aa0e93",
+          "input": 22,
+          "output": 12
+        },
+        {
+          "id": "cmpl-481502f8c73745598401c12ea462f3bd",
+          "input": 171,
+          "output": 12
+        },
+        {
+          "id": "cmpl-5e1c5d0b095a4edfb515bb7f10211dec",
+          "input": 253,
+          "output": 12
+        },
+        {
+          "id": "cmpl-0c21910b7f4943ac9338ecd634cfa2b5",
+          "input": 22,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 63,
+        "completed": 63,
+        "cancelled": 9,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 27,
+        "evictions": 66,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 501,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 587
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 70,
+          "restores": 27,
+          "prefetches": 4,
+          "prefetch_hits": 4,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 1018429440,
+          "h2d_bytes": 392822784,
+          "save_ms": 0.5089412790584975,
+          "restore_ms": 0.5411320448723228,
+          "h2d_ms": 0.44825013975063027,
+          "unpack_ms": 0.0928819051216925
+        }
+      }
+    },
+    {
+      "cycle": 10,
+      "wall_s": 1.09819924691692,
+      "invalid_status": 422,
+      "requests": [
+        {
+          "id": "cmpl-674ef2bb29de4715a096a75800e753ec",
+          "input": 339,
+          "output": 2
+        },
+        {
+          "id": "cmpl-adf4a2d7b73e4c85afcde2d513c2982d",
+          "input": 168,
+          "output": 2
+        },
+        {
+          "id": "cmpl-153e93632c97401cb5e9ddaffec8c4d8",
+          "disconnected": true
+        },
+        {
+          "id": "cmpl-27ae79f462a94fc2a2e8cf5fcfbe3ff3",
+          "input": 23,
+          "output": 12
+        },
+        {
+          "id": "cmpl-20027d59c27f47a09a83f1c337bbc8d4",
+          "input": 172,
+          "output": 12
+        },
+        {
+          "id": "cmpl-088d1e4ed9ae44cca4aad704150b497a",
+          "input": 254,
+          "output": 12
+        },
+        {
+          "id": "cmpl-319efd35811347d49e305c304dace065",
+          "input": 23,
+          "output": 12
+        }
+      ],
+      "peak_waiting_sampled": 2,
+      "peak_running_sampled": 2,
+      "drained": {
+        "submitted": 70,
+        "completed": 70,
+        "cancelled": 10,
+        "used_kv": 32,
+        "retained_kv": 32,
+        "kv_capacity": 256,
+        "unaccounted_kv": 0,
+        "slot_capacity": 4,
+        "free_slots": 2,
+        "hot": 2,
+        "snapshots": 2,
+        "active": 0,
+        "leases": 0,
+        "pending": 0,
+        "unaccounted_slots": 0,
+        "aborts": 0,
+        "duplicate_releases": 0,
+        "prefix_hits": 30,
+        "evictions": 74,
+        "checkpoints": 6,
+        "radix": {
+          "entries": 6,
+          "nodes": 8,
+          "edge_tokens": 500,
+          "logical_tokens": 1088,
+          "shared_prefix_tokens": 588
+        },
+        "cold": {
+          "dtype": "int8",
+          "capacity": 4,
+          "entries": 4,
+          "free": 0,
+          "staged": 0,
+          "bytes_per_slot": 14548992,
+          "reserved_bytes": 58195968,
+          "staging_bytes": 93978624,
+          "used_bytes": 58195968,
+          "offloads": 78,
+          "restores": 30,
+          "prefetches": 5,
+          "prefetch_hits": 5,
+          "prefetch_waits": 0,
+          "cancelled_prefetches": 0,
+          "d2h_bytes": 1134821376,
+          "h2d_bytes": 436469760,
+          "save_ms": 0.5066660160545363,
+          "restore_ms": 0.47195598859122173,
+          "h2d_ms": 0.3773110469170078,
+          "unpack_ms": 0.09464494167421393
+        }
+      }
+    }
+  ],
+  "initial": {
+    "submitted": 0,
+    "completed": 0,
+    "cancelled": 0,
+    "used_kv": 0,
+    "retained_kv": 0,
+    "kv_capacity": 256,
+    "unaccounted_kv": 0,
+    "slot_capacity": 4,
+    "free_slots": 4,
+    "hot": 0,
+    "snapshots": 0,
+    "active": 0,
+    "leases": 0,
+    "pending": 0,
+    "unaccounted_slots": 0,
+    "aborts": 0,
+    "duplicate_releases": 0,
+    "prefix_hits": 0,
+    "evictions": 0,
+    "checkpoints": 0,
+    "radix": {
+      "entries": 0,
+      "nodes": 1,
+      "edge_tokens": 0,
+      "logical_tokens": 0,
+      "shared_prefix_tokens": 0
+    },
+    "cold": {
+      "dtype": "int8",
+      "capacity": 4,
+      "entries": 0,
+      "free": 4,
+      "staged": 0,
+      "bytes_per_slot": 14548992,
+      "reserved_bytes": 58195968,
+      "staging_bytes": 93978624,
+      "used_bytes": 0,
+      "offloads": 0,
+      "restores": 0,
+      "prefetches": 0,
+      "prefetch_hits": 0,
+      "prefetch_waits": 0,
+      "cancelled_prefetches": 0,
+      "d2h_bytes": 0,
+      "h2d_bytes": 0,
+      "save_ms": 1.212416,
+      "restore_ms": 1.212416,
+      "h2d_ms": null,
+      "unpack_ms": null
+    }
+  },
+  "accepted": 70,
+  "completed": 60,
+  "disconnected": 10,
+  "cancelled": 10,
+  "rejected_invalid": 10,
+  "prefix_hits": 30,
+  "evictions": 74,
+  "cold_delta": {
+    "offloads": 78,
+    "restores": 30,
+    "prefetches": 5,
+    "prefetch_hits": 5,
+    "prefetch_waits": 0
+  },
+  "wall_s": 11.451394089031965
+}

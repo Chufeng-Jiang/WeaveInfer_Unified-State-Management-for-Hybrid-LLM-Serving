@@ -1,0 +1,5 @@
+START flex4-Qwen3.5-4B-c16-i128-o32-p50-burst-low results/rates40/rate12/flex4-Qwen3.5-4B-c16-i128-o32-p50-burst-low/attempt-001
+COMPLETED flex4-Qwen3.5-4B-c16-i128-o32-p50-burst-low 160 317.57754186948614
+START flex4-Qwen3.5-9B-c16-i128-o32-p50-burst-low results/rates40/rate12/flex4-Qwen3.5-9B-c16-i128-o32-p50-burst-low/attempt-001
+COMPLETED flex4-Qwen3.5-9B-c16-i128-o32-p50-burst-low 160 327.9318939068669
+{"completed": 2, "filtered": 0, "resumed": 0, "overloaded": 0, "failed": 0}

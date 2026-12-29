@@ -1,0 +1,50 @@
+{
+  "command": [
+    "/workspace/FlexEngine/results/all5090/sglang-env/bin/python",
+    "-m",
+    "sglang.launch_server",
+    "--model-path",
+    "/workspace/.hf_home/hub/models--Qwen--Qwen3-4B/snapshots/1cfa9a7208912126459214e8b04321603b3df60c",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18084",
+    "--served-model-name",
+    "Qwen/Qwen3-4B",
+    "--dtype",
+    "bfloat16",
+    "--context-length",
+    "2176",
+    "--max-running-requests",
+    "16",
+    "--mem-fraction-static",
+    "0.80",
+    "--chunked-prefill-size",
+    "512",
+    "--cuda-graph-max-bs-decode",
+    "16",
+    "--attention-backend",
+    "triton",
+    "--disable-prefill-cuda-graph"
+  ],
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "engine": "sglang",
+  "source": null,
+  "start": 1798490475.0066438,
+  "version": "1.0.1",
+  "startup_seconds": 49.20641589164734,
+  "health": {
+    "object": "list",
+    "data": [
+      {
+        "id": "Qwen/Qwen3-4B",
+        "object": "model",
+        "created": 1798490524,
+        "owned_by": "sglang",
+        "root": "Qwen/Qwen3-4B",
+        "parent": null,
+        "max_model_len": 2176
+      }
+    ]
+  }
+}

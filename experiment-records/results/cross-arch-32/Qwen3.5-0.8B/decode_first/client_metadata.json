@@ -1,0 +1,31 @@
+{
+  "created_utc": "2026-12-28T01:43:28.395382+00:00",
+  "args": {
+    "url": "http://127.0.0.1:8080/v1/completions",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "mode": "trace",
+    "workload": "w1",
+    "prefix_ratio": 0,
+    "requests": 6,
+    "warmup_requests": 1,
+    "bootstrap_resamples": 2000,
+    "concurrency": 6,
+    "rate": 0.5,
+    "seed": 42,
+    "trace_identity": "cross-arch-transit-v1",
+    "workload_trace": "/workspace/FlexEngine/results/cross-arch-32/workload.json",
+    "save_workload_trace": null,
+    "max_output_tokens": 6,
+    "ttft_slo_ms": 2000.0,
+    "itl_slo_ms": 200.0,
+    "short_ttft_slo_ms": null,
+    "short_itl_slo_ms": null,
+    "arrival_window_s": null,
+    "timeout": 300,
+    "output": "/workspace/FlexEngine/results/cross-arch-32/Qwen3.5-0.8B/decode_first"
+  },
+  "timing": "client monotonic seconds; TTFT starts at send, e2e_ttft starts at planned arrival",
+  "arrival_window_s": 1.0,
+  "seed": 42,
+  "trace_identity": "cross-arch-transit-v1"
+}

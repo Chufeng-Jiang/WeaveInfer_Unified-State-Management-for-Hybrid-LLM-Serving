@@ -1,0 +1,62 @@
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9361.40it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+PRECISION42 {"kind": "rows", "mode": "fast", "positions": 620, "top1_equal": 614, "cosine_min": 0.8252837657928467, "js_max": 0.3048369586467743, "mismatches": [{"stage": "graph", "prefill": 1, "trial": 8, "request": "4", "start": 133, "original": 3057, "packed": 2393, "reference_margin": 0.125, "cosine": 0.9997589588165283, "js": 0.0023244451731443405}, {"stage": "graph", "prefill": 1, "trial": 9, "request": "2", "start": 139, "original": 220, "packed": 264, "reference_margin": 0.125, "cosine": 0.9998869895935059, "js": 0.0036484976299107075}, {"stage": "mixed", "prefill": 2, "trial": 2, "request": "4", "start": 133, "original": 3057, "packed": 2393, "reference_margin": 0.125, "cosine": 0.9996259212493896, "js": 0.0019892994314432144}, {"stage": "mixed", "prefill": 2, "trial": 4, "request": "7", "start": 147, "original": 101758, "packed": 97718, "reference_margin": 1.6875, "cosine": 0.9903647899627686, "js": 0.3048369586467743}, {"stage": "mixed", "prefill": 2, "trial": 9, "request": "6", "start": 154, "original": 22, "packed": 466, "reference_margin": 0.1875, "cosine": 0.9992199540138245, "js": 0.061288364231586456}, {"stage": "graph", "prefill": 2, "trial": 9, "request": "2", "start": 139, "original": 220, "packed": 264, "reference_margin": 0.0, "cosine": 0.9999244213104248, "js": 0.0004271209181752056}]}
+START server=1 Qwen/Qwen3.5-4B 4.2.0 rate=128.0
+PROBE server=1 rate=16.0 requests=160
+PROBE_DONE rate=16.0 output_tok_s=512.0 slo_pct=100.0
+PROBE server=1 rate=20.0 requests=160
+PROBE_DONE rate=20.0 output_tok_s=640.0 slo_pct=100.0
+PROBE server=1 rate=24.0 requests=160
+PROBE_DONE rate=24.0 output_tok_s=768.0 slo_pct=100.0
+PROBE server=1 rate=28.0 requests=160
+PROBE_DONE rate=28.0 output_tok_s=715.2871387220176 slo_pct=100.0
+PROBE server=1 rate=32.0 requests=160
+PROBE_DONE rate=32.0 output_tok_s=717.9228963356634 slo_pct=85.0
+PROBE server=1 rate=36.0 requests=160
+PROBE_DONE rate=36.0 output_tok_s=695.8006169962509 slo_pct=70.625
+START server=2 Qwen/Qwen3.5-4B 4.2.0 rate=128.0
+START server=3 Qwen/Qwen3.5-4B 4.2.0 rate=128.0
+Traceback (most recent call last):
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/FlexEngine/src/flexengine/research/benchmark/production_http.py", line 105, in replay
+    rows = await asyncio.gather(*tasks)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/FlexEngine/src/flexengine/research/benchmark/production_http.py", line 65, in exchange
+    await asyncio.wait_for(send(), timeout - (time.perf_counter() - planned))
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/FlexEngine/src/flexengine/research/benchmark/production_http.py", line 26, in send
+    async with semaphore:
+               ^^^^^^^^^
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/locks.py", line 14, in __aenter__
+    await self.acquire()
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/locks.py", line 386, in acquire
+    await fut
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspace/FlexEngine/docs/RTX5090_4_2/fast_control.py", line 86, in <module>
+    main()
+  File "/workspace/FlexEngine/docs/RTX5090_4_2/fast_control.py", line 79, in main
+    if bench_capacity42.run(opts):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/FlexEngine/scripts/bench_capacity42.py", line 203, in run
+    run_case(case, output=args.output / "client", requests=args.requests, repeats=args.rounds,
+  File "/workspace/FlexEngine/src/flexengine/research/benchmark/production.py", line 96, in run_case
+    rows, elapsed, warmed = asyncio.run(replay(case, workload, endpoint, served_model or case.model,
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt

@@ -1,0 +1,26 @@
+Processing /home/user/Desktop/infra/FlexEngine
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: weaveinfer-runtime
+  Building wheel for weaveinfer-runtime (pyproject.toml): started
+  Building wheel for weaveinfer-runtime (pyproject.toml): finished with status 'done'
+  Created wheel for weaveinfer-runtime: filename=weaveinfer_runtime-5.0.0-py3-none-any.whl size=221925 sha256=597821efce55a70d97b15165189411da54be5c0daccd9c5403d995d75d5e463b
+  Stored in directory: /tmp/pip-ephem-wheel-cache-kiqcq0_7/wheels/57/90/43/da9fe375dbf826864f45f926397c03091c2598bcb8fdac6f2e
+Successfully built weaveinfer-runtime
+Obtaining file:///home/user/Desktop/infra/FlexEngine
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: weaveinfer-runtime
+  Building editable for weaveinfer-runtime (pyproject.toml): started
+  Building editable for weaveinfer-runtime (pyproject.toml): finished with status 'done'
+  Created wheel for weaveinfer-runtime: filename=weaveinfer_runtime-5.0.0-0.editable-py3-none-any.whl size=10241 sha256=f47b97d7ad4f3e1b70d068b82aa7e96d01e8d265e85f0fc3dd7f761737186565
+  Stored in directory: /tmp/pip-ephem-wheel-cache-zwettiqp/wheels/57/90/43/da9fe375dbf826864f45f926397c03091c2598bcb8fdac6f2e
+Successfully built weaveinfer-runtime
+Installing collected packages: weaveinfer-runtime
+  Attempting uninstall: weaveinfer-runtime
+    Found existing installation: weaveinfer-runtime 5.0.0
+    Uninstalling weaveinfer-runtime-5.0.0:
+      Successfully uninstalled weaveinfer-runtime-5.0.0
+Successfully installed weaveinfer-runtime-5.0.0

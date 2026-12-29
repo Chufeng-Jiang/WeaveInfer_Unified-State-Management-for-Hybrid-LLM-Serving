@@ -1,0 +1,66 @@
+{
+  "command": [
+    "/workspace/FlexEngine/results/all5090/vllm-env/bin/python",
+    "-m",
+    "vllm.entrypoints.openai.api_server",
+    "--model",
+    "/workspace/.hf_home/hub/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/snapshots/6533e8de2c68e4536bf7c411d7a3ce5734111476",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18084",
+    "--served-model-name",
+    "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    "--dtype",
+    "bfloat16",
+    "--max-model-len",
+    "2176",
+    "--max-num-seqs",
+    "16",
+    "--max-num-batched-tokens",
+    "512",
+    "--enable-prefix-caching",
+    "--max-cudagraph-capture-size",
+    "16",
+    "--gpu-memory-utilization",
+    "0.80",
+    "--mamba-ssm-cache-dtype",
+    "float32"
+  ],
+  "revision": "6533e8de2c68e4536bf7c411d7a3ce5734111476",
+  "engine": "vllm",
+  "source": null,
+  "start": 1798493945.37952,
+  "version": "0.36.0",
+  "startup_seconds": 139.42536330223083,
+  "health": {
+    "object": "list",
+    "data": [
+      {
+        "id": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        "object": "model",
+        "created": 1798494084,
+        "owned_by": "vllm",
+        "root": "/workspace/.hf_home/hub/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/snapshots/6533e8de2c68e4536bf7c411d7a3ce5734111476",
+        "parent": null,
+        "max_model_len": 2176,
+        "permission": [
+          {
+            "id": "modelperm-a26b3dbaa1e02312",
+            "object": "model_permission",
+            "created": 1798494084,
+            "allow_create_engine": false,
+            "allow_sampling": true,
+            "allow_logprobs": true,
+            "allow_search_indices": false,
+            "allow_view": true,
+            "allow_fine_tuning": false,
+            "organization": "*",
+            "group": null,
+            "is_blocking": false
+          }
+        ]
+      }
+    ]
+  }
+}

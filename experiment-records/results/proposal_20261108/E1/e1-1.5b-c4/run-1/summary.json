@@ -1,0 +1,18 @@
+{
+  "wall_seconds": 8.745186800006195,
+  "offered_requests": 8,
+  "completed_requests": 8,
+  "failures": 0,
+  "status_counts": {
+    "200": 8
+  },
+  "requests_per_sec": 0.9147889213749365,
+  "goodput_requests_per_sec": 0.9147889213749365,
+  "slo_pass_rate": 1.0,
+  "ttft_p50_ms": 689.1913159925025,
+  "ttft_p95_ms": 1087.1942805497383,
+  "ttft_p99_ms": 1120.2266777101613,
+  "e2e_p95_ms": 4701.364019454195,
+  "sse_inter_event_p95_ms": 143.815381800232,
+  "caveat": "Use engine requests.jsonl for exact output tokens/s and per-token ITL. Client SSE inter-event gaps may skip empty-token events."
+}

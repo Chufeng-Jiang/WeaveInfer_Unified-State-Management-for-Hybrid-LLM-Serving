@@ -1,0 +1,288 @@
+..............{
+  "offered_requests": 3,
+  "completed_requests": 3,
+  "empty_completed_requests": 0,
+  "rejected_requests": 0,
+  "timed_out_requests": 0,
+  "single_event_requests": 0,
+  "single_event_rate": 0.0,
+  "single_event_text_chars_p50": null,
+  "e2e_slo_pass_count": 3,
+  "e2e_slo_pass_rate": 1.0,
+  "e2e_goodput_requests_per_sec": 3.0,
+  "arrival_goodput_requests_per_sec": 3.0,
+  "e2e_ttft_p50_ms": 0.9848112240433693,
+  "e2e_ttft_p95_ms": 1.243884116411209,
+  "e2e_ttft_p99_ms": 1.266912817955017,
+  "arrival_lag_p99_ms": 1.0030510276556015,
+  "client_queue_p99_ms": 0.021489514037966728,
+  "request_max_sse_gap_p99_ms": 0.006151953712105751,
+  "by_slo_class": {
+    "long": {
+      "offered_requests": 1,
+      "completed_requests": 1,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 1,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 1.0,
+      "arrival_goodput_requests_per_sec": 1.0,
+      "e2e_ttft_p50_ms": 0.44891471043229103,
+      "e2e_ttft_p95_ms": 0.44891471043229103,
+      "e2e_ttft_p99_ms": 0.44891471043229103,
+      "arrival_lag_p99_ms": 0.04345690831542015,
+      "client_queue_p99_ms": 0.02164999023079872,
+      "request_max_sse_gap_p99_ms": 0.006171409040689468
+    },
+    "short": {
+      "offered_requests": 2,
+      "completed_requests": 2,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 2,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 2.0,
+      "arrival_goodput_requests_per_sec": 2.0,
+      "e2e_ttft_p50_ms": 1.1287406086921692,
+      "e2e_ttft_p95_ms": 1.258277054876089,
+      "e2e_ttft_p99_ms": 1.269791405647993,
+      "arrival_lag_p99_ms": 1.0062224883586168,
+      "client_queue_p99_ms": 0.013591097667813301,
+      "request_max_sse_gap_p99_ms": 0.005194223485887051
+    }
+  },
+  "arrival_window_s": 1.0,
+  "drain_seconds": 0.0,
+  "wall_seconds": 1.0,
+  "observed_seconds": 0.00241138506680727,
+  "warmup_requests": 0,
+  "failures": 0,
+  "status_counts": {
+    "200": 3
+  },
+  "requests_per_sec": 3.0,
+  "goodput_requests_per_sec": 3.0,
+  "slo_pass_rate": 1.0,
+  "ttft_p50_ms": 0.2789371646940708,
+  "ttft_p95_ms": 0.373320747166872,
+  "ttft_p99_ms": 0.38171039894223213,
+  "tpot_p50_ms": 0.005198642611503601,
+  "tpot_p95_ms": 0.006074132397770882,
+  "tpot_p99_ms": 0.006151953712105751,
+  "e2e_p95_ms": 0.40867687202990055,
+  "e2e_p99_ms": 0.4178921598941088,
+  "sse_inter_event_p95_ms": 0.006074132397770882,
+  "sse_inter_event_p99_ms": 0.006151953712105751,
+  "cold_start_ttft_ms": null,
+  "request_rate_sample_mean": 3091.4474877492235,
+  "request_rate_sample_ci95_low": 2379.841890855575,
+  "request_rate_sample_ci95_high": 3615.864544220802,
+  "caveat": "Client ITL/TPOT use visible SSE events. Use engine requests.jsonl for actual token timing. Arrival goodput counts completed, in-SLO arrivals over the fixed window, including client queue delay. A single text event requires TTFT only. Empty output cannot pass. Wall rates include the full arrival window and drain. Observed seconds stop when the last request finishes."
+}
+{
+  "offered_requests": 3,
+  "completed_requests": 3,
+  "empty_completed_requests": 0,
+  "rejected_requests": 0,
+  "timed_out_requests": 0,
+  "single_event_requests": 0,
+  "single_event_rate": 0.0,
+  "single_event_text_chars_p50": null,
+  "e2e_slo_pass_count": 3,
+  "e2e_slo_pass_rate": 1.0,
+  "e2e_goodput_requests_per_sec": 3.0,
+  "arrival_goodput_requests_per_sec": 3.0,
+  "e2e_ttft_p50_ms": 0.8434518240392208,
+  "e2e_ttft_p95_ms": 1.1019145138561726,
+  "e2e_ttft_p99_ms": 1.124888975173235,
+  "arrival_lag_p99_ms": 0.8580371644347906,
+  "client_queue_p99_ms": 0.011343974620103836,
+  "request_max_sse_gap_p99_ms": 0.0056413933634757996,
+  "by_slo_class": {
+    "long": {
+      "offered_requests": 1,
+      "completed_requests": 1,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 1,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 1.0,
+      "arrival_goodput_requests_per_sec": 1.0,
+      "e2e_ttft_p50_ms": 0.3672507591545582,
+      "e2e_ttft_p95_ms": 0.3672507591545582,
+      "e2e_ttft_p99_ms": 0.3672507591545582,
+      "arrival_lag_p99_ms": 0.03074202686548233,
+      "client_queue_p99_ms": 0.01137005165219307,
+      "request_max_sse_gap_p99_ms": 0.005660112947225571
+    },
+    "short": {
+      "offered_requests": 2,
+      "completed_requests": 2,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 2,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 2.0,
+      "arrival_goodput_requests_per_sec": 2.0,
+      "e2e_ttft_p50_ms": 0.9870422072708607,
+      "e2e_ttft_p95_ms": 1.1162735521793365,
+      "e2e_ttft_p99_ms": 1.1277607828378677,
+      "arrival_lag_p99_ms": 0.8609264111146331,
+      "client_queue_p99_ms": 0.01005812082439661,
+      "request_max_sse_gap_p99_ms": 0.004722625017166138
+    }
+  },
+  "arrival_window_s": 1.0,
+  "drain_seconds": 0.0,
+  "wall_seconds": 1.0,
+  "observed_seconds": 0.002266481053084135,
+  "warmup_requests": 0,
+  "failures": 0,
+  "status_counts": {
+    "200": 3
+  },
+  "requests_per_sec": 3.0,
+  "goodput_requests_per_sec": 3.0,
+  "slo_pass_rate": 1.0,
+  "ttft_p50_ms": 0.25849463418126106,
+  "ttft_p95_ms": 0.3184742759913206,
+  "ttft_p99_ms": 0.32380579970777035,
+  "tpot_p50_ms": 0.004724133759737015,
+  "tpot_p95_ms": 0.005566515028476715,
+  "tpot_p99_ms": 0.0056413933634757996,
+  "e2e_p95_ms": 0.34645432606339455,
+  "e2e_p99_ms": 0.35218121483922005,
+  "sse_inter_event_p95_ms": 0.005566515028476715,
+  "sse_inter_event_p99_ms": 0.0056413933634757996,
+  "cold_start_ttft_ms": null,
+  "request_rate_sample_mean": 3314.851987267244,
+  "request_rate_sample_ci95_low": 2827.950833445267,
+  "request_rate_sample_ci95_high": 3570.8431544045998,
+  "caveat": "Client ITL/TPOT use visible SSE events. Use engine requests.jsonl for actual token timing. Arrival goodput counts completed, in-SLO arrivals over the fixed window, including client queue delay. A single text event requires TTFT only. Empty output cannot pass. Wall rates include the full arrival window and drain. Observed seconds stop when the last request finishes."
+}
+................................Validated 6 runs, 3 groups in /tmp/pytest-of-root/pytest-7/test_pooled_statistics_exclude0/per_run.csv and aggregate.csv
+..................................................Results: /tmp/pytest-of-root/pytest-7/test_default_matrix_replays_on0/run-20261228T021618538143Z
+Starting Qwen/Qwen3-4B decode_first
+{"model": "Qwen/Qwen3-4B", "policy": "decode_first", "status": "failed", "error": "TimeoutError: startup failed"}
+Starting Qwen/Qwen3-4B state_aware
+{"model": "Qwen/Qwen3-4B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3-8B decode_first
+{"model": "Qwen/Qwen3-8B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3-8B state_aware
+{"model": "Qwen/Qwen3-8B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3.5-0.8B decode_first
+{"model": "Qwen/Qwen3.5-0.8B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3.5-0.8B state_aware
+{"model": "Qwen/Qwen3.5-0.8B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3.5-4B decode_first
+{"model": "Qwen/Qwen3.5-4B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3.5-4B state_aware
+{"model": "Qwen/Qwen3.5-4B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3.5-9B decode_first
+{"model": "Qwen/Qwen3.5-9B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3.5-9B state_aware
+{"model": "Qwen/Qwen3.5-9B", "policy": "state_aware", "status": "ok"}
+Starting allenai/Olmo-Hybrid-7B decode_first
+{"model": "allenai/Olmo-Hybrid-7B", "policy": "decode_first", "status": "ok"}
+Starting allenai/Olmo-Hybrid-7B state_aware
+{"model": "allenai/Olmo-Hybrid-7B", "policy": "state_aware", "status": "ok"}
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 decode_first
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "decode_first", "status": "ok"}
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 state_aware
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "state_aware", "status": "ok"}
+.Results: /tmp/pytest-of-root/pytest-7/test_cross_arch_cli_and_valida0/report
+Starting Qwen/Qwen3-4B state_aware
+{"model": "Qwen/Qwen3-4B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 5, "short_pass": 3, "long_pass": 2, "arrival_goodput_rps": 5, "e2e_ttft_p99_ms": 624.5, "prefix_hits": 3, "saved_tokens": 128, "peak_active": null, "snapshots": null, "state_mib": null}
+.Results: /tmp/pytest-of-root/pytest-7/test_cross_arch_cli_and_valida1/report
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 state_aware
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 5, "short_pass": 3, "long_pass": 2, "arrival_goodput_rps": 5, "e2e_ttft_p99_ms": 624.5, "prefix_hits": 3, "saved_tokens": 128, "peak_active": 2, "snapshots": 1, "state_mib": 6.0}
+..........SKIP e3-budget-512-f570b2bcaf12
+.SKIP attention-attention-materialized-5c8e7890ae80
+.............[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+....[transformers] `mamba_chunk_scan_combined` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+[transformers] `selective_state_update` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+........................................................................................................................................Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 9014.92it/s]
+Qwen/Qwen3.5-0.8B cosine 0.9999879598617554 hf_top1 11751 pool_top1 11751 max_abs_error 0.09375
+Qwen/Qwen3.5-0.8B hits 1 saved_tokens 16 first [31586, 62, 198, 32] fork [31586, 62, 198, 32] cold [31586, 62, 198, 32] peak_mib 1582
+Qwen/Qwen3.5-0.8B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 8522.65it/s]
+Qwen/Qwen3.5-4B cosine 0.9999630451202393 hf_top1 11751 pool_top1 11751 max_abs_error 0.10546875
+Qwen/Qwen3.5-4B hits 1 saved_tokens 16 first [11751, 13, 561, 6511] fork [31586, 18162, 271, 248068] cold [31586, 18162, 271, 248068] peak_mib 8378
+Qwen/Qwen3.5-4B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 6392.75it/s]
+Qwen/Qwen3.5-9B cosine 0.9999780058860779 hf_top1 11751 pool_top1 11751 max_abs_error 0.09375
+Qwen/Qwen3.5-9B hits 1 saved_tokens 16 first [11751, 13, 561, 6511] fork [21047, 13, 561, 6511] cold [21047, 13, 561, 6511] peak_mib 17338
+Qwen/Qwen3.5-9B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/475 [00:00<?, ?it/s]Loading weights: 100%|██████████| 475/475 [00:00<00:00, 8029.07it/s]
+allenai/Olmo-Hybrid-7B cosine 0.9999948740005493 hf_top1 12366 pool_top1 12366 max_abs_error 0.125
+allenai/Olmo-Hybrid-7B hits 1 saved_tokens 16 first [12366, 11, 323, 279] fork [22463, 13, 578, 6864] cold [22463, 13, 578, 6864] peak_mib 14518
+allenai/Olmo-Hybrid-7B kv_pressure [[791, 6864, 315, 9822], [791, 6864, 315, 15704]] baseline [[791, 6864, 315, 9822], [791, 6864, 315, 15704]]
+.Loading weights:   0%|          | 0/341 [00:00<?, ?it/s]Loading weights: 100%|██████████| 341/341 [00:00<00:00, 8684.44it/s]
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 cosine 1.0 hf_top1 6993 pool_top1 6993 max_abs_error 0.03125
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 hits 1 saved_tokens 16 first [1957, 31839, 1095, 1626] fork [1957, 31839, 1095, 1626] cold [1957, 31839, 1095, 1626] peak_mib 17669
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 kv_pressure [[1784, 8961, 1307, 5498], [1784, 8961, 1307, 16507]] baseline [[1784, 8961, 1307, 5498], [1784, 8961, 1307, 16507]]
+.....Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  95%|█████████▍| 275/290 [00:00<00:00, 2747.32it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 2810.73it/s]
+.Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 5281.44it/s]
+..........Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 5388.68it/s]
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9010.05it/s]
+Qwen/Qwen3.5-4B batch 1 exact_logits_and_states 3 paired_peak_mib 9033
+Qwen/Qwen3.5-4B batch 2 exact_logits_and_states 6 paired_peak_mib 9083
+Qwen/Qwen3.5-4B batch 4 exact_logits_and_states 12 paired_peak_mib 9185
+Qwen/Qwen3.5-4B batch 8 exact_logits_and_states 24 paired_peak_mib 9391
+Qwen/Qwen3.5-4B conv (8, 24, 8192, 4) (786432, 32768, 4, 1) torch.bfloat16 cuda:0 storage_bytes 12582912
+Qwen/Qwen3.5-4B recurrent (8, 24, 32, 128, 128) (12582912, 524288, 16384, 128, 1) torch.float32 cuda:0 storage_bytes 402653184
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 9562.95it/s]
+Qwen/Qwen3.5-9B batch 1 exact_logits_and_states 3 paired_peak_mib 17993
+Qwen/Qwen3.5-9B batch 2 exact_logits_and_states 6 paired_peak_mib 18043
+Qwen/Qwen3.5-9B batch 4 exact_logits_and_states 12 paired_peak_mib 18146
+Qwen/Qwen3.5-9B batch 8 exact_logits_and_states 24 paired_peak_mib 18351
+Qwen/Qwen3.5-9B conv (8, 24, 8192, 4) (786432, 32768, 4, 1) torch.bfloat16 cuda:0 storage_bytes 12582912
+Qwen/Qwen3.5-9B recurrent (8, 24, 32, 128, 128) (12582912, 524288, 16384, 128, 1) torch.float32 cuda:0 storage_bytes 402653184
+...Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 8097.50it/s]
+Qwen/Qwen3.5-0.8B logits_cosine 0.9999879598617554 output ' Paris.\nThe capital of France is' peak_allocated_mib 2109
+.Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 9046.26it/s]
+Qwen/Qwen3-4B logits_cosine 0.9997922778129578 output ' Paris. The capital of Germany is Berlin' peak_allocated_mib 8544
+.Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights: 100%|██████████| 399/399 [00:00<00:00, 8957.97it/s]
+Qwen/Qwen3-8B logits_cosine 0.9999762177467346 output ' Paris. The capital of Italy is Rome' peak_allocated_mib 16475
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9519.20it/s]
+Qwen/Qwen3.5-4B logits_cosine 0.9999630451202393 output ' Paris.\nA. True\nB' peak_allocated_mib 9174
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8890.07it/s]
+Qwen/Qwen3.5-9B logits_cosine 0.9999780058860779 output ' Paris.\nThe capital of France is' peak_allocated_mib 18135
+.Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 5145.19it/s]
+model=Qwen/Qwen2.5-0.5B-Instruct output=' Paris. It is the largest city in' peak_allocated=1562251264 peak_reserved=1610612736
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 8412.27it/s]
+Qwen/Qwen3.5-4B state_aware tokens [[11751, 13, 198, 32], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['state_aware', 'state_aware', 'state_aware', 'state_aware'] offline 0 offline_warmup 0 decode_estimate CostEstimate(p50_ms=72.70020368136994, p95_ms=73.42272849198606, confidence=0.19803187698017793)
+Qwen/Qwen3.5-4B auto tokens [[11751, 13, 198, 32], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['fcfs', 'fcfs', 'decode_first', 'decode_first'] offline 2 offline_warmup 2 decode_estimate CostEstimate(p50_ms=71.68560681324523, p95_ms=73.42272849198606, confidence=0.33161633984153216)
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 7488.11it/s]
+Qwen/Qwen3.5-9B state_aware tokens [[11751, 13, 198, 760], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['state_aware', 'state_aware', 'state_aware', 'state_aware'] offline 0 offline_warmup 0 decode_estimate CostEstimate(p50_ms=71.70541937934122, p95_ms=71.85775634908616, confidence=0.19957600410175658)
+Qwen/Qwen3.5-9B auto tokens [[11751, 13, 198, 760], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['fcfs', 'fcfs', 'decode_first', 'decode_first'] offline 2 offline_warmup 2 decode_estimate CostEstimate(p50_ms=71.59084391107712, p95_ms=71.85775634908616, confidence=0.3330811981707715)
+......
+=============================== warnings summary ===============================
+tests/unit/test_linear_state.py::test_adapter_reorders_chunks_and_preserves_pool_views[qwen]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/unit/test_linear_state.py::test_adapter_reorders_chunks_and_preserves_pool_views[qwen]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+300 passed, 2 warnings in 84.18s (0:01:24)
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

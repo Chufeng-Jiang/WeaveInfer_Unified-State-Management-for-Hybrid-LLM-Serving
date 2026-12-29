@@ -1,0 +1,14 @@
+{
+  "experiment": "E3",
+  "name": "e3-budget-256",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "workload": "w4",
+  "concurrency": 4,
+  "policy": "decode_first",
+  "attention": "materialized",
+  "token_budget": 256,
+  "block_size": 16,
+  "prefix_cache": false,
+  "prefix_ratio": 0,
+  "cuda_graph": false
+}

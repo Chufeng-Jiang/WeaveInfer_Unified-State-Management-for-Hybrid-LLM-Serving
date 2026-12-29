@@ -1,0 +1,47 @@
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9833.38it/s]
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Qwen/Qwen3.5-4B low_cosine(step,row,native_cos,control_cos,serial_cos) {'slot': [(35, '0', 0.984675, 0.979494, 0.999496)], 'graph': [(35, '0', 0.979969, 0.979494, 0.999912)]}
+Qwen/Qwen3.5-4B paired34 median_ms {'native': 34.6421, 'serial': 69.1361, 'slot': 18.8518, 'graph': 8.6418} top1 {'serial': 108, 'slot': 108, 'graph': 108} total 108 min_cosine {'serial': 0.9794939756393433, 'slot': 0.9846751689910889, 'graph': 0.9799694418907166}
+USDT:2026-12-28 03:24:22 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:22 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-4B profile native gpu_kernels 2759 launch_api_calls 2759
+USDT:2026-12-28 03:24:22 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:23 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-4B profile serial gpu_kernels 5574 launch_api_calls 5574
+USDT:2026-12-28 03:24:24 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:24 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-4B profile slot gpu_kernels 1487 launch_api_calls 1487
+USDT:2026-12-28 03:24:24 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:24 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-4B profile graph gpu_kernels 1488 launch_api_calls 12
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8909.14it/s]
+Qwen/Qwen3.5-9B graph top1 difference 6 1 native [17, 16] logits [15.0625, 15.0] candidate 16 serial 16
+Qwen/Qwen3.5-9B slot top1 difference 30 1 native [1007, 799] logits [21.0, 21.0] candidate 1007 serial 799
+Qwen/Qwen3.5-9B low_cosine(step,row,native_cos,control_cos,serial_cos) {'slot': [], 'graph': []}
+Qwen/Qwen3.5-9B paired34 median_ms {'native': 45.6179, 'serial': 90.7843, 'slot': 24.9135, 'graph': 14.4519} top1 {'serial': 107, 'slot': 107, 'graph': 107} total 108 min_cosine {'serial': 0.9991176128387451, 'slot': 0.9995194673538208, 'graph': 0.9992985725402832}
+USDT:2026-12-28 03:24:36 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:36 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-9B profile native gpu_kernels 2759 launch_api_calls 2759
+USDT:2026-12-28 03:24:36 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:37 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-9B profile serial gpu_kernels 5574 launch_api_calls 5574
+USDT:2026-12-28 03:24:38 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:38 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-9B profile slot gpu_kernels 1487 launch_api_calls 1487
+USDT:2026-12-28 03:24:38 88477:88477 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:24:38 88477:88477 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-9B profile graph gpu_kernels 1456 launch_api_calls 12
+.........
+=============================== warnings summary ===============================
+tests/gpu/test_decode34.py::test_qwen_graph_buckets_padding_reorder_and_shared_page_guards
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/gpu/test_decode34.py::test_qwen_graph_buckets_padding_reorder_and_shared_page_guards
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+11 passed, 2 warnings in 30.25s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

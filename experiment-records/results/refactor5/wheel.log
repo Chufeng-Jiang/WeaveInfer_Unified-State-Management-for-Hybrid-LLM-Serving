@@ -1,0 +1,26 @@
+Processing /home/user/Desktop/infra/FlexEngine
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: flexengine-runtime
+  Building wheel for flexengine-runtime (pyproject.toml): started
+  Building wheel for flexengine-runtime (pyproject.toml): finished with status 'done'
+  Created wheel for flexengine-runtime: filename=flexengine_runtime-5.0.0-py3-none-any.whl size=221118 sha256=8fd1ae02ac409c5136e74cf7305ff2185dadaa32ca95f3acbd5636c5718942aa
+  Stored in directory: /tmp/pip-ephem-wheel-cache-dgk5oq94/wheels/57/90/43/da9fe375dbf826864f45f926397c03091c2598bcb8fdac6f2e
+Successfully built flexengine-runtime
+Obtaining file:///home/user/Desktop/infra/FlexEngine
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: flexengine-runtime
+  Building editable for flexengine-runtime (pyproject.toml): started
+  Building editable for flexengine-runtime (pyproject.toml): finished with status 'done'
+  Created wheel for flexengine-runtime: filename=flexengine_runtime-5.0.0-0.editable-py3-none-any.whl size=6962 sha256=8b57e707e011eeda2e0d921e686ba1b356d8eb63c9c25c4f6b0097a237cf310d
+  Stored in directory: /tmp/pip-ephem-wheel-cache-1v9wt1ti/wheels/57/90/43/da9fe375dbf826864f45f926397c03091c2598bcb8fdac6f2e
+Successfully built flexengine-runtime
+Installing collected packages: flexengine-runtime
+  Attempting uninstall: flexengine-runtime
+    Found existing installation: flexengine-runtime 5.0.0
+    Uninstalling flexengine-runtime-5.0.0:
+      Successfully uninstalled flexengine-runtime-5.0.0
+Successfully installed flexengine-runtime-5.0.0

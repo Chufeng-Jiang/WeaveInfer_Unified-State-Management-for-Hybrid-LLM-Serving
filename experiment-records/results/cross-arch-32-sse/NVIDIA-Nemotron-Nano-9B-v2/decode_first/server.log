@@ -1,0 +1,24 @@
+INFO:     Started server process [27222]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/341 [00:00<?, ?it/s]Loading weights: 100%|██████████| 341/341 [00:00<00:00, 9602.20it/s]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8080 (Press CTRL+C to quit)
+INFO:     127.0.0.1:34966 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34980 - "GET /readyz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34984 - "POST /v1/completions HTTP/1.1" 200 OK
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `mamba_chunk_scan_combined` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `selective_state_update` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+INFO:     127.0.0.1:35006 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34994 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35022 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35042 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35026 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35030 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35058 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35066 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [27222]

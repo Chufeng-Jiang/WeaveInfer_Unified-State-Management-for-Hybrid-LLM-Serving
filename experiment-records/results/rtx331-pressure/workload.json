@@ -1,0 +1,222 @@
+{
+  "trace_identity": "hybrid-scheduler-v33-mixed-24-1500ms",
+  "requests": [
+    {
+      "serial": 0,
+      "request_id": "route-0",
+      "seed": 42,
+      "arrival_offset_ns": 0,
+      "prompt": "Independent route record 0. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which entrance is open?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 1,
+      "request_id": "route-1",
+      "seed": 43,
+      "arrival_offset_ns": 10000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: What day is the bridge closed?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 2,
+      "request_id": "route-2",
+      "seed": 44,
+      "arrival_offset_ns": 30000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: What color jackets do staff wear?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 3,
+      "request_id": "route-3",
+      "seed": 45,
+      "arrival_offset_ns": 600000000,
+      "prompt": "Independent route record 3. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How often do buses arrive?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 4,
+      "request_id": "route-4",
+      "seed": 46,
+      "arrival_offset_ns": 640000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which line serves Hill Street?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 5,
+      "request_id": "route-5",
+      "seed": 47,
+      "arrival_offset_ns": 900000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How much does the shuttle cost?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 6,
+      "request_id": "route-6",
+      "seed": 48,
+      "arrival_offset_ns": 1500000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which entrance is open?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 7,
+      "request_id": "route-7",
+      "seed": 49,
+      "arrival_offset_ns": 1510000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: What day is the bridge closed?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 8,
+      "request_id": "route-8",
+      "seed": 50,
+      "arrival_offset_ns": 1530000000,
+      "prompt": "Independent route record 8. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: What color jackets do staff wear?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 9,
+      "request_id": "route-9",
+      "seed": 51,
+      "arrival_offset_ns": 2100000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How often do buses arrive?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 10,
+      "request_id": "route-10",
+      "seed": 52,
+      "arrival_offset_ns": 2140000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which line serves Hill Street?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 11,
+      "request_id": "route-11",
+      "seed": 53,
+      "arrival_offset_ns": 2400000000,
+      "prompt": "Independent route record 11. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How much does the shuttle cost?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 12,
+      "request_id": "route-12",
+      "seed": 54,
+      "arrival_offset_ns": 3000000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which entrance is open?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 13,
+      "request_id": "route-13",
+      "seed": 55,
+      "arrival_offset_ns": 3010000000,
+      "prompt": "Independent route record 13. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: What day is the bridge closed?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 14,
+      "request_id": "route-14",
+      "seed": 56,
+      "arrival_offset_ns": 3030000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: What color jackets do staff wear?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 15,
+      "request_id": "route-15",
+      "seed": 57,
+      "arrival_offset_ns": 3600000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How often do buses arrive?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 16,
+      "request_id": "route-16",
+      "seed": 58,
+      "arrival_offset_ns": 3640000000,
+      "prompt": "Independent route record 16. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which line serves Hill Street?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 17,
+      "request_id": "route-17",
+      "seed": 59,
+      "arrival_offset_ns": 3900000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How much does the shuttle cost?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 18,
+      "request_id": "route-18",
+      "seed": 60,
+      "arrival_offset_ns": 4500000000,
+      "prompt": "Independent route record 18. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which entrance is open?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 19,
+      "request_id": "route-19",
+      "seed": 61,
+      "arrival_offset_ns": 4510000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: What day is the bridge closed?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 20,
+      "request_id": "route-20",
+      "seed": 62,
+      "arrival_offset_ns": 4530000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: What color jackets do staff wear?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 21,
+      "request_id": "route-21",
+      "seed": 63,
+      "arrival_offset_ns": 5100000000,
+      "prompt": "Independent route record 21. Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How often do buses arrive?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    },
+    {
+      "serial": 22,
+      "request_id": "route-22",
+      "seed": 64,
+      "arrival_offset_ns": 5140000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nFor reference, the notice is repeated below.\nAnswer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nAdditional travel advice for passengers with a connection at Central Library follows. Please allow an extra fifteen minutes for the transfer at Park Avenue. The north entrance is closed for repairs, so use the south entrance beside the bakery. Staff wearing blue jackets can help passengers with luggage find the temporary bus stop. The first two seats on each bus are reserved for passengers who need assistance. For trips to the museum, take the Orange Line from Central Library and get off at Hill Street. The museum is a five minute walk from the station along the river.\nQuestion: Which line serves Hill Street?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "long"
+    },
+    {
+      "serial": 23,
+      "request_id": "route-23",
+      "seed": 65,
+      "arrival_offset_ns": 5400000000,
+      "prompt": "Answer the passenger's question using the transit notice below. Give a short, direct answer. The Green Line train normally runs from Harbor Station to Central Library. This Saturday, maintenance will close the bridge between Park Avenue and Market Square. Free shuttle buses will connect those two stops every ten minutes from noon until six in the evening. No ticket is needed to board the shuttle.\nQuestion: How much does the shuttle cost?\nAnswer:",
+      "max_output_tokens": 12,
+      "slo_class": "short"
+    }
+  ],
+  "arrival_window_s": 6.0
+}

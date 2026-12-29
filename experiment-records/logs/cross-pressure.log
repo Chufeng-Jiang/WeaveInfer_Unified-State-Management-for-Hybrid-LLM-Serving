@@ -1,0 +1,47 @@
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 9298.91it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Qwen/Qwen3.5-0.8B cosine 0.9999879598617554 hf_top1 11751 pool_top1 11751 max_abs_error 0.09375
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Qwen/Qwen3.5-0.8B hits 1 saved_tokens 16 first [31586, 62, 198, 32] fork [31586, 62, 198, 32] cold [31586, 62, 198, 32] peak_mib 1582
+Qwen/Qwen3.5-0.8B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9090.73it/s]
+Qwen/Qwen3.5-4B cosine 0.9999630451202393 hf_top1 11751 pool_top1 11751 max_abs_error 0.10546875
+Qwen/Qwen3.5-4B hits 1 saved_tokens 16 first [11751, 13, 561, 6511] fork [31586, 18162, 271, 248068] cold [31586, 18162, 271, 248068] peak_mib 8378
+Qwen/Qwen3.5-4B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 9099.34it/s]
+Qwen/Qwen3.5-9B cosine 0.9999780058860779 hf_top1 11751 pool_top1 11751 max_abs_error 0.09375
+Qwen/Qwen3.5-9B hits 1 saved_tokens 16 first [11751, 13, 561, 6511] fork [21047, 13, 561, 6511] cold [21047, 13, 561, 6511] peak_mib 17338
+Qwen/Qwen3.5-9B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/475 [00:00<?, ?it/s]Loading weights: 100%|██████████| 475/475 [00:00<00:00, 8269.87it/s]
+allenai/Olmo-Hybrid-7B cosine 0.9999948740005493 hf_top1 12366 pool_top1 12366 max_abs_error 0.125
+allenai/Olmo-Hybrid-7B hits 1 saved_tokens 16 first [12366, 11, 323, 279] fork [22463, 13, 578, 6864] cold [22463, 13, 578, 6864] peak_mib 14518
+allenai/Olmo-Hybrid-7B kv_pressure [[791, 6864, 315, 9822], [791, 6864, 315, 15704]] baseline [[791, 6864, 315, 9822], [791, 6864, 315, 15704]]
+.Loading weights:   0%|          | 0/341 [00:00<?, ?it/s]Loading weights: 100%|██████████| 341/341 [00:00<00:00, 9286.12it/s]
+[transformers] `mamba_chunk_scan_combined` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 cosine 1.0 hf_top1 6993 pool_top1 6993 max_abs_error 0.03125
+[transformers] `selective_state_update` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 hits 1 saved_tokens 16 first [1957, 31839, 1095, 1626] fork [1957, 31839, 1095, 1626] cold [1957, 31839, 1095, 1626] peak_mib 17669
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 kv_pressure [[1784, 8961, 1307, 5498], [1784, 8961, 1307, 16507]] baseline [[1784, 8961, 1307, 5498], [1784, 8961, 1307, 16507]]
+...Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 8348.64it/s]
+Qwen/Qwen3.5-0.8B logits_cosine 0.9999879598617554 output ' Paris.\nThe capital of France is' peak_allocated_mib 1712
+.Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 8497.67it/s]
+Qwen/Qwen3-4B logits_cosine 0.9997922778129578 output ' Paris. The capital of Germany is Berlin' peak_allocated_mib 8145
+.Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights: 100%|██████████| 399/399 [00:00<00:00, 8724.51it/s]
+Qwen/Qwen3-8B logits_cosine 0.9999762177467346 output ' Paris. The capital of Italy is Rome' peak_allocated_mib 16075
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9456.38it/s]
+Qwen/Qwen3.5-4B logits_cosine 0.9999630451202393 output ' Paris.\nA. True\nB' peak_allocated_mib 8774
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 9348.31it/s]
+Qwen/Qwen3.5-9B logits_cosine 0.9999780058860779 output ' Paris.\nThe capital of France is' peak_allocated_mib 17735
+.
+=============================== warnings summary ===============================
+tests/gpu/test_cross_architecture.py::test_real_hybrid_architecture[Qwen/Qwen3.5-0.8B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/gpu/test_cross_architecture.py::test_real_hybrid_architecture[Qwen/Qwen3.5-0.8B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 2 warnings in 52.43s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

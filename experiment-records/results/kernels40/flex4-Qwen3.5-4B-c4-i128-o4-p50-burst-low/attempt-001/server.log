@@ -1,0 +1,43 @@
+INFO:     Started server process [110627]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9828.24it/s]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8080 (Press CTRL+C to quit)
+INFO:     127.0.0.1:52850 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52850 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52850 - "GET /readyz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52862 - "POST /v1/completions HTTP/1.1" 200 OK
+ERROR: External init callback must run in same thread as registerClient (-1013340480 != -1086691520)
+USDT:2026-12-28 04:18:43 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+USDT:2026-12-28 04:18:43 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:44 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:44 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:44 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:44 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:44 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:45 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+INFO:     127.0.0.1:35784 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35788 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35816 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35800 - "POST /v1/completions HTTP/1.1" 200 OK
+USDT:2026-12-28 04:18:45 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:45 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:49 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:49 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:51 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:51 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:52 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:52 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:53 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:53 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:54 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:54 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-28 04:18:54 110627:110654 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 04:18:54 110627:110654 SyncActivityProfilerHandler.cpp:46] profiler_stop
+INFO:     127.0.0.1:35822 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [110627]

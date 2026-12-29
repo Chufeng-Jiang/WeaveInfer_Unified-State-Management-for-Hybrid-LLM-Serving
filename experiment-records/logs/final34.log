@@ -1,0 +1,430 @@
+..[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+.[transformers] `mamba_chunk_scan_combined` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+[transformers] `selective_state_update` is falling back to its reference PyTorch implementation because `mamba_ssm` is not installed. This is correct but much slower; install `mamba_ssm` for the optimized kernel.
+.Loading weights:   0%|          | 0/475 [00:00<?, ?it/s]Loading weights: 100%|██████████| 475/475 [00:00<00:00, 8600.64it/s]
+allenai/Olmo-Hybrid-7B slot_vs_native top1 12 / 12 min_logits_cos 0.9999819993972778 min_state_cos {'conv': 0.9999724626541138, 'recurrent': 0.9999837279319763}
+.Loading weights:   0%|          | 0/341 [00:00<?, ?it/s]Loading weights: 100%|██████████| 341/341 [00:00<00:00, 8048.40it/s]
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 slot_vs_native top1 12 / 12 min_logits_cos 0.9999138116836548 min_state_cos {'conv': 0.9999674558639526, 'recurrent': 0.9999995231628418}
+...Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9547.18it/s]
+Qwen/Qwen3.5-4B step 0 max_abs/min_cos {'conv': (0.0, 0.9999998211860657), 'recurrent': (0.0, 0.9999998211860657), 'logits': (0.0, 0.9999999403953552)} top1 [220, 426, 6394]
+Qwen/Qwen3.5-4B step 1 max_abs/min_cos {'conv': (0.125, 0.9999858736991882), 'recurrent': (0.010059356689453125, 0.9999844431877136), 'logits': (0.125, 0.9999362826347351)} top1 [11, 21, 11]
+Qwen/Qwen3.5-4B step 2 max_abs/min_cos {'conv': (0.125, 0.9999688267707825), 'recurrent': (0.00837668776512146, 0.9999762177467346), 'logits': (0.125, 0.9999451041221619)} top1 [469, 7483, 11]
+Qwen/Qwen3.5-4B step 3 max_abs/min_cos {'conv': (0.125, 0.9999584555625916), 'recurrent': (0.010036587715148926, 0.999978244304657), 'logits': (0.125, 0.9999072551727295)} top1 [11, 11, 220]
+Qwen/Qwen3.5-4B step mixed max_abs/min_cos {'conv': (0.25, 0.9999246597290039), 'recurrent': (0.17973053455352783, 0.9991716742515564), 'logits': (0.125, 0.9999293088912964)} top1 [462, 22, 11]
+Qwen/Qwen3.5-4B paired_decode rows 3 steps 20 serial_median_ms 71.02730941772461 batch_median_ms 35.57614517211914 matched_top1 72 total 72 min_logit_cos 0.9962601065635681
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8894.75it/s]
+Qwen/Qwen3.5-9B step 0 max_abs/min_cos {'conv': (0.0, 0.9999998211860657), 'recurrent': (0.0, 0.9999997615814209), 'logits': (0.0, 1.0)} top1 [220, 426, 6394]
+Qwen/Qwen3.5-9B step 1 max_abs/min_cos {'conv': (0.125, 0.9999831914901733), 'recurrent': (0.010951519012451172, 0.9999940395355225), 'logits': (0.125, 0.9999463558197021)} top1 [11, 21, 11]
+Qwen/Qwen3.5-9B step 2 max_abs/min_cos {'conv': (0.125, 0.9999607801437378), 'recurrent': (0.008851885795593262, 0.9999846816062927), 'logits': (0.125, 0.9999732971191406)} top1 [469, 7483, 11]
+Qwen/Qwen3.5-9B step 3 max_abs/min_cos {'conv': (0.125, 0.9999467134475708), 'recurrent': (0.01113438606262207, 0.9999821186065674), 'logits': (0.09375, 0.9999645352363586)} top1 [11, 11, 220]
+Qwen/Qwen3.5-9B step mixed max_abs/min_cos {'conv': (0.25, 0.9999130368232727), 'recurrent': (0.014960408210754395, 0.9999572038650513), 'logits': (0.125, 0.9999691247940063)} top1 [462, 22, 24]
+Qwen/Qwen3.5-9B paired_decode rows 3 steps 20 serial_median_ms 71.33846282958984 batch_median_ms 35.88083267211914 matched_top1 72 total 72 min_logit_cos 0.999821126461029
+.cost_microbench {'dtype': 'bfloat16', 'repetitions': 7, 'copy_bytes': 134217728, 'copy_ms': 0.1794240027666092, 'gemm_dim': 2048, 'gemm_ms': 0.10636799782514572, 'bytes_per_ms': 1496095571.7233381, 'flops_per_ms': 161513514734.3972}
+.Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 8573.31it/s]
+Qwen/Qwen3.5-0.8B cosine 0.9999879598617554 hf_top1 11751 pool_top1 11751 max_abs_error 0.09375
+Qwen/Qwen3.5-0.8B hits 1 saved_tokens 16 first [31586, 62, 198, 32] fork [31586, 62, 198, 32] cold [31586, 62, 198, 32] peak_mib 1774
+Qwen/Qwen3.5-0.8B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 8698.87it/s]
+Qwen/Qwen3.5-4B cosine 0.9999630451202393 hf_top1 11751 pool_top1 11751 max_abs_error 0.10546875
+Qwen/Qwen3.5-4B hits 1 saved_tokens 16 first [11751, 13, 561, 6511] fork [31586, 18162, 271, 248068] cold [31586, 18162, 271, 248068] peak_mib 8570
+Qwen/Qwen3.5-4B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 9237.03it/s]
+Qwen/Qwen3.5-9B cosine 0.9999780058860779 hf_top1 11751 pool_top1 11751 max_abs_error 0.09375
+Qwen/Qwen3.5-9B hits 1 saved_tokens 16 first [11751, 13, 561, 6511] fork [21047, 13, 561, 6511] cold [21047, 13, 561, 6511] peak_mib 17530
+Qwen/Qwen3.5-9B kv_pressure [[760, 6511, 314, 9338], [760, 6511, 314, 14898]] baseline [[760, 6511, 314, 9338], [760, 6511, 314, 14898]]
+.Loading weights:   0%|          | 0/475 [00:00<?, ?it/s]Loading weights: 100%|██████████| 475/475 [00:00<00:00, 8497.95it/s]
+allenai/Olmo-Hybrid-7B cosine 0.9999948740005493 hf_top1 12366 pool_top1 12366 max_abs_error 0.125
+allenai/Olmo-Hybrid-7B hits 1 saved_tokens 16 first [12366, 11, 323, 279] fork [22463, 13, 578, 6864] cold [22463, 13, 578, 6864] peak_mib 14710
+allenai/Olmo-Hybrid-7B kv_pressure [[791, 6864, 315, 9822], [791, 6864, 315, 15704]] baseline [[791, 6864, 315, 9822], [791, 6864, 315, 15704]]
+.Loading weights:   0%|          | 0/341 [00:00<?, ?it/s]Loading weights: 100%|██████████| 341/341 [00:00<00:00, 9414.79it/s]
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 cosine 1.0 hf_top1 6993 pool_top1 6993 max_abs_error 0.03125
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 hits 1 saved_tokens 16 first [1957, 31839, 1095, 1626] fork [1957, 31839, 1095, 1626] cold [1957, 31839, 1095, 1626] peak_mib 17861
+nvidia/NVIDIA-Nemotron-Nano-9B-v2 kv_pressure [[1784, 8961, 1307, 5498], [1784, 8961, 1307, 16507]] baseline [[1784, 8961, 1307, 5498], [1784, 8961, 1307, 16507]]
+......Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9556.78it/s]
+Qwen/Qwen3.5-4B low_cosine(step,row,native_cos,control_cos,serial_cos) {'slot': [(35, '0', 0.984675, 0.979494, 0.999496)], 'graph': [(35, '0', 0.979969, 0.979494, 0.999912)]}
+Qwen/Qwen3.5-4B paired34 median_ms {'native': 35.6415, 'serial': 71.1539, 'slot': 19.5034, 'graph': 8.6346} top1 {'serial': 108, 'slot': 108, 'graph': 108} total 108 min_cosine {'serial': 0.9794939756393433, 'slot': 0.9846751689910889, 'graph': 0.9799694418907166}
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 9318.69it/s]
+Qwen/Qwen3.5-9B graph top1 difference 6 1 native [17, 16] logits [15.0625, 15.0] candidate 16 serial 16
+Qwen/Qwen3.5-9B slot top1 difference 30 1 native [1007, 799] logits [21.0, 21.0] candidate 1007 serial 799
+Qwen/Qwen3.5-9B low_cosine(step,row,native_cos,control_cos,serial_cos) {'slot': [], 'graph': []}
+Qwen/Qwen3.5-9B paired34 median_ms {'native': 36.0516, 'serial': 71.6085, 'slot': 20.0709, 'graph': 13.5653} top1 {'serial': 107, 'slot': 107, 'graph': 107} total 108 min_cosine {'serial': 0.9991176128387451, 'slot': 0.9995194673538208, 'graph': 0.9992985725402832}
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 8495.10it/s]
+DECODE34 {"model": "Qwen/Qwen3.5-4B", "batch": 1, "rows": 18, "timed_steps": 15, "native_ms": 33.02908706665039, "slot_ms": 19.004255294799805, "graph_ms": 7.390016078948975, "slot_top1": 18, "slot_js_mean": 7.798577280482277e-05, "slot_js_max": 0.0004750031803268939, "slot_cos_mean": 0.9999667406082153, "graph_top1": 18, "graph_js_mean": 7.798577280482277e-05, "graph_js_max": 0.0004750031803268939, "graph_cos_mean": 0.9999667406082153}
+DECODE34 {"model": "Qwen/Qwen3.5-4B", "batch": 2, "rows": 36, "timed_steps": 15, "native_ms": 35.12006378173828, "slot_ms": 19.483423233032227, "graph_ms": 8.480704307556152, "slot_top1": 35, "slot_js_mean": 6.781659612897784e-05, "slot_js_max": 0.00046868325443938375, "slot_cos_mean": 0.9999156594276428, "graph_top1": 35, "graph_js_mean": 6.781659612897784e-05, "graph_js_max": 0.00046868325443938375, "graph_cos_mean": 0.9999156594276428}
+DECODE34 {"model": "Qwen/Qwen3.5-4B", "batch": 4, "rows": 72, "timed_steps": 15, "native_ms": 36.04057693481445, "slot_ms": 19.454143524169922, "graph_ms": 8.690367698669434, "slot_top1": 72, "slot_js_mean": 8.017975051188841e-05, "slot_js_max": 0.0005283804493956268, "slot_cos_mean": 0.9998772144317627, "graph_top1": 72, "graph_js_mean": 8.017975051188841e-05, "graph_js_max": 0.0005283804493956268, "graph_cos_mean": 0.9998772144317627}
+DECODE34 {"model": "Qwen/Qwen3.5-4B", "batch": 8, "rows": 144, "timed_steps": 15, "native_ms": 37.30214309692383, "slot_ms": 19.372159957885742, "graph_ms": 9.823200225830078, "slot_top1": 143, "slot_js_mean": 7.879950135247782e-05, "slot_js_max": 0.0010459189070388675, "slot_cos_mean": 0.9999032616615295, "graph_top1": 143, "graph_js_mean": 7.879950135247782e-05, "graph_js_max": 0.0010459189070388675, "graph_cos_mean": 0.9999032616615295}
+DECODE34 {"model": "Qwen/Qwen3.5-4B", "batch": 16, "rows": 288, "timed_steps": 15, "native_ms": 40.01433563232422, "slot_ms": 19.558528900146484, "graph_ms": 10.515007972717285, "slot_top1": 284, "slot_js_mean": 9.128463716479018e-05, "slot_js_max": 0.0014230309752747416, "slot_cos_mean": 0.999720573425293, "graph_top1": 284, "graph_js_mean": 9.128463716479018e-05, "graph_js_max": 0.0014230309752747416, "graph_cos_mean": 0.999720573425293}
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8796.98it/s]
+DECODE34 {"model": "Qwen/Qwen3.5-9B", "batch": 1, "rows": 18, "timed_steps": 15, "native_ms": 33.760833740234375, "slot_ms": 19.650911331176758, "graph_ms": 11.600607872009277, "slot_top1": 18, "slot_js_mean": 0.00011263998749200255, "slot_js_max": 0.00048221059842035174, "slot_cos_mean": 0.9999674558639526, "graph_top1": 18, "graph_js_mean": 0.00011263998749200255, "graph_js_max": 0.00048221059842035174, "graph_cos_mean": 0.9999674558639526}
+DECODE34 {"model": "Qwen/Qwen3.5-9B", "batch": 2, "rows": 36, "timed_steps": 15, "native_ms": 35.743553161621094, "slot_ms": 20.044960021972656, "graph_ms": 13.059200286865234, "slot_top1": 35, "slot_js_mean": 8.534698281437159e-05, "slot_js_max": 0.0004875937884207815, "slot_cos_mean": 0.999904453754425, "graph_top1": 35, "graph_js_mean": 8.534698281437159e-05, "graph_js_max": 0.0004875937884207815, "graph_cos_mean": 0.999904453754425}
+DECODE34 {"model": "Qwen/Qwen3.5-9B", "batch": 4, "rows": 72, "timed_steps": 15, "native_ms": 36.4950065612793, "slot_ms": 19.991392135620117, "graph_ms": 13.640352249145508, "slot_top1": 72, "slot_js_mean": 9.294235496781766e-05, "slot_js_max": 0.00049108627717942, "slot_cos_mean": 0.9999249577522278, "graph_top1": 72, "graph_js_mean": 9.294235496781766e-05, "graph_js_max": 0.00049108627717942, "graph_cos_mean": 0.9999249577522278}
+DECODE34 {"model": "Qwen/Qwen3.5-9B", "batch": 8, "rows": 144, "timed_steps": 15, "native_ms": 38.09356689453125, "slot_ms": 20.090591430664062, "graph_ms": 14.07472038269043, "slot_top1": 143, "slot_js_mean": 0.00010544790711719543, "slot_js_max": 0.003138626692816615, "slot_cos_mean": 0.9999397993087769, "graph_top1": 143, "graph_js_mean": 0.00010544790711719543, "graph_js_max": 0.003138626692816615, "graph_cos_mean": 0.9999397993087769}
+DECODE34 {"model": "Qwen/Qwen3.5-9B", "batch": 16, "rows": 288, "timed_steps": 15, "native_ms": 41.001983642578125, "slot_ms": 20.355775833129883, "graph_ms": 13.953280448913574, "slot_top1": 288, "slot_js_mean": 5.78109102207236e-05, "slot_js_max": 0.0014316008891910315, "slot_cos_mean": 0.9994638562202454, "graph_top1": 288, "graph_js_mean": 5.78109102207236e-05, "graph_js_max": 0.0014316008891910315, "graph_cos_mean": 0.9994638562202454}
+.Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  50%|█████     | 146/290 [00:00<00:00, 1444.21it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 2270.25it/s]
+.Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 3168.61it/s]
+..........Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|█████████▉| 289/290 [00:00<00:00, 2881.55it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 2885.43it/s]
+....Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 8615.07it/s]
+Qwen/Qwen3.5-4B batch 1 exact_logits_and_states 3 paired_peak_mib 9729
+Qwen/Qwen3.5-4B batch 2 exact_logits_and_states 6 paired_peak_mib 9779
+Qwen/Qwen3.5-4B batch 4 exact_logits_and_states 12 paired_peak_mib 9893
+Qwen/Qwen3.5-4B batch 8 exact_logits_and_states 24 paired_peak_mib 10128
+Qwen/Qwen3.5-4B conv (8, 24, 8192, 4) (786432, 32768, 4, 1) torch.bfloat16 cuda:0 storage_bytes 12582912
+Qwen/Qwen3.5-4B recurrent (8, 24, 32, 128, 128) (12582912, 524288, 16384, 128, 1) torch.float32 cuda:0 storage_bytes 402653184
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8825.89it/s]
+Qwen/Qwen3.5-9B batch 1 exact_logits_and_states 3 paired_peak_mib 18697
+Qwen/Qwen3.5-9B batch 2 exact_logits_and_states 6 paired_peak_mib 18748
+Qwen/Qwen3.5-9B batch 4 exact_logits_and_states 12 paired_peak_mib 18861
+Qwen/Qwen3.5-9B batch 8 exact_logits_and_states 24 paired_peak_mib 19096
+Qwen/Qwen3.5-9B conv (8, 24, 8192, 4) (786432, 32768, 4, 1) torch.bfloat16 cuda:0 storage_bytes 12582912
+Qwen/Qwen3.5-9B recurrent (8, 24, 32, 128, 128) (12582912, 524288, 16384, 128, 1) torch.float32 cuda:0 storage_bytes 402653184
+...Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 8376.88it/s]
+Qwen/Qwen3.5-0.8B logits_cosine 0.9999879598617554 output ' Paris.\nThe capital of France is' peak_allocated_mib 2811
+.Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 8899.88it/s]
+Qwen/Qwen3-4B logits_cosine 0.9997922778129578 output ' Paris. The capital of Germany is Berlin' peak_allocated_mib 9244
+.Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights: 100%|██████████| 399/399 [00:00<00:00, 9122.38it/s]
+Qwen/Qwen3-8B logits_cosine 0.9999762177467346 output ' Paris. The capital of Italy is Rome' peak_allocated_mib 17179
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9243.19it/s]
+Qwen/Qwen3.5-4B logits_cosine 0.9999630451202393 output ' Paris.\nA. True\nB' peak_allocated_mib 9870
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8520.14it/s]
+Qwen/Qwen3.5-9B logits_cosine 0.9999780058860779 output ' Paris.\nThe capital of France is' peak_allocated_mib 18839
+.Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 2984.13it/s]
+model=Qwen/Qwen2.5-0.5B-Instruct output=' Paris. It is the largest city in' peak_allocated=2296156160 peak_reserved=2332033024
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 7979.48it/s]
+Qwen/Qwen3.5-4B state_aware tokens [[11751, 13, 198, 32], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['state_aware', 'state_aware', 'state_aware', 'state_aware'] offline 0 offline_warmup 0 decode_estimate CostEstimate(p50_ms=36.31327133354014, p95_ms=36.75720442713177, confidence=0.1975845111155192)
+Qwen/Qwen3.5-4B auto tokens [[11751, 13, 198, 32], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['fcfs', 'fcfs', 'decode_first', 'decode_first'] offline 2 offline_warmup 2 decode_estimate CostEstimate(p50_ms=36.31327133354014, p95_ms=36.809041835033355, confidence=0.32907547667202314)
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8830.72it/s]
+Qwen/Qwen3.5-9B state_aware tokens [[11751, 13, 198, 760], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['state_aware', 'state_aware', 'state_aware', 'state_aware'] offline 0 offline_warmup 0 decode_estimate CostEstimate(p50_ms=38.85959331907753, p95_ms=38.95042544055342, confidence=0.19953360138972284)
+Qwen/Qwen3.5-9B auto tokens [[11751, 13, 198, 760], [21047, 13, 198, 32], [25358, 13, 198, 32]] policies ['fcfs', 'fcfs', 'decode_first', 'decode_first'] offline 2 offline_warmup 2 decode_estimate CostEstimate(p50_ms=38.35738840817945, p95_ms=38.95042544055342, confidence=0.3290254746382748)
+.............................................................{
+  "offered_requests": 3,
+  "completed_requests": 3,
+  "empty_completed_requests": 0,
+  "rejected_requests": 0,
+  "timed_out_requests": 0,
+  "single_event_requests": 0,
+  "single_event_rate": 0.0,
+  "single_event_text_chars_p50": null,
+  "e2e_slo_pass_count": 3,
+  "e2e_slo_pass_rate": 1.0,
+  "e2e_goodput_requests_per_sec": 3.0,
+  "arrival_goodput_requests_per_sec": 3.0,
+  "e2e_ttft_p50_ms": 0.9342324919998646,
+  "e2e_ttft_p95_ms": 1.1865101754665375,
+  "e2e_ttft_p99_ms": 1.2089348584413528,
+  "arrival_lag_p99_ms": 0.949156554415822,
+  "client_queue_p99_ms": 0.01613697037100792,
+  "request_max_sse_gap_p99_ms": 0.00559607520699501,
+  "by_slo_class": {
+    "long": {
+      "offered_requests": 1,
+      "completed_requests": 1,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 1,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 1.0,
+      "arrival_goodput_requests_per_sec": 1.0,
+      "e2e_ttft_p50_ms": 0.43854303658008575,
+      "e2e_ttft_p95_ms": 0.43854303658008575,
+      "e2e_ttft_p99_ms": 0.43854303658008575,
+      "arrival_lag_p99_ms": 0.039670150727033615,
+      "client_queue_p99_ms": 0.016236212104558945,
+      "request_max_sse_gap_p99_ms": 0.005616340786218643
+    },
+    "short": {
+      "offered_requests": 2,
+      "completed_requests": 2,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 2,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 2.0,
+      "arrival_goodput_requests_per_sec": 2.0,
+      "e2e_ttft_p50_ms": 1.0743867605924606,
+      "e2e_ttft_p95_ms": 1.200525602325797,
+      "e2e_ttft_p99_ms": 1.2117379438132048,
+      "arrival_lag_p99_ms": 0.9521053126081824,
+      "client_queue_p99_ms": 0.011258353479206562,
+      "request_max_sse_gap_p99_ms": 0.004601930268108845
+    }
+  },
+  "arrival_window_s": 1.0,
+  "drain_seconds": 0.0,
+  "wall_seconds": 1.0,
+  "observed_seconds": 0.002347326371818781,
+  "warmup_requests": 0,
+  "failures": 0,
+  "status_counts": {
+    "200": 3
+  },
+  "requests_per_sec": 3.0,
+  "goodput_requests_per_sec": 3.0,
+  "slo_pass_rate": 1.0,
+  "ttft_p50_ms": 0.2627801150083542,
+  "ttft_p95_ms": 0.3706510178744793,
+  "ttft_p99_ms": 0.3802395425736904,
+  "tpot_p50_ms": 0.0046030618250370026,
+  "tpot_p95_ms": 0.005515012890100479,
+  "tpot_p99_ms": 0.00559607520699501,
+  "e2e_p95_ms": 0.40273088961839676,
+  "e2e_p99_ms": 0.4131173714995384,
+  "sse_inter_event_p95_ms": 0.005515012890100479,
+  "sse_inter_event_p99_ms": 0.00559607520699501,
+  "cold_start_ttft_ms": null,
+  "request_rate_sample_mean": 3191.892617246434,
+  "request_rate_sample_ci95_low": 2405.4999815175543,
+  "request_rate_sample_ci95_high": 3672.243014562542,
+  "caveat": "Client ITL/TPOT use visible SSE events. Use engine requests.jsonl for actual token timing. Arrival goodput counts completed, in-SLO arrivals over the fixed window, including client queue delay. A single text event requires TTFT only. Empty output cannot pass. Wall rates include the full arrival window and drain. Observed seconds stop when the last request finishes."
+}
+{
+  "offered_requests": 3,
+  "completed_requests": 3,
+  "empty_completed_requests": 0,
+  "rejected_requests": 0,
+  "timed_out_requests": 0,
+  "single_event_requests": 0,
+  "single_event_rate": 0.0,
+  "single_event_text_chars_p50": null,
+  "e2e_slo_pass_count": 3,
+  "e2e_slo_pass_rate": 1.0,
+  "e2e_goodput_requests_per_sec": 3.0,
+  "arrival_goodput_requests_per_sec": 3.0,
+  "e2e_ttft_p50_ms": 0.8825371041893959,
+  "e2e_ttft_p95_ms": 1.1289822403341532,
+  "e2e_ttft_p99_ms": 1.1508884746581316,
+  "arrival_lag_p99_ms": 0.8946481812745333,
+  "client_queue_p99_ms": 0.011566709727048874,
+  "request_max_sse_gap_p99_ms": 0.005025705322623253,
+  "by_slo_class": {
+    "long": {
+      "offered_requests": 1,
+      "completed_requests": 1,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 1,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 1.0,
+      "arrival_goodput_requests_per_sec": 1.0,
+      "e2e_ttft_p50_ms": 0.3884141333401203,
+      "e2e_ttft_p95_ms": 0.3884141333401203,
+      "e2e_ttft_p99_ms": 0.3884141333401203,
+      "arrival_lag_p99_ms": 0.03501586616039276,
+      "client_queue_p99_ms": 0.011597294360399246,
+      "request_max_sse_gap_p99_ms": 0.0050389207899570465
+    },
+    "short": {
+      "offered_requests": 2,
+      "completed_requests": 2,
+      "empty_completed_requests": 0,
+      "rejected_requests": 0,
+      "timed_out_requests": 0,
+      "single_event_requests": 0,
+      "single_event_rate": 0.0,
+      "single_event_text_chars_p50": null,
+      "e2e_slo_pass_count": 2,
+      "e2e_slo_pass_rate": 1.0,
+      "e2e_goodput_requests_per_sec": 2.0,
+      "arrival_goodput_requests_per_sec": 2.0,
+      "e2e_ttft_p50_ms": 1.019451068714261,
+      "e2e_ttft_p95_ms": 1.1426736367866397,
+      "e2e_ttft_p99_ms": 1.153626753948629,
+      "arrival_lag_p99_ms": 0.897658602334559,
+      "client_queue_p99_ms": 0.01006116159260273,
+      "request_max_sse_gap_p99_ms": 0.004373504780232906
+    }
+  },
+  "arrival_window_s": 1.0,
+  "drain_seconds": 0.0,
+  "wall_seconds": 1.0,
+  "observed_seconds": 0.002286634873598814,
+  "warmup_requests": 0,
+  "failures": 0,
+  "status_counts": {
+    "200": 3
+  },
+  "requests_per_sec": 3.0,
+  "goodput_requests_per_sec": 3.0,
+  "slo_pass_rate": 1.0,
+  "ttft_p50_ms": 0.2728421241044998,
+  "ttft_p95_ms": 0.33490508794784546,
+  "ttft_p99_ms": 0.34042179584503174,
+  "tpot_p50_ms": 0.0043781474232673645,
+  "tpot_p95_ms": 0.004972843453288078,
+  "tpot_p99_ms": 0.005025705322623253,
+  "e2e_p95_ms": 0.3634626045823097,
+  "e2e_p99_ms": 0.36959555000066757,
+  "sse_inter_event_p95_ms": 0.004972843453288078,
+  "sse_inter_event_p99_ms": 0.005025705322623253,
+  "cold_start_ttft_ms": null,
+  "request_rate_sample_mean": 3281.9647062614363,
+  "request_rate_sample_ci95_low": 2694.4824458935022,
+  "request_rate_sample_ci95_high": 3755.4450398019,
+  "caveat": "Client ITL/TPOT use visible SSE events. Use engine requests.jsonl for actual token timing. Arrival goodput counts completed, in-SLO arrivals over the fixed window, including client queue delay. A single text event requires TTFT only. Empty output cannot pass. Wall rates include the full arrival window and drain. Observed seconds stop when the last request finishes."
+}
+................................Validated 10 runs, 5 groups in /tmp/pytest-of-root/pytest-14/test_pooled_statistics_exclude0/per_run.csv and aggregate.csv
+....................usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: existing workload does not match the requested replay
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: max-num-seqs must be positive
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: max-num-seqs must be positive
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: bursts must be a positive integer
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: max-output-tokens must be between 1 and 512
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: max-output-tokens must be between 1 and 512
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: burst period must exceed the last within-burst offset (900 ms)
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: port must be 1..65535 and round numbers must be positive
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: duplicate rounds, models or variants
+..Starting Qwen/Qwen3.5-4B v32_state_aware r1
+Starting Qwen/Qwen3.5-4B v32_state_aware r1
+usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: existing workload does not match the requested replay
+.usage: __main__.py [-h] [--baseline BASELINE] [--baseline-331 BASELINE_331]
+                   [--baseline-332 BASELINE_332] [--baseline-33 BASELINE_33]
+                   [--bursts BURSTS] [--max-num-seqs MAX_NUM_SEQS]
+                   [--max-output-tokens MAX_OUTPUT_TOKENS] --output OUTPUT
+                   [--burst-period-ms BURST_PERIOD_MS] [--port PORT]
+                   [--models {Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} [{Qwen/Qwen3.5-4B,Qwen/Qwen3.5-9B} ...]]
+                   [--variants {v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} [{v332_auto,v34_auto,v34g_auto,v32_state_aware,v33_state_aware,v33_auto,v32_decode_first,v33_decode_first,v331_state_aware,v331_auto,v331_decode_first} ...]]
+                   [--rounds ROUNDS [ROUNDS ...]]
+__main__.py: error: requested version is missing its baseline path
+................................................Results: /tmp/pytest-of-root/pytest-14/test_default_matrix_replays_on0/run-20261228T033433559712Z
+Starting Qwen/Qwen3-4B decode_first
+{"model": "Qwen/Qwen3-4B", "policy": "decode_first", "status": "failed", "error": "TimeoutError: startup failed"}
+Starting Qwen/Qwen3-4B state_aware
+{"model": "Qwen/Qwen3-4B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3-8B decode_first
+{"model": "Qwen/Qwen3-8B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3-8B state_aware
+{"model": "Qwen/Qwen3-8B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3.5-0.8B decode_first
+{"model": "Qwen/Qwen3.5-0.8B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3.5-0.8B state_aware
+{"model": "Qwen/Qwen3.5-0.8B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3.5-4B decode_first
+{"model": "Qwen/Qwen3.5-4B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3.5-4B state_aware
+{"model": "Qwen/Qwen3.5-4B", "policy": "state_aware", "status": "ok"}
+Starting Qwen/Qwen3.5-9B decode_first
+{"model": "Qwen/Qwen3.5-9B", "policy": "decode_first", "status": "ok"}
+Starting Qwen/Qwen3.5-9B state_aware
+{"model": "Qwen/Qwen3.5-9B", "policy": "state_aware", "status": "ok"}
+Starting allenai/Olmo-Hybrid-7B decode_first
+{"model": "allenai/Olmo-Hybrid-7B", "policy": "decode_first", "status": "ok"}
+Starting allenai/Olmo-Hybrid-7B state_aware
+{"model": "allenai/Olmo-Hybrid-7B", "policy": "state_aware", "status": "ok"}
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 decode_first
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "decode_first", "status": "ok"}
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 state_aware
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "state_aware", "status": "ok"}
+.Results: /tmp/pytest-of-root/pytest-14/test_cross_arch_cli_and_valida0/report
+Starting Qwen/Qwen3-4B state_aware
+{"model": "Qwen/Qwen3-4B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 5, "short_pass": 3, "long_pass": 2, "arrival_goodput_rps": 5, "e2e_ttft_p99_ms": 624.5, "prefix_hits": 3, "saved_tokens": 128, "peak_active": null, "snapshots": null, "state_mib": null}
+.Results: /tmp/pytest-of-root/pytest-14/test_cross_arch_cli_and_valida1/report
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 state_aware
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 5, "short_pass": 3, "long_pass": 2, "arrival_goodput_rps": 5, "e2e_ttft_p99_ms": 624.5, "prefix_hits": 3, "saved_tokens": 128, "peak_active": 2, "snapshots": 1, "state_mib": 6.0}
+..........SKIP e3-budget-512-f570b2bcaf12
+.SKIP attention-attention-materialized-5c8e7890ae80
+.......................................{'model': 'A', 'runs': 2, 'steps': 3, 'parameter_bytes': 400000000, 'v32_mae_ms': 2.3333, 'v32_under_pct': 66.667, 'v33_p95_mae_ms': 3.0, 'v33_p95_under_pct': 66.667, 'v331_p95_mae_ms': 2.6667, 'v331_p95_under_pct': 66.667}
+{'model': 'B', 'runs': 1, 'steps': 1, 'parameter_bytes': 400000000, 'v32_mae_ms': 1.0, 'v32_under_pct': 0.0, 'v33_p95_mae_ms': 1.0, 'v33_p95_under_pct': 0.0, 'v331_p95_mae_ms': 0.0, 'v331_p95_under_pct': 0.0}
+....................................................................................................
+=============================== warnings summary ===============================
+tests/gpu/test_arch34.py::test_real_slot_kernel_against_native[allenai/Olmo-Hybrid-7B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/gpu/test_arch34.py::test_real_slot_kernel_against_native[allenai/Olmo-Hybrid-7B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+375 passed, 2 warnings in 157.16s (0:02:37)
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

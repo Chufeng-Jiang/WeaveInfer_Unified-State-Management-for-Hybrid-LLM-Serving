@@ -1,0 +1,31 @@
+{
+  "created_utc": "2026-12-28T03:17:50.961017+00:00",
+  "args": {
+    "url": "http://127.0.0.1:8080/v1/completions",
+    "model": "Qwen/Qwen3.5-9B",
+    "mode": "trace",
+    "workload": "w1",
+    "prefix_ratio": 0,
+    "requests": 24,
+    "warmup_requests": 0,
+    "bootstrap_resamples": 2000,
+    "concurrency": 24,
+    "rate": 0.5,
+    "seed": 42,
+    "trace_identity": "hybrid-scheduler-v331-mixed-24-1500ms-48tokens-seqs8",
+    "workload_trace": "/workspace/FlexEngine/results/v34-load/workload.json",
+    "save_workload_trace": null,
+    "max_output_tokens": 48,
+    "ttft_slo_ms": 2000.0,
+    "itl_slo_ms": 200.0,
+    "short_ttft_slo_ms": null,
+    "short_itl_slo_ms": null,
+    "arrival_window_s": null,
+    "timeout": 300,
+    "output": "/workspace/FlexEngine/results/v34-load/Qwen3.5-9B/v331_auto/r3"
+  },
+  "timing": "client monotonic seconds; TTFT starts at send, e2e_ttft starts at planned arrival",
+  "arrival_window_s": 6.0,
+  "seed": 42,
+  "trace_identity": "hybrid-scheduler-v331-mixed-24-1500ms-48tokens-seqs8"
+}

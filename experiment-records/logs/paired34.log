@@ -1,0 +1,39 @@
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9912.37it/s]
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Qwen/Qwen3.5-4B paired34 median_ms {'native': 35.867, 'slot': 19.6417, 'graph': 8.6614} top1 {'slot': 108, 'graph': 108} total 108 min_cosine {'slot': 0.9846751689910889, 'graph': 0.9799694418907166}
+FLoading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 9197.99it/s]
+Qwen/Qwen3.5-9B paired34 median_ms {'native': 36.5939, 'slot': 20.3321, 'graph': 13.553} top1 {'slot': 107, 'graph': 107} total 108 min_cosine {'slot': 0.9995194673538208, 'graph': 0.9992985725402832}
+USDT:2026-12-28 03:22:48 88028:88028 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:22:48 88028:88028 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-9B profile native gpu_kernels 2759 launch_api_calls 2759
+USDT:2026-12-28 03:22:48 88028:88028 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:22:48 88028:88028 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-9B profile slot gpu_kernels 1487 launch_api_calls 1487
+USDT:2026-12-28 03:22:49 88028:88028 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-28 03:22:49 88028:88028 SyncActivityProfilerHandler.cpp:46] profiler_stop
+Qwen/Qwen3.5-9B profile graph gpu_kernels 1456 launch_api_calls 12
+.........
+=================================== FAILURES ===================================
+_______________ test_real_qwen_mixed_and_graph[Qwen/Qwen3.5-4B] ________________
+tests/gpu/test_decode34.py:169: in test_real_qwen_mixed_and_graph
+    assert min(cosines[label]) >= 0.99 and matches >= 105
+E   assert (0.9846751689910889 >= 0.99)
+E    +  where 0.9846751689910889 = min([0.99994957447052, 0.9999456405639648, 0.9998281002044678, 0.999894917011261, 0.9999046921730042, 0.9997920989990234, ...])
+------------------------------ Captured log call -------------------------------
+WARNING  transformers.integrations.hub_kernels:logging.py:340 `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+WARNING  transformers.integrations.hub_kernels:logging.py:340 `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+=============================== warnings summary ===============================
+tests/gpu/test_decode34.py::test_qwen_graph_buckets_padding_reorder_and_shared_page_guards
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/gpu/test_decode34.py::test_qwen_graph_buckets_padding_reorder_and_shared_page_guards
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/gpu/test_decode34.py::test_real_qwen_mixed_and_graph[Qwen/Qwen3.5-4B]
+1 failed, 10 passed, 2 warnings in 22.28s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

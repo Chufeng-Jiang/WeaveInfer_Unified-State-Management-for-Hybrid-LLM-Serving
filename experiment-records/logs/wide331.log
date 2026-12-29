@@ -1,0 +1,7 @@
+.venv/bin/flexengine compare-versions --baseline baselines/d3df7eb --baseline-33 baselines/3.3.0 --output results/rtx331-wide --bursts 8 --max-output-tokens 32 --max-num-seqs 8 --rounds 1 --variants v331_auto
+Starting Qwen/Qwen3.5-4B v331_auto r1
+OK Qwen/Qwen3.5-4B v331_auto r1 SLO 48/48 TTFT p95 438.1 ms, steps 387
+Starting Qwen/Qwen3.5-9B v331_auto r1
+OK Qwen/Qwen3.5-9B v331_auto r1 SLO 48/48 TTFT p95 434.0 ms, steps 407
+.venv/bin/flexengine analyze-versions results/rtx331-wide
+Validated 6 runs, 6 groups in results/rtx331-wide/per_run.csv and aggregate.csv

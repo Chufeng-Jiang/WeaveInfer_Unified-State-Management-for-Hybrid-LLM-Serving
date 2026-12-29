@@ -1,0 +1,20 @@
+{
+  "created_utc": "2026-11-08T20:52:23.596186+00:00",
+  "args": {
+    "url": "http://127.0.0.1:8000/v1/completions",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "mode": "concurrency",
+    "workload": "w1",
+    "requests": 24,
+    "concurrency": 2,
+    "rate": 0.5,
+    "seed": 42,
+    "max_output_tokens": 128,
+    "ttft_slo_ms": 2000,
+    "itl_slo_ms": 200,
+    "timeout": 300,
+    "output": "experiments/results/w1_materialized_c2"
+  },
+  "timing": "client monotonic / first nonempty SSE text event; output token count server-side only",
+  "seed": 42
+}

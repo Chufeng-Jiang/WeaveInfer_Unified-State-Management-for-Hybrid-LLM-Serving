@@ -1,0 +1,14 @@
+{
+  "experiment": "E1",
+  "name": "e1-0.5b-c2",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "workload": "w1",
+  "concurrency": 2,
+  "policy": "decode_first",
+  "attention": "materialized",
+  "token_budget": 128,
+  "block_size": 16,
+  "prefix_cache": false,
+  "prefix_ratio": 0,
+  "cuda_graph": false
+}

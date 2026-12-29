@@ -1,0 +1,7 @@
+{"run_id": "smoke", "cases": 2, "requests": 6, "versions": {"flexengine": "5.0.0"}, "fingerprint": "c4fdcd521880002575d6c2fe2a3d8971ad9ca5bb37606c8d72a2370c5ca0679b"}
+CASE flexengine-Qwen3.5-0.8B-c1-i128-o32-p50-burst-low
+RESULT flexengine-Qwen3.5-0.8B-c1-i128-o32-p50-burst-low 3 221.84410583485518
+CASE flexengine-Qwen3.5-0.8B-c2-i128-o32-p50-burst-low
+RESULT flexengine-Qwen3.5-0.8B-c2-i128-o32-p50-burst-low 3 256.17342195942524
+{"expected": 2, "status": {"completed": 2}, "requests": 6, "completed_requests": 6, "comparable_pairs": 0, "pairs_at_output_limit": 0, "step_groups": 2}
+{"expected": 2, "status": {"completed": 2}, "requests": 6, "completed_requests": 6, "comparable_pairs": 0, "pairs_at_output_limit": 0, "step_groups": 2, "report": "results/smoke/report/dashboard.html"}

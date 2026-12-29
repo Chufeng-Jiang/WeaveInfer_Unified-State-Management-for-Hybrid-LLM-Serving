@@ -1,0 +1,12 @@
+Starting Qwen/Qwen3.5-4B v32_state_aware r1
+OK Qwen/Qwen3.5-4B v32_state_aware r1 SLO 23/24 TTFT p95 1709.1 ms, steps 103
+Starting Qwen/Qwen3.5-9B v32_state_aware r1
+OK Qwen/Qwen3.5-9B v32_state_aware r1 SLO 14/24 TTFT p95 3340.2 ms, steps 103
+Starting Qwen/Qwen3.5-4B v33_state_aware r1
+OK Qwen/Qwen3.5-4B v33_state_aware r1 SLO 19/24 TTFT p95 2299.5 ms, steps 105
+Starting Qwen/Qwen3.5-9B v33_state_aware r1
+OK Qwen/Qwen3.5-9B v33_state_aware r1 SLO 13/24 TTFT p95 2956.0 ms, steps 106
+Starting Qwen/Qwen3.5-4B v33_auto r1
+OK Qwen/Qwen3.5-4B v33_auto r1 SLO 14/24 TTFT p95 3041.6 ms, steps 107
+Starting Qwen/Qwen3.5-9B v33_auto r1
+OK Qwen/Qwen3.5-9B v33_auto r1 SLO 18/24 TTFT p95 2502.4 ms, steps 105

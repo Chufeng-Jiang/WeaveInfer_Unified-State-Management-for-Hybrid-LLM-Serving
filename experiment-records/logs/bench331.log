@@ -1,0 +1,62 @@
+Starting Qwen/Qwen3.5-4B v331_auto r1
+OK Qwen/Qwen3.5-4B v331_auto r1 SLO 19/24 TTFT p95 985.6 ms, steps 131
+Starting Qwen/Qwen3.5-9B v331_auto r1
+OK Qwen/Qwen3.5-9B v331_auto r1 SLO 23/24 TTFT p95 497.4 ms, steps 137
+Starting Qwen/Qwen3.5-4B v331_auto r1
+OK Qwen/Qwen3.5-4B v331_auto r1 SLO 24/24 TTFT p95 725.3 ms, steps 109
+Starting Qwen/Qwen3.5-9B v331_auto r1
+OK Qwen/Qwen3.5-9B v331_auto r1 SLO 24/24 TTFT p95 1287.5 ms, steps 107
+Validated 6 runs, 6 groups in results/compare-331/per_run.csv and aggregate.csv
+Validated 6 runs, 6 groups in results/compare-331-pressure/per_run.csv and aggregate.csv
+Starting Qwen/Qwen3.5-9B v33_auto r2
+OK Qwen/Qwen3.5-9B v33_auto r2 SLO 24/24 TTFT p95 706.2 ms, steps 127
+Starting Qwen/Qwen3.5-4B v33_auto r2
+OK Qwen/Qwen3.5-4B v33_auto r2 SLO 24/24 TTFT p95 1120.2 ms, steps 122
+Starting Qwen/Qwen3.5-9B v331_auto r2
+OK Qwen/Qwen3.5-9B v331_auto r2 SLO 24/24 TTFT p95 912.0 ms, steps 128
+Starting Qwen/Qwen3.5-4B v331_auto r2
+OK Qwen/Qwen3.5-4B v331_auto r2 SLO 24/24 TTFT p95 499.4 ms, steps 131
+Starting Qwen/Qwen3.5-9B v32_state_aware r2
+OK Qwen/Qwen3.5-9B v32_state_aware r2 SLO 24/24 TTFT p95 722.2 ms, steps 128
+Starting Qwen/Qwen3.5-4B v32_state_aware r2
+OK Qwen/Qwen3.5-4B v32_state_aware r2 SLO 24/24 TTFT p95 747.0 ms, steps 127
+Starting Qwen/Qwen3.5-9B v33_auto r2
+OK Qwen/Qwen3.5-9B v33_auto r2 SLO 19/24 TTFT p95 2342.3 ms, steps 105
+Starting Qwen/Qwen3.5-4B v33_auto r2
+OK Qwen/Qwen3.5-4B v33_auto r2 SLO 21/24 TTFT p95 2218.4 ms, steps 105
+Starting Qwen/Qwen3.5-9B v331_auto r2
+OK Qwen/Qwen3.5-9B v331_auto r2 SLO 24/24 TTFT p95 750.2 ms, steps 114
+Starting Qwen/Qwen3.5-4B v331_auto r2
+OK Qwen/Qwen3.5-4B v331_auto r2 SLO 24/24 TTFT p95 342.0 ms, steps 136
+Starting Qwen/Qwen3.5-9B v32_state_aware r2
+OK Qwen/Qwen3.5-9B v32_state_aware r2 SLO 23/24 TTFT p95 1863.2 ms, steps 102
+Starting Qwen/Qwen3.5-4B v32_state_aware r2
+OK Qwen/Qwen3.5-4B v32_state_aware r2 SLO 21/24 TTFT p95 2186.1 ms, steps 103
+Validated 12 runs, 6 groups in results/compare-331/per_run.csv and aggregate.csv
+Validated 12 runs, 6 groups in results/compare-331-pressure/per_run.csv and aggregate.csv
+Starting Qwen/Qwen3.5-4B v331_auto r3
+OK Qwen/Qwen3.5-4B v331_auto r3 SLO 21/24 TTFT p95 877.9 ms, steps 139
+Starting Qwen/Qwen3.5-9B v331_auto r3
+OK Qwen/Qwen3.5-9B v331_auto r3 SLO 24/24 TTFT p95 661.7 ms, steps 127
+Starting Qwen/Qwen3.5-4B v32_state_aware r3
+OK Qwen/Qwen3.5-4B v32_state_aware r3 SLO 24/24 TTFT p95 748.0 ms, steps 127
+Starting Qwen/Qwen3.5-9B v32_state_aware r3
+OK Qwen/Qwen3.5-9B v32_state_aware r3 SLO 24/24 TTFT p95 915.6 ms, steps 126
+Starting Qwen/Qwen3.5-4B v33_auto r3
+OK Qwen/Qwen3.5-4B v33_auto r3 SLO 24/24 TTFT p95 856.8 ms, steps 129
+Starting Qwen/Qwen3.5-9B v33_auto r3
+OK Qwen/Qwen3.5-9B v33_auto r3 SLO 24/24 TTFT p95 830.1 ms, steps 126
+Starting Qwen/Qwen3.5-4B v331_auto r3
+OK Qwen/Qwen3.5-4B v331_auto r3 SLO 24/24 TTFT p95 311.3 ms, steps 141
+Starting Qwen/Qwen3.5-9B v331_auto r3
+OK Qwen/Qwen3.5-9B v331_auto r3 SLO 24/24 TTFT p95 730.6 ms, steps 119
+Starting Qwen/Qwen3.5-4B v32_state_aware r3
+OK Qwen/Qwen3.5-4B v32_state_aware r3 SLO 7/24 TTFT p95 4092.2 ms, steps 104
+Starting Qwen/Qwen3.5-9B v32_state_aware r3
+OK Qwen/Qwen3.5-9B v32_state_aware r3 SLO 10/24 TTFT p95 3307.7 ms, steps 102
+Starting Qwen/Qwen3.5-4B v33_auto r3
+OK Qwen/Qwen3.5-4B v33_auto r3 SLO 10/24 TTFT p95 3732.5 ms, steps 105
+Starting Qwen/Qwen3.5-9B v33_auto r3
+OK Qwen/Qwen3.5-9B v33_auto r3 SLO 16/24 TTFT p95 2553.2 ms, steps 105
+Validated 18 runs, 6 groups in results/compare-331/per_run.csv and aggregate.csv
+Validated 18 runs, 6 groups in results/compare-331-pressure/per_run.csv and aggregate.csv

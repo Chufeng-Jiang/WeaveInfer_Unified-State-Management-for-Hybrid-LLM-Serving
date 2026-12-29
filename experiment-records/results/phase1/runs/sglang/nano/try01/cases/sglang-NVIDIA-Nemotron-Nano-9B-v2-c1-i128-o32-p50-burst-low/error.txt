@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspace/FlexEngine/results/all5090/phase1.py", line 67, in run
+    report=run_case(case,output=dest,requests=64,repeats=1,warmup=2,rate=128,seed=seed,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/FlexEngine/src/flexengine/research/benchmark/production.py", line 100, in run_case
+    join_tokens(rows, tokenizer, case, trace_dir)
+  File "/workspace/FlexEngine/src/flexengine/research/benchmark/production_http.py", line 162, in join_tokens
+    raise ValueError(f"expected {case.input_length} prompt tokens, server used {row['input_tokens']}")
+ValueError: expected 128 prompt tokens, server used 129

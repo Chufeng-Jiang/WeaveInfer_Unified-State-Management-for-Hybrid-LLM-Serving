@@ -1,0 +1,54 @@
+{
+  "command": [
+    "/workspace/FlexEngine/results/all5090/sglang-env/bin/python",
+    "-m",
+    "sglang.launch_server",
+    "--model-path",
+    "/workspace/.hf_home/hub/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/snapshots/6533e8de2c68e4536bf7c411d7a3ce5734111476",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18084",
+    "--served-model-name",
+    "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    "--dtype",
+    "bfloat16",
+    "--context-length",
+    "2176",
+    "--max-running-requests",
+    "16",
+    "--mem-fraction-static",
+    "0.80",
+    "--chunked-prefill-size",
+    "512",
+    "--cuda-graph-max-bs-decode",
+    "16",
+    "--attention-backend",
+    "triton",
+    "--disable-prefill-cuda-graph",
+    "--mamba-ssm-dtype",
+    "float32",
+    "--tokenizer-path",
+    "/workspace/FlexEngine/results/phase1/nano-no-auto-bos"
+  ],
+  "revision": "6533e8de2c68e4536bf7c411d7a3ce5734111476",
+  "engine": "sglang",
+  "source": null,
+  "start": 1798494601.6801682,
+  "version": "1.0.1",
+  "startup_seconds": 32.67914032936096,
+  "health": {
+    "object": "list",
+    "data": [
+      {
+        "id": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        "object": "model",
+        "created": 1798494634,
+        "owned_by": "sglang",
+        "root": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        "parent": null,
+        "max_model_len": 2176
+      }
+    ]
+  }
+}

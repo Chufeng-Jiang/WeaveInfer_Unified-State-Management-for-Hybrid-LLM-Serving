@@ -1,0 +1,5 @@
+START flex4-Qwen3.5-4B-c16-i512-o32-p75-burst-low results/long40/flex4-Qwen3.5-4B-c16-i512-o32-p75-burst-low/attempt-001
+COMPLETED flex4-Qwen3.5-4B-c16-i512-o32-p75-burst-low 160 175.40704421018768
+START flex4-Qwen3.5-9B-c16-i512-o32-p75-burst-low results/long40/flex4-Qwen3.5-9B-c16-i512-o32-p75-burst-low/attempt-001
+COMPLETED flex4-Qwen3.5-9B-c16-i512-o32-p75-burst-low 160 192.0
+{"completed": 2, "filtered": 0, "resumed": 0, "overloaded": 0, "failed": 0}

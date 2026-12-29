@@ -1,0 +1,30 @@
+['pytest', '--import-mode=importlib', '-qs', '--tb=short', 'baselines/3.3.2/tests/unit/test_cost332.py', 'baselines/3.3.2/tests/gpu/test_cost332.py']
+..........cost_microbench {'dtype': 'bfloat16', 'repetitions': 7, 'copy_bytes': 134217728, 'copy_ms': 0.1785919964313507, 'gemm_dim': 2048, 'gemm_ms': 0.10700800269842148, 'bytes_per_ms': 1503065430.5003214, 'flops_per_ms': 160547517482.5726}
+.
+11 passed in 0.48s
+['flexengine.research.experiments.compare_versions', '--baseline-331', 'baselines/58408e4', '--baseline-332', 'baselines/3.3.2', '--variants', 'v332_auto', '--burst-period-ms', '1500', '--output', 'results/v34-pressure', '--rounds', '1', '2', '3']
+Starting Qwen/Qwen3.5-4B v332_auto r1
+OK Qwen/Qwen3.5-4B v332_auto r1 SLO 24/24 TTFT p95 279.1 ms, steps 134
+Starting Qwen/Qwen3.5-9B v332_auto r1
+OK Qwen/Qwen3.5-9B v332_auto r1 SLO 24/24 TTFT p95 765.7 ms, steps 123
+Starting Qwen/Qwen3.5-9B v332_auto r2
+OK Qwen/Qwen3.5-9B v332_auto r2 SLO 24/24 TTFT p95 425.1 ms, steps 138
+Starting Qwen/Qwen3.5-4B v332_auto r2
+OK Qwen/Qwen3.5-4B v332_auto r2 SLO 24/24 TTFT p95 555.7 ms, steps 126
+Starting Qwen/Qwen3.5-4B v332_auto r3
+OK Qwen/Qwen3.5-4B v332_auto r3 SLO 24/24 TTFT p95 374.7 ms, steps 142
+Starting Qwen/Qwen3.5-9B v332_auto r3
+OK Qwen/Qwen3.5-9B v332_auto r3 SLO 24/24 TTFT p95 482.6 ms, steps 132
+['flexengine.research.experiments.compare_versions', '--baseline-331', 'baselines/58408e4', '--baseline-332', 'baselines/3.3.2', '--variants', 'v332_auto', '--burst-period-ms', '1500', '--output', 'results/v34-load', '--rounds', '1', '2', '3', '--max-num-seqs', '8', '--max-output-tokens', '48']
+Starting Qwen/Qwen3.5-4B v332_auto r1
+OK Qwen/Qwen3.5-4B v332_auto r1 SLO 14/24 TTFT p95 2956.4 ms, steps 192
+Starting Qwen/Qwen3.5-9B v332_auto r1
+OK Qwen/Qwen3.5-9B v332_auto r1 SLO 24/24 TTFT p95 1434.0 ms, steps 182
+Starting Qwen/Qwen3.5-9B v332_auto r2
+OK Qwen/Qwen3.5-9B v332_auto r2 SLO 24/24 TTFT p95 1491.7 ms, steps 181
+Starting Qwen/Qwen3.5-4B v332_auto r2
+OK Qwen/Qwen3.5-4B v332_auto r2 SLO 18/24 TTFT p95 2412.1 ms, steps 194
+Starting Qwen/Qwen3.5-4B v332_auto r3
+OK Qwen/Qwen3.5-4B v332_auto r3 SLO 15/24 TTFT p95 2706.8 ms, steps 196
+Starting Qwen/Qwen3.5-9B v332_auto r3
+OK Qwen/Qwen3.5-9B v332_auto r3 SLO 24/24 TTFT p95 1420.9 ms, steps 173

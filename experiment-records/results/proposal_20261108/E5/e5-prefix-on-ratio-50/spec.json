@@ -1,0 +1,14 @@
+{
+  "experiment": "E5",
+  "name": "e5-prefix-on-ratio-50",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "workload": "w5",
+  "concurrency": 4,
+  "policy": "decode_first",
+  "attention": "materialized",
+  "token_budget": 128,
+  "block_size": 16,
+  "prefix_cache": true,
+  "prefix_ratio": 50,
+  "cuda_graph": false
+}

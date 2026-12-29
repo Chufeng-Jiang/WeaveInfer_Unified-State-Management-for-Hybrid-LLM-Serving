@@ -1,0 +1,74 @@
+[
+  {
+    "tag": "q35s",
+    "attempt": "try01",
+    "engine": "flexengine",
+    "version": "5.0.0",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "ca971624f663922830204c65134aa22b09d42db942bd6814cb2bc5f2713a4bb4",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--cold-dtype": "fp32",
+      "--cold-slots": "4",
+      "--hybrid-state-slots": "2",
+      "--max-model-len": "160",
+      "--max-num-seqs": "2",
+      "--num-blocks": "25",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--hybrid-kernels",
+      "--packed-prefill",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 9.062479734420776
+  },
+  {
+    "tag": "q35s",
+    "attempt": "try02",
+    "engine": "flexengine",
+    "version": "5.0.0",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "module": "flexengine.serving.cli.server",
+    "tokenizer": "model",
+    "command_sha256": "15f15f1f3235bd13d3f2fde858381818e8d4d24375ba80dd1f45466f994d5152",
+    "settings": {
+      "--attention": "triton",
+      "--block-size": "16",
+      "--checkpoint-interval": "64",
+      "--checkpoint-policy": "adaptive",
+      "--checkpoint-slots": "4",
+      "--cold-dtype": "fp32",
+      "--cold-slots": "4",
+      "--hybrid-state-slots": "2",
+      "--max-model-len": "160",
+      "--max-num-seqs": "2",
+      "--num-blocks": "25",
+      "--policy": "auto",
+      "--prefill-chunk-size": "256",
+      "--token-budget": "512"
+    },
+    "flags": [
+      "--cost-microbench",
+      "--cuda-graph",
+      "--hybrid-kernels",
+      "--packed-prefill",
+      "--prefix-cache",
+      "--selective-lm-head"
+    ],
+    "startup_seconds": 7.062870025634766
+  }
+]

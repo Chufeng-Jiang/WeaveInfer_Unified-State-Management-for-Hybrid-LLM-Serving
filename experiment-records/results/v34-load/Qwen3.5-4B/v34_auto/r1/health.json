@@ -1,0 +1,163 @@
+{
+  "status": "ok",
+  "hybrid_state": {
+    "capacity": 12,
+    "free": 8,
+    "active": 0,
+    "snapshots": 4,
+    "pending": 0,
+    "peak_active": 8,
+    "bytes_per_slot": 51904512,
+    "reserved_bytes": 622854144,
+    "backend": "pool",
+    "kv_used_blocks": 28,
+    "kv_reserved_bytes": 134217728,
+    "active_limit": 8,
+    "leases": 0,
+    "aborts": 0,
+    "duplicate_releases": 0
+  },
+  "checkpoints": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 12,
+    "insertions": 7,
+    "saved_tokens": 2240,
+    "evictions": 3,
+    "skipped": 30,
+    "deadline_skips": 0,
+    "copied_bytes": 986185728
+  },
+  "cost_model": {
+    "family": "qwen3_5_text",
+    "kv_bytes_per_token": 32768,
+    "state_bytes_per_request": 51904512,
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "gpu_total_bytes": 33670758400,
+    "gpu_capability": [
+      12,
+      0
+    ],
+    "gpu_sm_count": 170,
+    "version": 2,
+    "operator_bytes": {
+      "attention": 587210752,
+      "linear": 2022712320,
+      "mlp": 4529848320,
+      "overhead": 1271731200
+    },
+    "execution_path": {
+      "cuda_graph": false,
+      "batched_decode": true,
+      "hybrid_kernels": true,
+      "selective_lm_head": true
+    },
+    "microbench": {
+      "dtype": "bfloat16",
+      "repetitions": 7,
+      "copy_bytes": 134217728,
+      "copy_ms": 0.18051199615001678,
+      "gemm_dim": 2048,
+      "gemm_ms": 0.10864000022411346,
+      "bytes_per_ms": 1487078209.344676,
+      "flops_per_ms": 158135761676.72723
+    },
+    "last_step": {
+      "operation": "decode",
+      "prior_terms_ms": {
+        "attention": 0.40734739853860447,
+        "linear": 1.9601922933773381,
+        "mlp": 3.0461399350315332,
+        "state": 0.1396147470222786,
+        "overhead": 0.9051878388161072
+      },
+      "prior_ms": 6.458482212785862,
+      "p50_ms": 26.906626348772622,
+      "p95_ms": 30.553883258873434,
+      "p50_factor": 4.166091267620983,
+      "observed_factor": 4.311051251171084,
+      "actual_ms": 27.84284782409668
+    },
+    "warmup_observations": 3,
+    "last_warmup": false,
+    "offline_warmup": 0,
+    "steady_observations": 194,
+    "p50_mae_ms": 5.423422656707302,
+    "p95_mae_ms": 6.022273128099101,
+    "p95_sparse_margin": {
+      "prefill": 0.0,
+      "decode": 0.1,
+      "mixed": 0.1
+    },
+    "p95_miss_rate": 0.17010309278350516,
+    "bad_windows": 0,
+    "observations": 197,
+    "offline_samples": 0,
+    "bins": 34,
+    "fallback": false,
+    "save_ms": 0.3304701497806093,
+    "restore_ms": 0.4340388182692294
+  },
+  "hybrid_kernel_steps": 193,
+  "projected_rows": 1176,
+  "skipped_rows": 38,
+  "batched_decode_steps": 170,
+  "mixed_decode_steps": 45,
+  "scheduler": {
+    "policy": "decode_first",
+    "candidate": "decode_first",
+    "reason": "decode_pressure",
+    "switches": 3,
+    "policy_steps": {
+      "fcfs": 34,
+      "decode_first": 59,
+      "state_aware": 104,
+      "memory_aware": 0,
+      "slo_aware": 0
+    },
+    "dwell_steps": 40,
+    "min_dwell": 4,
+    "fallback": false,
+    "min_slack_ms": 197.89183028042316,
+    "window": {
+      "size": 8,
+      "samples": 8,
+      "running": 2.125,
+      "waiting": 0.0,
+      "decodes": 2.125,
+      "kv_utilization": 0.14404296875,
+      "hit_rate": 0.625
+    },
+    "profile": "compact",
+    "prefill_reserve": 64,
+    "reserved_steps": 33,
+    "reserved_tokens": 1636,
+    "chunk_cap": 256,
+    "deadline_deferrals": 1,
+    "fairness_steps": 4
+  },
+  "waiting": 0,
+  "running": 0,
+  "cache_used_blocks": 28,
+  "cache_free_blocks": 228,
+  "steps": 197,
+  "fault": null,
+  "requests_total": 26,
+  "requests_completed": 26,
+  "prefix_cache_hits": 12,
+  "prefix_saved_tokens": 2240,
+  "prefix_evictions": 3,
+  "prefix_shared_blocks": 28,
+  "prefix_cache": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 12,
+    "insertions": 7,
+    "saved_tokens": 2240,
+    "evictions": 3,
+    "skipped": 30,
+    "deadline_skips": 0,
+    "copied_bytes": 986185728
+  },
+  "cuda_graph": null
+}

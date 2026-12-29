@@ -1,0 +1,1 @@
+passed {'offloads': 78, 'restores': 30, 'prefetches': 5, 'prefetch_hits': 5, 'prefetch_waits': 0}

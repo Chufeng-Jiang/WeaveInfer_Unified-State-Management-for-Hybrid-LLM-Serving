@@ -1,0 +1,19 @@
+........................................................................ [ 14%]
+..........................................................F............. [ 28%]
+........................................................................ [ 43%]
+........................................................................ [ 57%]
+........................................................................ [ 72%]
+........................................................................ [ 86%]
+..................................................................       [100%]
+=================================== FAILURES ===================================
+_______________ test_unsupported_launch_is_retained_and_excluded _______________
+tests/unit/test_benchmark_runs.py:265: in test_unsupported_launch_is_retained_and_excluded
+    assert not (target / "steps.csv").exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = (PosixPath('/tmp/pytest-of-chufeng/pytest-18/test_unsupported_launch_is_ret0/report') / 'steps.csv').exists
+----------------------------- Captured stdout call -----------------------------
+{"expected": 2, "status": {"unsupported": 2}, "requests": 0, "completed_requests": 0, "comparable_pairs": 0, "pairs_at_output_limit": 0, "step_groups": 0, "report": "/tmp/pytest-of-chufeng/pytest-18/test_unsupported_launch_is_ret0/report/dashboard.html"}
+=========================== short test summary info ============================
+FAILED tests/unit/test_benchmark_runs.py::test_unsupported_launch_is_retained_and_excluded
+1 failed, 497 passed, 75 deselected, 16 warnings in 12.70s

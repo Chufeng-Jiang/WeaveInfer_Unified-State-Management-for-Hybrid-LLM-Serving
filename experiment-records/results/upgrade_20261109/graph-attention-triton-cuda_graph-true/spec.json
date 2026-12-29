@@ -1,0 +1,19 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "workload": "w4",
+  "mode": "poisson",
+  "rate": 1.0,
+  "concurrency": 8,
+  "policy": "adaptive",
+  "attention": "triton",
+  "token_budget": 256,
+  "prefill_chunk_size": 128,
+  "prefix_cache": false,
+  "prefix_ratio": 0,
+  "cuda_graph": true,
+  "warmup_requests": 20,
+  "measured_requests": 200,
+  "repetitions": 1,
+  "study": "graph",
+  "name": "graph-attention-triton-cuda_graph-true"
+}

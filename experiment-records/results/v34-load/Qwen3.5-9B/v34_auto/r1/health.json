@@ -1,0 +1,163 @@
+{
+  "status": "ok",
+  "hybrid_state": {
+    "capacity": 12,
+    "free": 8,
+    "active": 0,
+    "snapshots": 4,
+    "pending": 0,
+    "peak_active": 8,
+    "bytes_per_slot": 51904512,
+    "reserved_bytes": 622854144,
+    "backend": "pool",
+    "kv_used_blocks": 28,
+    "kv_reserved_bytes": 134217728,
+    "active_limit": 8,
+    "leases": 0,
+    "aborts": 0,
+    "duplicate_releases": 0
+  },
+  "checkpoints": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 12,
+    "insertions": 7,
+    "saved_tokens": 2240,
+    "evictions": 3,
+    "skipped": 32,
+    "deadline_skips": 0,
+    "copied_bytes": 986185728
+  },
+  "cost_model": {
+    "family": "qwen3_5_text",
+    "kv_bytes_per_token": 32768,
+    "state_bytes_per_request": 51904512,
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "gpu_total_bytes": 33670758400,
+    "gpu_capability": [
+      12,
+      0
+    ],
+    "gpu_sm_count": 170,
+    "version": 2,
+    "operator_bytes": {
+      "attention": 939532288,
+      "linear": 3235390464,
+      "mlp": 9663676416,
+      "overhead": 4069007360
+    },
+    "execution_path": {
+      "cuda_graph": false,
+      "batched_decode": true,
+      "hybrid_kernels": true,
+      "selective_lm_head": true
+    },
+    "microbench": {
+      "dtype": "bfloat16",
+      "repetitions": 7,
+      "copy_bytes": 134217728,
+      "copy_ms": 0.17897599935531616,
+      "gemm_dim": 2048,
+      "gemm_ms": 0.10620799660682678,
+      "bytes_per_ms": 1499840520.3319044,
+      "flops_per_ms": 161756833128.09726
+    },
+    "last_step": {
+      "operation": "decode",
+      "prior_terms_ms": {
+        "attention": 0.6293271979284327,
+        "linear": 2.757156324383095,
+        "mlp": 6.443135976791383,
+        "state": 0.06921337475068867,
+        "overhead": 2.762960014641794
+      },
+      "prior_ms": 12.661792888495393,
+      "p50_ms": 19.341794501534245,
+      "p95_ms": 19.7908863185135,
+      "p50_factor": 1.527571543134966,
+      "observed_factor": 1.5478402398052844,
+      "actual_ms": 19.598432540893555
+    },
+    "warmup_observations": 3,
+    "last_warmup": false,
+    "offline_warmup": 0,
+    "steady_observations": 187,
+    "p50_mae_ms": 3.238717792729741,
+    "p95_mae_ms": 4.505619974336202,
+    "p95_sparse_margin": {
+      "prefill": 0.0,
+      "decode": 0.02467425737922091,
+      "mixed": 0.1
+    },
+    "p95_miss_rate": 0.12299465240641712,
+    "bad_windows": 1,
+    "observations": 190,
+    "offline_samples": 0,
+    "bins": 37,
+    "fallback": false,
+    "save_ms": 0.30838491843390664,
+    "restore_ms": 0.6864300773121469
+  },
+  "hybrid_kernel_steps": 186,
+  "projected_rows": 960,
+  "skipped_rows": 40,
+  "batched_decode_steps": 159,
+  "mixed_decode_steps": 47,
+  "scheduler": {
+    "policy": "fcfs",
+    "candidate": "fcfs",
+    "reason": "light_load",
+    "switches": 10,
+    "policy_steps": {
+      "fcfs": 36,
+      "decode_first": 95,
+      "state_aware": 59,
+      "memory_aware": 0,
+      "slo_aware": 0
+    },
+    "dwell_steps": 3,
+    "min_dwell": 4,
+    "fallback": false,
+    "min_slack_ms": 198.98060504347086,
+    "window": {
+      "size": 8,
+      "samples": 8,
+      "running": 1.625,
+      "waiting": 0.0,
+      "decodes": 1.625,
+      "kv_utilization": 0.1494140625,
+      "hit_rate": 0.625
+    },
+    "profile": "large",
+    "prefill_reserve": 32,
+    "reserved_steps": 0,
+    "reserved_tokens": 0,
+    "chunk_cap": 256,
+    "deadline_deferrals": 3,
+    "fairness_steps": 5
+  },
+  "waiting": 0,
+  "running": 0,
+  "cache_used_blocks": 28,
+  "cache_free_blocks": 228,
+  "steps": 190,
+  "fault": null,
+  "requests_total": 26,
+  "requests_completed": 26,
+  "prefix_cache_hits": 12,
+  "prefix_saved_tokens": 2240,
+  "prefix_evictions": 3,
+  "prefix_shared_blocks": 28,
+  "prefix_cache": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 12,
+    "insertions": 7,
+    "saved_tokens": 2240,
+    "evictions": 3,
+    "skipped": 32,
+    "deadline_skips": 0,
+    "copied_bytes": 986185728
+  },
+  "cuda_graph": null
+}

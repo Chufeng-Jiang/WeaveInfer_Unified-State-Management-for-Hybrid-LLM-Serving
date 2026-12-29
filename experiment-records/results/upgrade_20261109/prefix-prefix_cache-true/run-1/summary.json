@@ -1,0 +1,28 @@
+{
+  "wall_seconds": 199.97532800399995,
+  "warmup_requests": 20,
+  "offered_requests": 200,
+  "completed_requests": 200,
+  "failures": 0,
+  "status_counts": {
+    "200": 200
+  },
+  "requests_per_sec": 1.0001233751995624,
+  "goodput_requests_per_sec": 0.43005305133581184,
+  "slo_pass_rate": 0.43,
+  "ttft_p50_ms": 181.03343350003342,
+  "ttft_p95_ms": 896.7647232999528,
+  "ttft_p99_ms": 1206.6503947896872,
+  "tpot_p50_ms": 114.76323229032548,
+  "tpot_p95_ms": 179.90887081934795,
+  "tpot_p99_ms": 188.4823434203165,
+  "e2e_p95_ms": 5991.533813900151,
+  "e2e_p99_ms": 6356.26800116976,
+  "sse_inter_event_p95_ms": 198.20069790023354,
+  "sse_inter_event_p99_ms": 441.53398647969897,
+  "cold_start_ttft_ms": 1639.1968410002846,
+  "request_rate_sample_mean": 0.28731181787138943,
+  "request_rate_sample_ci95_low": 0.271911341326654,
+  "request_rate_sample_ci95_high": 0.3028308881768523,
+  "caveat": "Use engine requests.jsonl for exact output tokens/s and per-token ITL. Client SSE inter-event gaps may skip empty-token events."
+}

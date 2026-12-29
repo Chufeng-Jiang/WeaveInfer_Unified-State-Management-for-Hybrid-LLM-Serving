@@ -1,0 +1,161 @@
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   5%|▍         | 21/426 [00:00<00:01, 206.44it/s]Loading weights:  10%|▉         | 42/426 [00:00<00:02, 161.38it/s]Loading weights:  14%|█▍        | 59/426 [00:00<00:02, 152.62it/s]Loading weights:  18%|█▊        | 75/426 [00:00<00:02, 138.71it/s]Loading weights:  21%|██▏       | 91/426 [00:00<00:02, 144.33it/s]Loading weights:  27%|██▋       | 114/426 [00:00<00:02, 155.76it/s]Loading weights:  34%|███▎      | 143/426 [00:00<00:01, 193.61it/s]Loading weights:  38%|███▊      | 164/426 [00:00<00:01, 180.46it/s]Loading weights:  43%|████▎     | 183/426 [00:01<00:01, 164.59it/s]Loading weights:  47%|████▋     | 201/426 [00:01<00:01, 154.60it/s]Loading weights:  52%|█████▏    | 220/426 [00:01<00:01, 151.36it/s]Loading weights:  57%|█████▋    | 242/426 [00:01<00:01, 165.97it/s]Loading weights:  61%|██████    | 260/426 [00:01<00:01, 152.34it/s]Loading weights:  65%|██████▍   | 276/426 [00:01<00:01, 140.32it/s]Loading weights:  70%|███████   | 300/426 [00:01<00:00, 164.03it/s]Loading weights:  75%|███████▍  | 318/426 [00:01<00:00, 161.74it/s]Loading weights:  79%|███████▊  | 335/426 [00:02<00:00, 156.40it/s]Loading weights:  82%|████████▏ | 351/426 [00:02<00:00, 142.25it/s]Loading weights: 100%|██████████| 426/426 [00:02<00:00, 188.22it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+/home/user/Desktop/infra/FlexEngine/.venv/lib/python3.13/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+diff
+0.in_proj_qkv 424343 0.0625
+0.in_proj_z 649 0.0625
+0.norm 264599 0.0078125
+0.gdn 274835 0.001953125
+0.out_proj 224951 0.015625
+0.mid 183402 0.015625
+0.mlp 257958 0.0078125
+1.in_proj_qkv 801560 0.0625
+1.in_proj_z 373814 0.046875
+1.in_proj_b 2914 0.0625
+1.in_proj_a 2969 0.05078125
+1.norm 462291 0.01171875
+1.gdn 440944 0.000244140625
+1.out_proj 273504 0.015625
+1.mid 245638 0.015625
+1.mlp 277290 0.015625
+2.in_proj_qkv 845464 0.09375
+2.in_proj_z 386783 0.0625
+2.in_proj_b 3066 0.046875
+2.in_proj_a 3066 0.0625
+2.norm 474217 0.046875
+2.gdn 458806 0.000244140625
+2.out_proj 282553 0.0234375
+2.mid 263626 0.03125
+2.mlp 280679 0.046875
+3.attn 460965 0.0390625
+3.mid 272577 0.03125
+3.mlp 292968 0.0703125
+4.in_proj_qkv 896526 0.15625
+4.in_proj_z 424607 0.09375
+4.in_proj_b 3415 0.11328125
+4.in_proj_a 3446 0.078125
+4.norm 486329 0.0390625
+4.gdn 473148 0.000244140625
+4.out_proj 294335 0.03125
+4.mid 280060 0.078125
+4.mlp 294976 0.01953125
+5.in_proj_qkv 899586 0.154296875
+5.in_proj_z 420295 0.1640625
+5.in_proj_b 3137 0.09765625
+5.in_proj_a 3411 0.09375
+5.norm 485049 0.0859375
+5.gdn 470142 0.00018310546875
+5.out_proj 295910 0.0234375
+5.mid 284175 0.078125
+5.mlp 297035 0.025390625
+6.in_proj_qkv 908142 0.1875
+6.in_proj_z 399288 0.1875
+6.in_proj_b 3136 0.1015625
+6.in_proj_a 3558 0.0625
+6.norm 480793 0.0830078125
+6.gdn 462076 0.0009765625
+6.out_proj 295967 0.03125
+6.mid 285399 0.0859375
+6.mlp 295920 0.029296875
+7.attn 468828 0.046875
+7.mid 287901 0.109375
+7.mlp 300924 0.0302734375
+8.in_proj_qkv 918621 0.15625
+8.in_proj_z 435871 0.12542724609375
+8.in_proj_b 3287 0.0625
+8.in_proj_a 3563 0.078125
+8.norm 486140 0.09375
+8.gdn 463671 0.0009765625
+8.out_proj 296785 0.03125
+8.mid 288706 0.1328125
+8.mlp 300606 0.0489501953125
+9.in_proj_qkv 919182 0.265625
+9.in_proj_z 422199 0.1328125
+9.in_proj_b 3239 0.078125
+9.in_proj_a 3459 0.078125
+9.norm 485271 0.0634765625
+9.gdn 463877 0.0003662109375
+9.out_proj 298611 0.01953125
+9.mid 290150 0.15625
+9.mlp 300124 0.046875
+lm 394758 0.09375
+diff
+0.in_proj_qkv 428292 0.125
+0.in_proj_z 682 0.015625
+0.norm 260185 0.0078125
+0.gdn 266777 0.001953125
+0.out_proj 222859 0.015625
+0.mid 181113 0.015625
+0.mlp 257609 0.005859375
+1.in_proj_qkv 801092 0.0625
+1.in_proj_z 372543 0.05859375
+1.in_proj_b 2791 0.0625
+1.in_proj_a 2866 0.046875
+1.norm 461025 0.01171875
+1.gdn 438527 0.000244140625
+1.out_proj 271393 0.015625
+1.mid 244562 0.03125
+1.mlp 276794 0.01953125
+2.in_proj_qkv 844667 0.09375
+2.in_proj_z 385337 0.0625
+2.in_proj_b 3047 0.0625
+2.in_proj_a 3136 0.0546875
+2.norm 473694 0.046875
+2.gdn 456941 0.000244140625
+2.out_proj 281107 0.0234375
+2.mid 262422 0.03125
+2.mlp 279920 0.046875
+3.attn 455240 0.0302734375
+3.mid 271312 0.03125
+3.mlp 290837 0.046875
+4.in_proj_qkv 892296 0.123046875
+4.in_proj_z 420754 0.10546875
+4.in_proj_b 3380 0.0703125
+4.in_proj_a 3420 0.07421875
+4.norm 484817 0.046875
+4.gdn 470979 0.00048828125
+4.out_proj 291821 0.03125
+4.mid 277704 0.046875
+4.mlp 293630 0.03515625
+5.in_proj_qkv 893691 0.09375
+5.in_proj_z 415449 0.1015625
+5.in_proj_b 3103 0.046875
+5.in_proj_a 3431 0.0703125
+5.norm 484047 0.03125
+5.gdn 469816 0.00018310546875
+5.out_proj 294286 0.0234375
+5.mid 282445 0.0625
+5.mlp 295238 0.02978515625
+6.in_proj_qkv 901674 0.125
+6.in_proj_z 393511 0.125
+6.in_proj_b 3036 0.0625
+6.in_proj_a 3607 0.064453125
+6.norm 478095 0.1484375
+6.gdn 457604 0.000732421875
+6.out_proj 293506 0.01953125
+6.mid 282921 0.046875
+6.mlp 294041 0.03125
+7.attn 461015 0.046875
+7.mid 285234 0.0625
+7.mlp 298262 0.046875
+8.in_proj_qkv 909868 0.125
+8.in_proj_z 429565 0.09375
+8.in_proj_b 3143 0.0625
+8.in_proj_a 3470 0.0859375
+8.norm 483490 0.046875
+8.gdn 459886 0.00048828125
+8.out_proj 292547 0.02734375
+8.mid 285048 0.09375
+8.mlp 297567 0.0390625
+9.in_proj_qkv 908552 0.125
+9.in_proj_z 414823 0.078125
+9.in_proj_b 3003 0.046875
+9.in_proj_a 3391 0.0625
+9.norm 479960 0.09375
+9.gdn 453753 0.000244140625
+9.out_proj 294601 0.0234375
+9.mid 287077 0.0625
+9.mlp 297344 0.02734375
+lm 376102 0.146484375

@@ -1,0 +1,17 @@
+...[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+.Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9592.28it/s]
+COLD35 {"model": "Qwen/Qwen3.5-4B", "prefix_tokens": 512, "steps": 160, "sequences": 2, "rows": 320, "fp32": {"top1": 320, "js_mean": 7.686092651226772e-09, "js_max": 3.026220696256132e-08, "nll_delta_mean": 0.0, "max_logit_error": 0.0, "bytes_per_slot": 51904512, "staging_bytes": 103809024, "save_ms": 0.960646390914917, "restore_ms": 0.9814464211463929}, "bf16": {"top1": 302, "js_mean": 0.01727108284831047, "js_max": 0.6609759330749512, "nll_delta_mean": 0.012416645884513855, "max_logit_error": 13.4765625, "bytes_per_slot": 26738688, "staging_bytes": 53477376, "save_ms": 0.5313216090202332, "restore_ms": 0.5267775967717171}, "int8": {"top1": 273, "js_mean": 0.08820553869009018, "js_max": 0.693116307258606, "nll_delta_mean": 0.15800495445728302, "max_logit_error": 22.828125, "bytes_per_slot": 14548992, "staging_bytes": 79429632, "save_ms": 0.43495040535926827, "restore_ms": 0.33681920468807225}}
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 9421.09it/s]
+COLD35 {"model": "Qwen/Qwen3.5-9B", "prefix_tokens": 512, "steps": 160, "sequences": 2, "rows": 320, "fp32": {"top1": 320, "js_mean": 7.268857071807133e-09, "js_max": 3.047484042895121e-08, "nll_delta_mean": 0.0, "max_logit_error": 0.0, "bytes_per_slot": 51904512, "staging_bytes": 103809024, "save_ms": 0.9541504144668581, "restore_ms": 0.9871680222451689}, "bf16": {"top1": 306, "js_mean": 0.017575271427631378, "js_max": 0.6925820112228394, "nll_delta_mean": -0.12425267696380615, "max_logit_error": 20.890625, "bytes_per_slot": 26738688, "staging_bytes": 53477376, "save_ms": 0.5233152151107788, "restore_ms": 0.5285632126033306}, "int8": {"top1": 255, "js_mean": 0.12067985534667969, "js_max": 0.6931449174880981, "nll_delta_mean": 0.40763384103775024, "max_logit_error": 23.46875, "bytes_per_slot": 14548992, "staging_bytes": 79429632, "save_ms": 0.4335423946380616, "restore_ms": 0.33955840915441515}}
+..
+=============================== warnings summary ===============================
+tests/gpu/test_cold35_gpu.py::test_compressed_forks_share_private_decode_suffixes
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/gpu/test_cold35_gpu.py::test_compressed_forks_share_private_decode_suffixes
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+7 passed, 2 warnings in 21.86s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

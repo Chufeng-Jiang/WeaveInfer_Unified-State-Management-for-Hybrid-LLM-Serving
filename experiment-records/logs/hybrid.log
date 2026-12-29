@@ -1,0 +1,29 @@
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 6717.50it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Qwen/Qwen3.5-4B batch 1 exact_logits_and_states 3 paired_peak_mib 8633
+Qwen/Qwen3.5-4B batch 2 exact_logits_and_states 6 paired_peak_mib 8683
+Qwen/Qwen3.5-4B batch 4 exact_logits_and_states 12 paired_peak_mib 8785
+Qwen/Qwen3.5-4B batch 8 exact_logits_and_states 24 paired_peak_mib 8991
+Qwen/Qwen3.5-4B conv (8, 24, 8192, 4) (786432, 32768, 4, 1) torch.bfloat16 cuda:0 storage_bytes 12582912
+Qwen/Qwen3.5-4B recurrent (8, 24, 32, 128, 128) (12582912, 524288, 16384, 128, 1) torch.float32 cuda:0 storage_bytes 402653184
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8888.40it/s]
+Qwen/Qwen3.5-9B batch 1 exact_logits_and_states 3 paired_peak_mib 17593
+Qwen/Qwen3.5-9B batch 2 exact_logits_and_states 6 paired_peak_mib 17643
+Qwen/Qwen3.5-9B batch 4 exact_logits_and_states 12 paired_peak_mib 17746
+Qwen/Qwen3.5-9B batch 8 exact_logits_and_states 24 paired_peak_mib 17952
+Qwen/Qwen3.5-9B conv (8, 24, 8192, 4) (786432, 32768, 4, 1) torch.bfloat16 cuda:0 storage_bytes 12582912
+Qwen/Qwen3.5-9B recurrent (8, 24, 32, 128, 128) (12582912, 524288, 16384, 128, 1) torch.float32 cuda:0 storage_bytes 402653184
+.
+=============================== warnings summary ===============================
+tests/gpu/test_hybrid_state.py::test_real_hybrid_state_parity[Qwen/Qwen3.5-4B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/gpu/test_hybrid_state.py::test_real_hybrid_state_parity[Qwen/Qwen3.5-4B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 2 warnings in 18.10s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

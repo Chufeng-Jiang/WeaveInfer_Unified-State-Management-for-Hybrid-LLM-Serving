@@ -1,0 +1,27 @@
+{
+  "created_utc": "2026-11-09T23:57:55.098408+00:00",
+  "args": {
+    "url": "http://127.0.0.1:8000/v1/completions",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "mode": "poisson",
+    "workload": "w4",
+    "prefix_ratio": 0,
+    "requests": 200,
+    "warmup_requests": 20,
+    "bootstrap_resamples": 2000,
+    "concurrency": 8,
+    "rate": 1.0,
+    "seed": 42,
+    "trace_identity": "upgrade-w4-prefix0-n200",
+    "workload_trace": "experiments/results/upgrade_20261109/workloads/upgrade-w4-prefix0-n200.json",
+    "save_workload_trace": null,
+    "max_output_tokens": 32,
+    "ttft_slo_ms": 2000,
+    "itl_slo_ms": 200,
+    "timeout": 300,
+    "output": "experiments/results/upgrade_20261109/graph-attention-triton-cuda_graph-false/run-1"
+  },
+  "timing": "client monotonic / first nonempty SSE text event; output token count server-side only",
+  "seed": 42,
+  "trace_identity": "upgrade-w4-prefix0-n200"
+}

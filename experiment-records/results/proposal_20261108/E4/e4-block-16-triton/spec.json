@@ -1,0 +1,14 @@
+{
+  "experiment": "E4",
+  "name": "e4-block-16-triton",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "workload": "w1",
+  "concurrency": 4,
+  "policy": "decode_first",
+  "attention": "triton",
+  "token_budget": 128,
+  "block_size": 16,
+  "prefix_cache": false,
+  "prefix_ratio": 0,
+  "cuda_graph": false
+}

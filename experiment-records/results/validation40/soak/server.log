@@ -1,0 +1,212 @@
+INFO:     Started server process [110544]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 9980.92it/s]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8080 (Press CTRL+C to quit)
+INFO:     127.0.0.1:56636 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56636 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56636 - "GET /readyz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56646 - "GET /readyz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56646 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56646 - "POST /v1/completions HTTP/1.1" 400 Bad Request
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+INFO:     127.0.0.1:56646 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56646 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56646 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "POST /v1/completions HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:56660 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56660 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "POST /v1/completions HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:56664 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56664 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "POST /v1/completions HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:56670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "POST /v1/completions HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:56682 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56682 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56752 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56752 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56752 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56752 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56752 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56742 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48664 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56752 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56728 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48666 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [110544]

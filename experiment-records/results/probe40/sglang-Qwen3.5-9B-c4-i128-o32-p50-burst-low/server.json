@@ -1,0 +1,53 @@
+{
+  "command": [
+    "/opt/sglang/bin/python",
+    "-m",
+    "sglang.launch_server",
+    "--model-path",
+    "/workspace/.hf_home/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8080",
+    "--served-model-name",
+    "Qwen/Qwen3.5-9B",
+    "--dtype",
+    "bfloat16",
+    "--context-length",
+    "160",
+    "--max-running-requests",
+    "4",
+    "--mem-fraction-static",
+    "0.80",
+    "--chunked-prefill-size",
+    "512",
+    "--cuda-graph-max-bs-decode",
+    "4",
+    "--attention-backend",
+    "triton",
+    "--disable-prefill-cuda-graph",
+    "--language-only",
+    "--mamba-ssm-dtype",
+    "float32"
+  ],
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "engine": "sglang",
+  "source": null,
+  "start": 1798431138.2999303,
+  "version": "0.5.23",
+  "startup_seconds": 30.740798711776733,
+  "health": {
+    "object": "list",
+    "data": [
+      {
+        "id": "Qwen/Qwen3.5-9B",
+        "object": "model",
+        "created": 1798431169,
+        "owned_by": "sglang",
+        "root": "Qwen/Qwen3.5-9B",
+        "parent": null,
+        "max_model_len": 160
+      }
+    ]
+  }
+}

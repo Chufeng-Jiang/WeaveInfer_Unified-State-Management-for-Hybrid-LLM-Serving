@@ -1,0 +1,12 @@
+Starting results/probe40/vllm-Qwen3.5-4B-c4-i128-o32-p50-burst-low
+Done results/probe40/vllm-Qwen3.5-4B-c4-i128-o32-p50-burst-low 48 252.5
+Starting results/probe40/sglang-Qwen3.5-4B-c4-i128-o32-p50-burst-low
+Done results/probe40/sglang-Qwen3.5-4B-c4-i128-o32-p50-burst-low 48 210.4678677069608
+Starting results/probe40/flex32-Qwen3.5-4B-c4-i128-o32-p50-burst-low
+Done results/probe40/flex32-Qwen3.5-4B-c4-i128-o32-p50-burst-low 48 39.38735161976001
+Starting results/probe40/vllm-Qwen3.5-9B-c4-i128-o32-p50-burst-low
+Done results/probe40/vllm-Qwen3.5-9B-c4-i128-o32-p50-burst-low 48 256.0
+Starting results/probe40/sglang-Qwen3.5-9B-c4-i128-o32-p50-burst-low
+Done results/probe40/sglang-Qwen3.5-9B-c4-i128-o32-p50-burst-low 48 240.0
+Starting results/probe40/flex32-Qwen3.5-9B-c4-i128-o32-p50-burst-low
+Done results/probe40/flex32-Qwen3.5-9B-c4-i128-o32-p50-burst-low 48 40.24739878121103

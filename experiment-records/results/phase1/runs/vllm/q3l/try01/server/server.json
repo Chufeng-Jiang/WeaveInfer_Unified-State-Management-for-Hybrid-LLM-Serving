@@ -1,0 +1,64 @@
+{
+  "command": [
+    "/workspace/FlexEngine/results/all5090/vllm-env/bin/python",
+    "-m",
+    "vllm.entrypoints.openai.api_server",
+    "--model",
+    "/workspace/.hf_home/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18084",
+    "--served-model-name",
+    "Qwen/Qwen3-8B",
+    "--dtype",
+    "bfloat16",
+    "--max-model-len",
+    "2176",
+    "--max-num-seqs",
+    "16",
+    "--max-num-batched-tokens",
+    "512",
+    "--enable-prefix-caching",
+    "--max-cudagraph-capture-size",
+    "16",
+    "--gpu-memory-utilization",
+    "0.80"
+  ],
+  "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "engine": "vllm",
+  "source": null,
+  "start": 1798491689.577498,
+  "version": "0.36.0",
+  "startup_seconds": 62.23943209648132,
+  "health": {
+    "object": "list",
+    "data": [
+      {
+        "id": "Qwen/Qwen3-8B",
+        "object": "model",
+        "created": 1798491751,
+        "owned_by": "vllm",
+        "root": "/workspace/.hf_home/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218",
+        "parent": null,
+        "max_model_len": 2176,
+        "permission": [
+          {
+            "id": "modelperm-aae6534f5196472a",
+            "object": "model_permission",
+            "created": 1798491751,
+            "allow_create_engine": false,
+            "allow_sampling": true,
+            "allow_logprobs": true,
+            "allow_search_indices": false,
+            "allow_view": true,
+            "allow_fine_tuning": false,
+            "organization": "*",
+            "group": null,
+            "is_blocking": false
+          }
+        ]
+      }
+    ]
+  }
+}

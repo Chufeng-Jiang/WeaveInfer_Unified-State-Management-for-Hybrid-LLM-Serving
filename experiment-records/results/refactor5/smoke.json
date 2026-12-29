@@ -1,0 +1,21 @@
+{
+  "models": {
+    "q35s": "Qwen/Qwen3.5-0.8B"
+  },
+  "engines": {
+    "flexengine": "installed"
+  },
+  "shapes": [
+    [
+      128,
+      32
+    ]
+  ],
+  "concurrency": [
+    1,
+    2
+  ],
+  "requests": 3,
+  "warmup": 1,
+  "port": 18864
+}

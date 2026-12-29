@@ -1,0 +1,88 @@
+INFO:     Started server process [102935]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:  12%|█▏        | 40/338 [00:00<00:00, 378.68it/s]Loading weights:  29%|██▉       | 99/338 [00:00<00:00, 498.00it/s]Loading weights:  45%|████▍     | 151/338 [00:00<00:00, 507.51it/s]Loading weights:  60%|█████▉    | 202/338 [00:01<00:00, 151.66it/s]Loading weights:  70%|██████▉   | 236/338 [00:01<00:00, 134.54it/s]Loading weights:  78%|███████▊  | 262/338 [00:01<00:00, 119.91it/s]Loading weights:  83%|████████▎ | 282/338 [00:01<00:00, 112.17it/s]Loading weights:  88%|████████▊ | 299/338 [00:01<00:00, 118.31it/s]Loading weights:  93%|█████████▎| 315/338 [00:02<00:00, 90.21it/s] Loading weights: 100%|██████████| 338/338 [00:02<00:00, 143.12it/s]
+ERROR:    Traceback (most recent call last):
+  File "/home/user/Desktop/FlexEngine/.venv/lib/python3.13/site-packages/starlette/routing.py", line 661, in lifespan
+    async with self.lifespan_context(app) as maybe_state:
+               ~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/user/SoftwareInstalled/anaconda3/lib/python3.13/contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/FlexEngine/flexengine/api/server.py", line 58, in lifespan
+    runtime = Engine(conf, adapter)
+  File "/home/user/Desktop/FlexEngine/flexengine/runtime.py", line 37, in __init__
+    self.cache = PagedKVCache(CacheLayout(
+                 ~~~~~~~~~~~~^^^^^^^^^^^^^
+        layers=adapter.layers, num_blocks=config.kv_num_blocks,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        block_size=config.kv_block_size, kv_heads=adapter.nkv, head_dim=adapter.dim,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ), device=adapter.device, dtype=next(adapter.model.parameters()).dtype)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/FlexEngine/flexengine/kv_cache/allocator.py", line 32, in __init__
+    self.v = torch.empty(shape, dtype=dtype, device=self.device)
+             ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 224.00 MiB. GPU 0 has a total capacity of 16.00 GiB of which 11.55 GiB is free. Including non-PyTorch memory, this process has 17179869184.00 GiB memory in use. Of the allocated memory 3.09 GiB is allocated by PyTorch, and 188.72 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+
+ERROR:    Application startup failed. Exiting.
+INFO:     Started server process [103613]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<03:49,  1.47it/s]Loading weights:  30%|██▉       | 101/338 [00:00<00:01, 174.46it/s]Loading weights:  47%|████▋     | 160/338 [00:00<00:00, 252.40it/s]Loading weights:  65%|██████▍   | 219/338 [00:01<00:00, 315.89it/s]Loading weights:  83%|████████▎ | 279/338 [00:01<00:00, 370.95it/s]Loading weights: 100%|██████████| 338/338 [00:01<00:00, 284.48it/s]
+ERROR:    Traceback (most recent call last):
+  File "/home/user/Desktop/FlexEngine/.venv/lib/python3.13/site-packages/starlette/routing.py", line 661, in lifespan
+    async with self.lifespan_context(app) as maybe_state:
+               ~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/user/SoftwareInstalled/anaconda3/lib/python3.13/contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/FlexEngine/flexengine/api/server.py", line 58, in lifespan
+    runtime = Engine(conf, adapter)
+  File "/home/user/Desktop/FlexEngine/flexengine/runtime.py", line 37, in __init__
+    self.cache = PagedKVCache(CacheLayout(
+                 ~~~~~~~~~~~~^^^^^^^^^^^^^
+        layers=adapter.layers, num_blocks=config.kv_num_blocks,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        block_size=config.kv_block_size, kv_heads=adapter.nkv, head_dim=adapter.dim,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ), device=adapter.device, dtype=next(adapter.model.parameters()).dtype)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/FlexEngine/flexengine/kv_cache/allocator.py", line 32, in __init__
+    self.v = torch.empty(shape, dtype=dtype, device=self.device)
+             ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 224.00 MiB. GPU 0 has a total capacity of 16.00 GiB of which 11.55 GiB is free. Including non-PyTorch memory, this process has 17179869184.00 GiB memory in use. Of the allocated memory 3.09 GiB is allocated by PyTorch, and 188.72 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+
+ERROR:    Application startup failed. Exiting.
+INFO:     Started server process [104149]
+INFO:     Waiting for application startup.
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:  15%|█▌        | 52/338 [00:00<00:00, 468.90it/s]Loading weights:  36%|███▋      | 123/338 [00:00<00:00, 597.28it/s]Loading weights:  55%|█████▍    | 185/338 [00:00<00:00, 582.46it/s]Loading weights:  73%|███████▎  | 246/338 [00:00<00:00, 588.46it/s]Loading weights:  91%|█████████ | 306/338 [00:00<00:00, 577.22it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 593.86it/s]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51736 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51752 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51768 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51776 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51782 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44756 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44768 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44776 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44786 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44800 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44816 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44832 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44842 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47848 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47854 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47856 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47870 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47876 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47906 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47886 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47898 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47910 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47922 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55100 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55112 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [104149]

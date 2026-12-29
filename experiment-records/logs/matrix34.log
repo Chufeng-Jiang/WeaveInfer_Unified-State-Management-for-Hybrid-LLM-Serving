@@ -1,0 +1,56 @@
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.experiments.compare_versions --baseline-331 baselines/58408e4 --baseline-332 baselines/3.3.2 --variants v34g_auto v34_auto --burst-period-ms 1500 --output results/v34-load --rounds 1 --max-num-seqs 8 --max-output-tokens 48
+Starting Qwen/Qwen3.5-4B v34g_auto r1
+OK Qwen/Qwen3.5-4B v34g_auto r1 SLO 24/24 TTFT p95 643.4 ms, steps 240
+Starting Qwen/Qwen3.5-9B v34g_auto r1
+OK Qwen/Qwen3.5-9B v34g_auto r1 SLO 24/24 TTFT p95 520.0 ms, steps 227
+Starting Qwen/Qwen3.5-4B v34_auto r1
+OK Qwen/Qwen3.5-4B v34_auto r1 SLO 24/24 TTFT p95 1520.6 ms, steps 197
+Starting Qwen/Qwen3.5-9B v34_auto r1
+OK Qwen/Qwen3.5-9B v34_auto r1 SLO 24/24 TTFT p95 589.3 ms, steps 190
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.experiments.compare_versions --baseline-331 baselines/58408e4 --baseline-332 baselines/3.3.2 --variants v34g_auto v34_auto --burst-period-ms 1500 --output results/v34-pressure --rounds 1
+Starting Qwen/Qwen3.5-4B v34g_auto r1
+OK Qwen/Qwen3.5-4B v34g_auto r1 SLO 24/24 TTFT p95 299.8 ms, steps 169
+Starting Qwen/Qwen3.5-9B v34g_auto r1
+OK Qwen/Qwen3.5-9B v34g_auto r1 SLO 24/24 TTFT p95 499.8 ms, steps 155
+Starting Qwen/Qwen3.5-4B v34_auto r1
+OK Qwen/Qwen3.5-4B v34_auto r1 SLO 24/24 TTFT p95 349.2 ms, steps 155
+Starting Qwen/Qwen3.5-9B v34_auto r1
+OK Qwen/Qwen3.5-9B v34_auto r1 SLO 24/24 TTFT p95 526.5 ms, steps 156
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.experiments.compare_versions --baseline-331 baselines/58408e4 --baseline-332 baselines/3.3.2 --variants v34_auto v34g_auto --burst-period-ms 1500 --output results/v34-load --rounds 2 --max-num-seqs 8 --max-output-tokens 48
+Starting Qwen/Qwen3.5-9B v34g_auto r2
+OK Qwen/Qwen3.5-9B v34g_auto r2 SLO 24/24 TTFT p95 454.9 ms, steps 262
+Starting Qwen/Qwen3.5-4B v34g_auto r2
+OK Qwen/Qwen3.5-4B v34g_auto r2 SLO 24/24 TTFT p95 540.3 ms, steps 280
+Starting Qwen/Qwen3.5-9B v34_auto r2
+OK Qwen/Qwen3.5-9B v34_auto r2 SLO 24/24 TTFT p95 751.0 ms, steps 180
+Starting Qwen/Qwen3.5-4B v34_auto r2
+OK Qwen/Qwen3.5-4B v34_auto r2 SLO 24/24 TTFT p95 1046.6 ms, steps 202
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.experiments.compare_versions --baseline-331 baselines/58408e4 --baseline-332 baselines/3.3.2 --variants v34_auto v34g_auto --burst-period-ms 1500 --output results/v34-pressure --rounds 2
+Starting Qwen/Qwen3.5-9B v34g_auto r2
+OK Qwen/Qwen3.5-9B v34g_auto r2 SLO 24/24 TTFT p95 475.3 ms, steps 163
+Starting Qwen/Qwen3.5-4B v34g_auto r2
+OK Qwen/Qwen3.5-4B v34g_auto r2 SLO 24/24 TTFT p95 289.2 ms, steps 169
+Starting Qwen/Qwen3.5-9B v34_auto r2
+OK Qwen/Qwen3.5-9B v34_auto r2 SLO 24/24 TTFT p95 551.2 ms, steps 143
+Starting Qwen/Qwen3.5-4B v34_auto r2
+OK Qwen/Qwen3.5-4B v34_auto r2 SLO 24/24 TTFT p95 358.2 ms, steps 152
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.experiments.compare_versions --baseline-331 baselines/58408e4 --baseline-332 baselines/3.3.2 --variants v34g_auto v34_auto --burst-period-ms 1500 --output results/v34-load --rounds 3 --max-num-seqs 8 --max-output-tokens 48
+Starting Qwen/Qwen3.5-4B v34g_auto r3
+OK Qwen/Qwen3.5-4B v34g_auto r3 SLO 24/24 TTFT p95 734.7 ms, steps 235
+Starting Qwen/Qwen3.5-9B v34g_auto r3
+OK Qwen/Qwen3.5-9B v34g_auto r3 SLO 24/24 TTFT p95 644.6 ms, steps 229
+Starting Qwen/Qwen3.5-4B v34_auto r3
+OK Qwen/Qwen3.5-4B v34_auto r3 SLO 24/24 TTFT p95 1378.6 ms, steps 194
+Starting Qwen/Qwen3.5-9B v34_auto r3
+OK Qwen/Qwen3.5-9B v34_auto r3 SLO 24/24 TTFT p95 599.9 ms, steps 187
+Validated 24 runs, 8 groups in results/v34-load/per_run.csv and aggregate.csv
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.experiments.compare_versions --baseline-331 baselines/58408e4 --baseline-332 baselines/3.3.2 --variants v34g_auto v34_auto --burst-period-ms 1500 --output results/v34-pressure --rounds 3
+Starting Qwen/Qwen3.5-4B v34g_auto r3
+OK Qwen/Qwen3.5-4B v34g_auto r3 SLO 24/24 TTFT p95 322.2 ms, steps 172
+Starting Qwen/Qwen3.5-9B v34g_auto r3
+OK Qwen/Qwen3.5-9B v34g_auto r3 SLO 24/24 TTFT p95 478.4 ms, steps 157
+Starting Qwen/Qwen3.5-4B v34_auto r3
+OK Qwen/Qwen3.5-4B v34_auto r3 SLO 24/24 TTFT p95 300.6 ms, steps 150
+Starting Qwen/Qwen3.5-9B v34_auto r3
+OK Qwen/Qwen3.5-9B v34_auto r3 SLO 24/24 TTFT p95 547.8 ms, steps 140
+Validated 24 runs, 8 groups in results/v34-pressure/per_run.csv and aggregate.csv

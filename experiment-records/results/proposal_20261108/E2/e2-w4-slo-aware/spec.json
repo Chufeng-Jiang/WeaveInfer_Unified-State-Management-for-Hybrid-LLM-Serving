@@ -1,0 +1,14 @@
+{
+  "experiment": "E2",
+  "name": "e2-w4-slo-aware",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "workload": "w4",
+  "concurrency": 4,
+  "policy": "slo_aware",
+  "attention": "materialized",
+  "token_budget": 128,
+  "block_size": 16,
+  "prefix_cache": false,
+  "prefix_ratio": 0,
+  "cuda_graph": false
+}

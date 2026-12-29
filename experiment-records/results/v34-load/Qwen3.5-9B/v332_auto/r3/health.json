@@ -1,0 +1,160 @@
+{
+  "status": "ok",
+  "hybrid_state": {
+    "capacity": 12,
+    "free": 8,
+    "active": 0,
+    "snapshots": 4,
+    "pending": 0,
+    "peak_active": 8,
+    "bytes_per_slot": 51904512,
+    "reserved_bytes": 622854144,
+    "backend": "pool",
+    "kv_used_blocks": 28,
+    "kv_reserved_bytes": 134217728,
+    "active_limit": 8,
+    "leases": 0,
+    "aborts": 0,
+    "duplicate_releases": 0
+  },
+  "checkpoints": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 12,
+    "insertions": 9,
+    "saved_tokens": 2048,
+    "evictions": 5,
+    "skipped": 32,
+    "deadline_skips": 0,
+    "copied_bytes": 1089994752
+  },
+  "cost_model": {
+    "family": "qwen3_5_text",
+    "kv_bytes_per_token": 32768,
+    "state_bytes_per_request": 51904512,
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "gpu_total_bytes": 33670758400,
+    "gpu_capability": [
+      12,
+      0
+    ],
+    "gpu_sm_count": 170,
+    "version": 2,
+    "operator_bytes": {
+      "attention": 939532288,
+      "linear": 3235390464,
+      "mlp": 9663676416,
+      "overhead": 4069007360
+    },
+    "execution_path": {
+      "cuda_graph": false,
+      "batched_decode": true,
+      "hybrid_kernels": false,
+      "selective_lm_head": false
+    },
+    "microbench": {
+      "dtype": "bfloat16",
+      "repetitions": 7,
+      "copy_bytes": 134217728,
+      "copy_ms": 0.1799039989709854,
+      "gemm_dim": 2048,
+      "gemm_ms": 0.10678400099277496,
+      "bytes_per_ms": 1492103886.1581547,
+      "flops_per_ms": 160884299373.2965
+    },
+    "last_step": {
+      "operation": "decode",
+      "prior_terms_ms": {
+        "attention": 0.6325902913035861,
+        "linear": 2.768341289111197,
+        "mlp": 6.476543962955475,
+        "state": 0.06957224960206077,
+        "overhead": 2.7770268496363313
+      },
+      "prior_ms": 12.72407464260865,
+      "p50_ms": 40.99004433729731,
+      "p95_ms": 41.16631174255448,
+      "p50_factor": 3.2214558220238216,
+      "observed_factor": 3.2289154293326976,
+      "actual_ms": 41.0849609375
+    },
+    "warmup_observations": 3,
+    "last_warmup": false,
+    "offline_warmup": 0,
+    "steady_observations": 170,
+    "p50_mae_ms": 4.004285819675852,
+    "p95_mae_ms": 5.590342140212267,
+    "p95_sparse_margin": {
+      "prefill": 0.0,
+      "decode": 0.07194215036625073,
+      "mixed": 0.1
+    },
+    "p95_miss_rate": 0.18823529411764706,
+    "bad_windows": 1,
+    "observations": 173,
+    "offline_samples": 0,
+    "bins": 29,
+    "fallback": false,
+    "save_ms": 0.3252572030608228,
+    "restore_ms": 0.46909145784353673
+  },
+  "batched_decode_steps": 134,
+  "mixed_decode_steps": 46,
+  "scheduler": {
+    "policy": "fcfs",
+    "candidate": "fcfs",
+    "reason": "light_load",
+    "switches": 4,
+    "policy_steps": {
+      "fcfs": 45,
+      "decode_first": 60,
+      "state_aware": 68,
+      "memory_aware": 0,
+      "slo_aware": 0
+    },
+    "dwell_steps": 10,
+    "min_dwell": 4,
+    "fallback": false,
+    "min_slack_ms": 198.84131690487266,
+    "window": {
+      "size": 8,
+      "samples": 8,
+      "running": 1.0,
+      "waiting": 0.0,
+      "decodes": 1.0,
+      "kv_utilization": 0.12744140625,
+      "hit_rate": 0.625
+    },
+    "profile": "large",
+    "prefill_reserve": 32,
+    "reserved_steps": 10,
+    "reserved_tokens": 234,
+    "chunk_cap": 256,
+    "deadline_deferrals": 0,
+    "fairness_steps": 5
+  },
+  "waiting": 0,
+  "running": 0,
+  "cache_used_blocks": 28,
+  "cache_free_blocks": 228,
+  "steps": 173,
+  "fault": null,
+  "requests_total": 26,
+  "requests_completed": 26,
+  "prefix_cache_hits": 12,
+  "prefix_saved_tokens": 2048,
+  "prefix_evictions": 5,
+  "prefix_shared_blocks": 28,
+  "prefix_cache": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 12,
+    "insertions": 9,
+    "saved_tokens": 2048,
+    "evictions": 5,
+    "skipped": 32,
+    "deadline_skips": 0,
+    "copied_bytes": 1089994752
+  },
+  "cuda_graph": null
+}

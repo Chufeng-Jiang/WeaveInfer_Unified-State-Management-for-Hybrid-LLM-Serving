@@ -1,0 +1,10 @@
+{
+  "expected": 2,
+  "status": {
+    "completed": 2
+  },
+  "requests": 6,
+  "completed_requests": 6,
+  "comparable_pairs": 0,
+  "pairs_at_output_limit": 0
+}

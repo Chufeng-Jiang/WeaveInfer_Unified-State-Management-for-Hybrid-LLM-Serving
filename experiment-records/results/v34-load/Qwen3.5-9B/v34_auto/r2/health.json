@@ -1,0 +1,163 @@
+{
+  "status": "ok",
+  "hybrid_state": {
+    "capacity": 12,
+    "free": 8,
+    "active": 0,
+    "snapshots": 4,
+    "pending": 0,
+    "peak_active": 8,
+    "bytes_per_slot": 51904512,
+    "reserved_bytes": 622854144,
+    "backend": "pool",
+    "kv_used_blocks": 28,
+    "kv_reserved_bytes": 134217728,
+    "active_limit": 8,
+    "leases": 0,
+    "aborts": 0,
+    "duplicate_releases": 0
+  },
+  "checkpoints": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 10,
+    "insertions": 8,
+    "saved_tokens": 1920,
+    "evictions": 4,
+    "skipped": 32,
+    "deadline_skips": 0,
+    "copied_bytes": 934281216
+  },
+  "cost_model": {
+    "family": "qwen3_5_text",
+    "kv_bytes_per_token": 32768,
+    "state_bytes_per_request": 51904512,
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "gpu_total_bytes": 33670758400,
+    "gpu_capability": [
+      12,
+      0
+    ],
+    "gpu_sm_count": 170,
+    "version": 2,
+    "operator_bytes": {
+      "attention": 939532288,
+      "linear": 3235390464,
+      "mlp": 9663676416,
+      "overhead": 4069007360
+    },
+    "execution_path": {
+      "cuda_graph": false,
+      "batched_decode": true,
+      "hybrid_kernels": true,
+      "selective_lm_head": true
+    },
+    "microbench": {
+      "dtype": "bfloat16",
+      "repetitions": 7,
+      "copy_bytes": 134217728,
+      "copy_ms": 0.1804800033569336,
+      "gemm_dim": 2048,
+      "gemm_ms": 0.10784000158309937,
+      "bytes_per_ms": 1487341816.3070273,
+      "flops_per_ms": 159308873625.72537
+    },
+    "last_step": {
+      "operation": "decode",
+      "prior_terms_ms": {
+        "attention": 0.634615675866371,
+        "linear": 2.7752837367494068,
+        "mlp": 6.497280120849609,
+        "state": 0.06979500129818916,
+        "overhead": 2.7857580586976836
+      },
+      "prior_ms": 12.76273259346126,
+      "p50_ms": 20.80531659992325,
+      "p95_ms": 20.902611900293508,
+      "p50_factor": 1.6301616011748497,
+      "observed_factor": 1.626172146232149,
+      "actual_ms": 20.7544002532959
+    },
+    "warmup_observations": 3,
+    "last_warmup": false,
+    "offline_warmup": 0,
+    "steady_observations": 177,
+    "p50_mae_ms": 3.066996130292451,
+    "p95_mae_ms": 4.4251948847585565,
+    "p95_sparse_margin": {
+      "prefill": 0.0,
+      "decode": 0.02735223420446342,
+      "mixed": 0.1
+    },
+    "p95_miss_rate": 0.11864406779661017,
+    "bad_windows": 0,
+    "observations": 180,
+    "offline_samples": 0,
+    "bins": 33,
+    "fallback": false,
+    "save_ms": 0.2400777955223862,
+    "restore_ms": 0.7082617238552991
+  },
+  "hybrid_kernel_steps": 176,
+  "projected_rows": 886,
+  "skipped_rows": 41,
+  "batched_decode_steps": 145,
+  "mixed_decode_steps": 45,
+  "scheduler": {
+    "policy": "fcfs",
+    "candidate": "fcfs",
+    "reason": "light_load",
+    "switches": 6,
+    "policy_steps": {
+      "fcfs": 40,
+      "decode_first": 95,
+      "state_aware": 45,
+      "memory_aware": 0,
+      "slo_aware": 0
+    },
+    "dwell_steps": 5,
+    "min_dwell": 4,
+    "fallback": false,
+    "min_slack_ms": 199.02319395914674,
+    "window": {
+      "size": 8,
+      "samples": 8,
+      "running": 1.125,
+      "waiting": 0.0,
+      "decodes": 1.125,
+      "kv_utilization": 0.1318359375,
+      "hit_rate": 0.625
+    },
+    "profile": "large",
+    "prefill_reserve": 32,
+    "reserved_steps": 0,
+    "reserved_tokens": 0,
+    "chunk_cap": 256,
+    "deadline_deferrals": 2,
+    "fairness_steps": 5
+  },
+  "waiting": 0,
+  "running": 0,
+  "cache_used_blocks": 28,
+  "cache_free_blocks": 228,
+  "steps": 180,
+  "fault": null,
+  "requests_total": 26,
+  "requests_completed": 26,
+  "prefix_cache_hits": 10,
+  "prefix_saved_tokens": 1920,
+  "prefix_evictions": 4,
+  "prefix_shared_blocks": 28,
+  "prefix_cache": {
+    "policy": "adaptive",
+    "entries": 4,
+    "hits": 10,
+    "insertions": 8,
+    "saved_tokens": 1920,
+    "evictions": 4,
+    "skipped": 32,
+    "deadline_skips": 0,
+    "copied_bytes": 934281216
+  },
+  "cuda_graph": null
+}

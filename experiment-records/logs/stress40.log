@@ -1,0 +1,5 @@
+START flex4-Qwen3.5-4B-c4-i512-o32-p0-poisson-high results/stress40/flex4-Qwen3.5-4B-c4-i512-o32-p0-poisson-high/attempt-001
+COMPLETED flex4-Qwen3.5-4B-c4-i512-o32-p0-poisson-high 12 54.67158931785778
+START flex4-Qwen3.5-4B-c4-i512-o32-p0-poisson-medium results/stress40/flex4-Qwen3.5-4B-c4-i512-o32-p0-poisson-medium/attempt-001
+COMPLETED flex4-Qwen3.5-4B-c4-i512-o32-p0-poisson-medium 12 101.68842405354602
+{"completed": 2, "filtered": 0, "resumed": 0, "overloaded": 0, "failed": 0}

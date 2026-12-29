@@ -1,0 +1,19 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "workload": "w5",
+  "mode": "poisson",
+  "rate": 1.0,
+  "concurrency": 8,
+  "policy": "adaptive",
+  "attention": "materialized",
+  "token_budget": 256,
+  "prefill_chunk_size": 128,
+  "prefix_cache": true,
+  "prefix_ratio": 75,
+  "cuda_graph": false,
+  "warmup_requests": 20,
+  "measured_requests": 200,
+  "repetitions": 1,
+  "study": "prefix",
+  "name": "prefix-prefix_cache-true"
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTX 5090 单卡推理对比 · FlexEngine</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f9;color:#14233d;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1450px;margin:auto;padding:clamp(14px,2.4vw,36px)}
+header,.controls,.meta,#legend,footer{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+header,.meta,footer{justify-content:space-between}
+h1{font-size:clamp(22px,2.4vw,31px);letter-spacing:-.02em;margin:0}
+p,footer,.meta{font-size:13px;color:#465773;margin:6px 0}
+#progress{border:1px solid #c8d4e6;border-radius:24px;padding:5px 13px;font-weight:600}
+.controls{margin-top:18px;gap:12px}
+label{display:flex;align-items:center;gap:9px;font-weight:600}
+select{max-width:100%;min-width:0;background:white;color:inherit;font:inherit;padding:8px;border:1px solid #becbdc;border-radius:7px}
+select:focus-visible{outline:3px solid #2475cf;outline-offset:2px}
+#unit{color:#244879;font-weight:650}
+.meta{margin:15px 0 9px}
+.flex4{--color:#08786e}.vllm{--color:#375acb}.sglang{--color:#bb5a16}
+#legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--color)}
+#charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+section{background:white;border:1px solid #d9e1ec;border-radius:12px;padding:0 14px 7px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+caption{text-align:left;padding:13px 0;font-size:16px;font-weight:700}
+caption small{float:right;color:#526481;font-size:13px;font-weight:500;line-height:24px}
+tbody{border-top:1px solid #e1e7ef}
+td,th{text-align:left;line-height:24px;padding:0;font-size:13px}
+tr:first-child>*{padding-top:8px}tr:last-child>*{padding-bottom:8px}
+th[scope=rowgroup]{color:#586783;padding-bottom:8px}
+th[scope=row]{font-weight:500}
+td:last-child{text-align:right;font-weight:650;white-space:nowrap}
+.track,.track i{height:9px;border-radius:2px;background:#edf1f7}
+.track i{display:block;background:var(--color)}
+td.gap{color:#69778e;font-size:12px;font-weight:400}
+footer{margin-top:13px}
+@media(max-width:920px){#charts{grid-template-columns:1fr}label{width:100%;white-space:nowrap}select{flex:1}}
+@media(max-width:390px){main{padding:7px}section{padding:0 8px}td,th{font-size:12px}}
+@media print{body{background:white}main{padding:0}#charts{grid-template-columns:repeat(3,1fr);gap:6px}section{break-inside:avoid;padding:0 6px}*{print-color-adjust:exact}}
+</style>
+<main>
+<header><h1>RTX 5090 单卡推理对比</h1><span id="progress"></span></header>
+<p>单轮 · 每组 64 条请求，另预热 2 条 · 50% 共享前缀 · Burst 128 请求/秒 · 服务端并发上限 16</p>
+<div class="controls">
+<label>模型<select id="model"></select></label>
+<label>指标<select id="metric"></select></label>
+<span id="unit"></span>
+</div>
+<p id="description"></p>
+<div class="meta"><div id="legend"></div><span id="coverage" aria-live="polite"></span></div>
+<div id="charts"></div>
+<footer>
+<span>C 表示客户端并发。输出长度为上限，遇到 EOS 可提前结束。</span>
+<span>各图共用零起点与同一量程。缺失或失败的配置留空。</span>
+</footer>
+<noscript>请启用 JavaScript 以便在本地查看图表。</noscript>
+</main>
+<script>
+const data = {"models":{"q35s":"Qwen/Qwen3.5-0.8B","q35m":"Qwen/Qwen3.5-4B","q35l":"Qwen/Qwen3.5-9B","q3m":"Qwen/Qwen3-4B","q3l":"Qwen/Qwen3-8B","olmo":"allenai/Olmo-Hybrid-7B","nano":"nvidia/NVIDIA-Nemotron-Nano-9B-v2"},"engines":{"flex4":"FlexEngine 4.2.0","vllm":"vLLM 0.36.0","sglang":"SGLang 1.0.1"},"names":{"flex4":"FlexEngine","vllm":"vLLM","sglang":"SGLang"},"rows":{"q35s/128/1/flex4":{"output_tok_s":225.27738411784236,"goodput_rps":1.6499808407068532,"ttft_p95_ms":8058.340076357126,"dispatch_ttft_p95_ms":29.815109726041555,"mean_output_tokens":32.0,"slo_pct":23.4375,"sse_gap_p95_ms":4.433986661024392,"latency_p95_ms":8177.548053045757},"q35s/128/4/flex4":{"output_tok_s":511.0372902110883,"goodput_rps":9.482137220713552,"ttft_p95_ms":3276.668652682565,"dispatch_ttft_p95_ms":76.95473646745087,"mean_output_tokens":32.0,"slo_pct":59.375,"sse_gap_p95_ms":10.135855362750586,"latency_p95_ms":3484.546620119363},"q35s/128/8/flex4":{"output_tok_s":925.4444804607158,"goodput_rps":28.92014001439737,"ttft_p95_ms":1547.004680405371,"dispatch_ttft_p95_ms":89.47596331126991,"mean_output_tokens":32.0,"slo_pct":100.0,"sse_gap_p95_ms":11.640728684142232,"latency_p95_ms":1770.3655619639903},"q35s/128/16/flex4":{"output_tok_s":1391.841267811474,"goodput_rps":43.49503961910856,"ttft_p95_ms":853.9199555059895,"dispatch_ttft_p95_ms":110.01754307653756,"mean_output_tokens":32.0,"slo_pct":100.0,"sse_gap_p95_ms":24.146707984618843,"latency_p95_ms":1094.477026257664},"q35s/512/1/flex4":{"output_tok_s":278.68584461606474,"goodput_rps":0.17009634070804733,"ttft_p95_ms":26824.7680490138,"dispatch_ttft_p95_ms":42.848475021310165,"mean_output_tokens":128.0,"slo_pct":7.8125,"sse_gap_p95_ms":4.3617404997348785,"latency_p95_ms":27259.211498801596},"q35s/512/4/flex4":{"output_tok_s":546.7604489453676,"goodput_rps":0.4004593131924079,"ttft_p95_ms":13504.946519620718,"dispatch_ttft_p95_ms":347.5052935304124,"mean_output_tokens":128.0,"slo_pct":9.375,"sse_gap_p95_ms":9.581576241180299,"latency_p95_ms":14365.8282549819},"q35s/512/8/flex4":{"output_tok_s":930.9839805545171,"goodput_rps":1.8953739265647378,"ttft_p95_ms":7137.887807958759,"dispatch_ttft_p95_ms":202.58394964039329,"mean_output_tokens":122.796875,"slo_pct":25.0,"sse_gap_p95_ms":14.64453141670672,"latency_p95_ms":7969.978354778141},"q35s/512/16/flex4":{"output_tok_s":1513.0439731666145,"goodput_rps":5.910328020182088,"ttft_p95_ms":3839.457228919491,"dispatch_ttft_p95_ms":271.42818612046545,"mean_output_tokens":128.0,"slo_pct":50.0,"sse_gap_p95_ms":21.213112259283655,"latency_p95_ms":5022.748455381952},"q35s/2048/1/flex4":{"output_tok_s":171.95804838860002,"goodput_rps":0.15972324762084342,"ttft_p95_ms":29147.570200823247,"dispatch_ttft_p95_ms":111.4249499514699,"mean_output_tokens":84.109375,"slo_pct":7.8125,"sse_gap_p95_ms":5.756516940891743,"latency_p95_ms":29353.894514450803},"q35s/2048/4/flex4":{"output_tok_s":232.2011345693725,"goodput_rps":0.0,"ttft_p95_ms":32892.870930279605,"dispatch_ttft_p95_ms":847.8338478133082,"mean_output_tokens":128.0,"slo_pct":0.0,"sse_gap_p95_ms":69.79615243617444,"latency_p95_ms":34466.84711978305},"q35s/2048/8/flex4":{"output_tok_s":194.0384740622458,"goodput_rps":0.15188921648708087,"ttft_p95_ms":24337.614400335588,"dispatch_ttft_p95_ms":3880.4053276777295,"mean_output_tokens":79.84375,"slo_pct":6.25,"sse_gap_p95_ms":105.82604599185294,"latency_p95_ms":25650.70413663052},"q35s/2048/16/flex4":{"output_tok_s":415.50350325720274,"goodput_rps":0.0,"ttft_p95_ms":17093.665596470237,"dispatch_ttft_p95_ms":2882.500831433572,"mean_output_tokens":128.0,"slo_pct":0.0,"sse_gap_p95_ms":119.1480714129284,"latency_p95_ms":19280.65535640344},"q35s/128/1/vllm":"暂无数据","q35s/128/4/vllm":"暂无数据","q35s/128/8/vllm":"暂无数据","q35s/128/16/vllm":"暂无数据","q35s/512/1/vllm":"暂无数据","q35s/512/4/vllm":"暂无数据","q35s/512/8/vllm":"暂无数据","q35s/512/16/vllm":"暂无数据","q35s/2048/1/vllm":"暂无数据","q35s/2048/4/vllm":"暂无数据","q35s/2048/8/vllm":"暂无数据","q35s/2048/16/vllm":"暂无数据","q35s/128/1/sglang":"暂无数据","q35s/128/4/sglang":"暂无数据","q35s/128/8/sglang":"暂无数据","q35s/128/16/sglang":"暂无数据","q35s/512/1/sglang":"暂无数据","q35s/512/4/sglang":"暂无数据","q35s/512/8/sglang":"暂无数据","q35s/512/16/sglang":"暂无数据","q35s/2048/1/sglang":"暂无数据","q35s/2048/4/sglang":"暂无数据","q35s/2048/8/sglang":"暂无数据","q35s/2048/16/sglang":"暂无数据","q35m/128/1/flex4":"暂无数据","q35m/128/4/flex4":"暂无数据","q35m/128/8/flex4":"暂无数据","q35m/128/16/flex4":"暂无数据","q35m/512/1/flex4":"暂无数据","q35m/512/4/flex4":"暂无数据","q35m/512/8/flex4":"暂无数据","q35m/512/16/flex4":"暂无数据","q35m/2048/1/flex4":"暂无数据","q35m/2048/4/flex4":"暂无数据","q35m/2048/8/flex4":"暂无数据","q35m/2048/16/flex4":"暂无数据","q35m/128/1/vllm":"暂无数据","q35m/128/4/vllm":"暂无数据","q35m/128/8/vllm":"暂无数据","q35m/128/16/vllm":"暂无数据","q35m/512/1/vllm":"暂无数据","q35m/512/4/vllm":"暂无数据","q35m/512/8/vllm":"暂无数据","q35m/512/16/vllm":"暂无数据","q35m/2048/1/vllm":"暂无数据","q35m/2048/4/vllm":"暂无数据","q35m/2048/8/vllm":"暂无数据","q35m/2048/16/vllm":"暂无数据","q35m/128/1/sglang":"暂无数据","q35m/128/4/sglang":"暂无数据","q35m/128/8/sglang":"暂无数据","q35m/128/16/sglang":"暂无数据","q35m/512/1/sglang":"暂无数据","q35m/512/4/sglang":"暂无数据","q35m/512/8/sglang":"暂无数据","q35m/512/16/sglang":"暂无数据","q35m/2048/1/sglang":"暂无数据","q35m/2048/4/sglang":"暂无数据","q35m/2048/8/sglang":"暂无数据","q35m/2048/16/sglang":"暂无数据","q35l/128/1/flex4":"暂无数据","q35l/128/4/flex4":"暂无数据","q35l/128/8/flex4":"暂无数据","q35l/128/16/flex4":"暂无数据","q35l/512/1/flex4":"暂无数据","q35l/512/4/flex4":"暂无数据","q35l/512/8/flex4":"暂无数据","q35l/512/16/flex4":"暂无数据","q35l/2048/1/flex4":"暂无数据","q35l/2048/4/flex4":"暂无数据","q35l/2048/8/flex4":"暂无数据","q35l/2048/16/flex4":"暂无数据","q35l/128/1/vllm":"暂无数据","q35l/128/4/vllm":"暂无数据","q35l/128/8/vllm":"暂无数据","q35l/128/16/vllm":"暂无数据","q35l/512/1/vllm":"暂无数据","q35l/512/4/vllm":"暂无数据","q35l/512/8/vllm":"暂无数据","q35l/512/16/vllm":"暂无数据","q35l/2048/1/vllm":"暂无数据","q35l/2048/4/vllm":"暂无数据","q35l/2048/8/vllm":"暂无数据","q35l/2048/16/vllm":"暂无数据","q35l/128/1/sglang":"暂无数据","q35l/128/4/sglang":"暂无数据","q35l/128/8/sglang":"暂无数据","q35l/128/16/sglang":"暂无数据","q35l/512/1/sglang":"暂无数据","q35l/512/4/sglang":"暂无数据","q35l/512/8/sglang":"暂无数据","q35l/512/16/sglang":"暂无数据","q35l/2048/1/sglang":"暂无数据","q35l/2048/4/sglang":"暂无数据","q35l/2048/8/sglang":"暂无数据","q35l/2048/16/sglang":"暂无数据","q3m/128/1/flex4":"暂无数据","q3m/128/4/flex4":"暂无数据","q3m/128/8/flex4":"暂无数据","q3m/128/16/flex4":"暂无数据","q3m/512/1/flex4":"暂无数据","q3m/512/4/flex4":"暂无数据","q3m/512/8/flex4":"暂无数据","q3m/512/16/flex4":"暂无数据","q3m/2048/1/flex4":"暂无数据","q3m/2048/4/flex4":"暂无数据","q3m/2048/8/flex4":"暂无数据","q3m/2048/16/flex4":"暂无数据","q3m/128/1/vllm":"暂无数据","q3m/128/4/vllm":"暂无数据","q3m/128/8/vllm":"暂无数据","q3m/128/16/vllm":"暂无数据","q3m/512/1/vllm":"暂无数据","q3m/512/4/vllm":"暂无数据","q3m/512/8/vllm":"暂无数据","q3m/512/16/vllm":"暂无数据","q3m/2048/1/vllm":"暂无数据","q3m/2048/4/vllm":"暂无数据","q3m/2048/8/vllm":"暂无数据","q3m/2048/16/vllm":"暂无数据","q3m/128/1/sglang":"暂无数据","q3m/128/4/sglang":"暂无数据","q3m/128/8/sglang":"暂无数据","q3m/128/16/sglang":"暂无数据","q3m/512/1/sglang":"暂无数据","q3m/512/4/sglang":"暂无数据","q3m/512/8/sglang":"暂无数据","q3m/512/16/sglang":"暂无数据","q3m/2048/1/sglang":"暂无数据","q3m/2048/4/sglang":"暂无数据","q3m/2048/8/sglang":"暂无数据","q3m/2048/16/sglang":"暂无数据","q3l/128/1/flex4":"暂无数据","q3l/128/4/flex4":"暂无数据","q3l/128/8/flex4":"暂无数据","q3l/128/16/flex4":"暂无数据","q3l/512/1/flex4":"暂无数据","q3l/512/4/flex4":"暂无数据","q3l/512/8/flex4":"暂无数据","q3l/512/16/flex4":"暂无数据","q3l/2048/1/flex4":"暂无数据","q3l/2048/4/flex4":"暂无数据","q3l/2048/8/flex4":"暂无数据","q3l/2048/16/flex4":"暂无数据","q3l/128/1/vllm":"暂无数据","q3l/128/4/vllm":"暂无数据","q3l/128/8/vllm":"暂无数据","q3l/128/16/vllm":"暂无数据","q3l/512/1/vllm":"暂无数据","q3l/512/4/vllm":"暂无数据","q3l/512/8/vllm":"暂无数据","q3l/512/16/vllm":"暂无数据","q3l/2048/1/vllm":"暂无数据","q3l/2048/4/vllm":"暂无数据","q3l/2048/8/vllm":"暂无数据","q3l/2048/16/vllm":"暂无数据","q3l/128/1/sglang":"暂无数据","q3l/128/4/sglang":"暂无数据","q3l/128/8/sglang":"暂无数据","q3l/128/16/sglang":"暂无数据","q3l/512/1/sglang":"暂无数据","q3l/512/4/sglang":"暂无数据","q3l/512/8/sglang":"暂无数据","q3l/512/16/sglang":"暂无数据","q3l/2048/1/sglang":"暂无数据","q3l/2048/4/sglang":"暂无数据","q3l/2048/8/sglang":"暂无数据","q3l/2048/16/sglang":"暂无数据","olmo/128/1/flex4":"暂无数据","olmo/128/4/flex4":"暂无数据","olmo/128/8/flex4":"暂无数据","olmo/128/16/flex4":"暂无数据","olmo/512/1/flex4":"暂无数据","olmo/512/4/flex4":"暂无数据","olmo/512/8/flex4":"暂无数据","olmo/512/16/flex4":"暂无数据","olmo/2048/1/flex4":"暂无数据","olmo/2048/4/flex4":"暂无数据","olmo/2048/8/flex4":"暂无数据","olmo/2048/16/flex4":"暂无数据","olmo/128/1/vllm":"暂无数据","olmo/128/4/vllm":"暂无数据","olmo/128/8/vllm":"暂无数据","olmo/128/16/vllm":"暂无数据","olmo/512/1/vllm":"暂无数据","olmo/512/4/vllm":"暂无数据","olmo/512/8/vllm":"暂无数据","olmo/512/16/vllm":"暂无数据","olmo/2048/1/vllm":"暂无数据","olmo/2048/4/vllm":"暂无数据","olmo/2048/8/vllm":"暂无数据","olmo/2048/16/vllm":"暂无数据","olmo/128/1/sglang":"暂无数据","olmo/128/4/sglang":"暂无数据","olmo/128/8/sglang":"暂无数据","olmo/128/16/sglang":"暂无数据","olmo/512/1/sglang":"暂无数据","olmo/512/4/sglang":"暂无数据","olmo/512/8/sglang":"暂无数据","olmo/512/16/sglang":"暂无数据","olmo/2048/1/sglang":"暂无数据","olmo/2048/4/sglang":"暂无数据","olmo/2048/8/sglang":"暂无数据","olmo/2048/16/sglang":"暂无数据","nano/128/1/flex4":"暂无数据","nano/128/4/flex4":"暂无数据","nano/128/8/flex4":"暂无数据","nano/128/16/flex4":"暂无数据","nano/512/1/flex4":"暂无数据","nano/512/4/flex4":"暂无数据","nano/512/8/flex4":"暂无数据","nano/512/16/flex4":"暂无数据","nano/2048/1/flex4":"暂无数据","nano/2048/4/flex4":"暂无数据","nano/2048/8/flex4":"暂无数据","nano/2048/16/flex4":"暂无数据","nano/128/1/vllm":"暂无数据","nano/128/4/vllm":"暂无数据","nano/128/8/vllm":"暂无数据","nano/128/16/vllm":"暂无数据","nano/512/1/vllm":"暂无数据","nano/512/4/vllm":"暂无数据","nano/512/8/vllm":"暂无数据","nano/512/16/vllm":"暂无数据","nano/2048/1/vllm":"暂无数据","nano/2048/4/vllm":"暂无数据","nano/2048/8/vllm":"暂无数据","nano/2048/16/vllm":"暂无数据","nano/128/1/sglang":"暂无数据","nano/128/4/sglang":"暂无数据","nano/128/8/sglang":"暂无数据","nano/128/16/sglang":"暂无数据","nano/512/1/sglang":"暂无数据","nano/512/4/sglang":"暂无数据","nano/512/8/sglang":"暂无数据","nano/512/16/sglang":"暂无数据","nano/2048/1/sglang":"暂无数据","nano/2048/4/sglang":"暂无数据","nano/2048/8/sglang":"暂无数据","nano/2048/16/sglang":"暂无数据"},"shapes":[[128,32],[512,128],[2048,128]],"concurrency":[1,4,8,16],"metrics":{"output_tok_s":["实际输出吞吐","token/s","↑ 越高越好","实际生成的 token 总数除以整轮耗时，包含队列排空时间。"],"goodput_rps":["SLO Goodput","请求/s","↑ 越高越好","达标请求数除以整轮耗时。达标要求首字延迟 ≤ 2 秒且最大 SSE 间隔 ≤ 200 毫秒。"],"ttft_p95_ms":["TTFT P95（含客户端排队）","ms","↓ 越低越好","从计划发送请求到收到首个非空文本事件的延迟，包含等待客户端并发名额的时间。"],"dispatch_ttft_p95_ms":["TTFT P95（扣除客户端排队）","ms","↓ 越低越好","先从每个请求的 TTFT 中扣除客户端排队时间，再计算 P95。"],"mean_output_tokens":["平均实际输出长度","token/请求","参考值","每条已完成请求实际生成的 token 数。提前遇到 EOS 会缩短输出。"],"slo_pct":["SLO 达标率","%","↑ 越高越好","首字延迟 ≤ 2 秒且最大 SSE 间隔 ≤ 200 毫秒的成功请求占全部请求的比例。"],"sse_gap_p95_ms":["SSE 间隔 P95","ms","↓ 越低越好","汇总所有相邻非空文本事件的时间差。一个 SSE 事件可能包含多个 token。"],"latency_p95_ms":["端到端延迟 P95","ms","↓ 越低越好","从计划发送请求到请求完成的延迟，含客户端排队。"]}};
+const el = id => document.getElementById(id);
+const model = el('model'), metric = el('metric');
+const engines = Object.keys(data.engines);
+const count = rows => rows.filter(v => typeof v === 'object').length;
+const perModel = data.shapes.length * data.concurrency.length * engines.length;
+for (const [tag,name] of Object.entries(data.models)) model.add(new Option(name.split('/').pop(), tag));
+for (const [key,[label]] of Object.entries(data.metrics)) metric.add(new Option(label,key));
+for (const engine of engines) {
+  const chip = document.createElement('span');
+  chip.className = engine;
+  chip.textContent = data.engines[engine];
+  el('legend').append(chip);
+}
+el('progress').textContent = '已完成 ' + count(Object.values(data.rows)) + ' / ' + perModel * model.length + ' 组';
+const format = new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function render() {
+  const key = metric.value;
+  const [,unit,goal,description] = data.metrics[key];
+  const lookup = (length,c,e) => data.rows[[model.value,length,c,e].join('/')] ?? '暂无数据';
+  const rows = data.shapes.flatMap(([length]) => data.concurrency.flatMap(c => engines.map(e => lookup(length,c,e))));
+  const values = rows.map(row => row[key]).filter(Number.isFinite);
+  const max = key === 'slo_pct' ? 100 : Math.max(0,...values);
+  el('unit').textContent = unit + ' · ' + goal;
+  el('description').textContent = description;
+  el('coverage').textContent = '当前模型已完成 ' + count(rows) + ' / ' + perModel + ' 组';
+  function line(length,c,e,i) {
+    const row = lookup(length,c,e), n = row[key];
+    const title = i === 0 ? '<th scope="rowgroup" rowspan="3">C' + c + '</th>' : '';
+    const head = '<tr class="' + e + '">' + title + '<th scope="row">' + data.names[e] + '</th>';
+    if (!Number.isFinite(n)) {
+      return head + '<td class="gap" colspan="2">— ' + (typeof row === 'string' ? row : '无此指标') + '</td></tr>';
+    }
+    const width = max ? (100*n/max) : 0;
+    return head + '<td><div class="track"><i style="width:' + width + '%"></i></div></td><td>' + format.format(n) + '</td></tr>';
+  }
+  el('charts').innerHTML = data.shapes.map(([length,limit]) =>
+    '<section><table><caption>输入 ' + length + '<small>输出上限 ' + limit + '</small></caption>' +
+    '<colgroup><col style="width:38px"><col style="width:79px"><col><col style="width:88px"></colgroup>' +
+    data.concurrency.map(c => '<tbody>' + engines.map((e,i) => line(length,c,e,i)).join('') + '</tbody>').join('') +
+    '</table></section>'
+  ).join('');
+}
+model.onchange = metric.onchange = render;
+render();
+</script>
+</html>

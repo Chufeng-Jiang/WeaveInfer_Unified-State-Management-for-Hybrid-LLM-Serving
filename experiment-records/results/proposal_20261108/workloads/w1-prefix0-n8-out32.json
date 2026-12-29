@@ -1,0 +1,45 @@
+{
+  "trace_identity": "w1-prefix0-n8-out32",
+  "requests": [
+    {
+      "serial": 0,
+      "prompt": "A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation.",
+      "max_output_tokens": 32
+    },
+    {
+      "serial": 1,
+      "prompt": "A GPU runs many small matrix operations during text generation. A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation.",
+      "max_output_tokens": 32
+    },
+    {
+      "serial": 2,
+      "prompt": "A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. A GPU runs many small matrix operations during text generation. A GPU runs many small matrix operations during text generation. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling.",
+      "max_output_tokens": 32
+    },
+    {
+      "serial": 3,
+      "prompt": "A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. Please explain the practical trade-offs of inference scheduling. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling.",
+      "max_output_tokens": 32
+    },
+    {
+      "serial": 4,
+      "prompt": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling. Please explain the practical trade-offs of inference scheduling. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling.",
+      "max_output_tokens": 32
+    },
+    {
+      "serial": 5,
+      "prompt": "A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. A GPU runs many small matrix operations during text generation. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog.",
+      "max_output_tokens": 32
+    },
+    {
+      "serial": 6,
+      "prompt": "A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling. Please explain the practical trade-offs of inference scheduling.",
+      "max_output_tokens": 32
+    },
+    {
+      "serial": 7,
+      "prompt": "Please explain the practical trade-offs of inference scheduling. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. Please explain the practical trade-offs of inference scheduling. Please explain the practical trade-offs of inference scheduling. The quick brown fox jumps over the lazy dog. A GPU runs many small matrix operations during text generation. Please explain the practical trade-offs of inference scheduling. A GPU runs many small matrix operations during text generation. A GPU runs many small matrix operations during text generation.",
+      "max_output_tokens": 32
+    }
+  ]
+}

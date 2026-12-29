@@ -1,0 +1,83 @@
+/workspace/FlexEngine/.venv/bin/python -m pytest -q -s --tb=short tests/gpu/test_batched_qwen331.py
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 8306.75it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Qwen/Qwen3.5-4B step 0 max_abs/min_cos {'conv': (0.0, 0.9999998211860657), 'recurrent': (0.0, 0.9999998211860657), 'logits': (0.0, 0.9999999403953552)} top1 [220, 426, 6394]
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Qwen/Qwen3.5-4B step 1 max_abs/min_cos {'conv': (0.125, 0.9999858736991882), 'recurrent': (0.010059356689453125, 0.9999844431877136), 'logits': (0.125, 0.9999362826347351)} top1 [11, 21, 11]
+Qwen/Qwen3.5-4B step 2 max_abs/min_cos {'conv': (0.125, 0.9999688267707825), 'recurrent': (0.00837668776512146, 0.9999762177467346), 'logits': (0.125, 0.9999451041221619)} top1 [469, 7483, 11]
+Qwen/Qwen3.5-4B step 3 max_abs/min_cos {'conv': (0.125, 0.9999584555625916), 'recurrent': (0.010036587715148926, 0.999978244304657), 'logits': (0.125, 0.9999072551727295)} top1 [11, 11, 220]
+Qwen/Qwen3.5-4B step mixed max_abs/min_cos {'conv': (0.25, 0.9999246597290039), 'recurrent': (0.17973053455352783, 0.9991716742515564), 'logits': (0.125, 0.9999293088912964)} top1 [462, 22, 11]
+Qwen/Qwen3.5-4B paired_decode rows 3 steps 20 serial_median_ms 77.3130874633789 batch_median_ms 38.319007873535156 matched_top1 72 total 72 min_logit_cos 0.9962601065635681
+.Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 8530.90it/s]
+Qwen/Qwen3.5-9B step 0 max_abs/min_cos {'conv': (0.0, 0.9999998211860657), 'recurrent': (0.0, 0.9999997615814209), 'logits': (0.0, 1.0)} top1 [220, 426, 6394]
+Qwen/Qwen3.5-9B step 1 max_abs/min_cos {'conv': (0.125, 0.9999831914901733), 'recurrent': (0.010951519012451172, 0.9999940395355225), 'logits': (0.125, 0.9999463558197021)} top1 [11, 21, 11]
+Qwen/Qwen3.5-9B step 2 max_abs/min_cos {'conv': (0.125, 0.9999607801437378), 'recurrent': (0.008851885795593262, 0.9999846816062927), 'logits': (0.125, 0.9999732971191406)} top1 [469, 7483, 11]
+Qwen/Qwen3.5-9B step 3 max_abs/min_cos {'conv': (0.125, 0.9999467134475708), 'recurrent': (0.01113438606262207, 0.9999821186065674), 'logits': (0.09375, 0.9999645352363586)} top1 [11, 11, 220]
+Qwen/Qwen3.5-9B step mixed max_abs/min_cos {'conv': (0.25, 0.9999130368232727), 'recurrent': (0.014960408210754395, 0.9999572038650513), 'logits': (0.125, 0.9999691247940063)} top1 [462, 22, 24]
+Qwen/Qwen3.5-9B paired_decode rows 3 steps 20 serial_median_ms 70.88651275634766 batch_median_ms 35.65305519104004 matched_top1 72 total 72 min_logit_cos 0.999821126461029
+.
+=============================== warnings summary ===============================
+tests/gpu/test_batched_qwen331.py::test_three_reordered_decode_rows_match_unbatched[Qwen/Qwen3.5-4B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/gpu/test_batched_qwen331.py::test_three_reordered_decode_rows_match_unbatched[Qwen/Qwen3.5-4B]
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 2 warnings in 20.11s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+.venv/bin/flexengine compare-versions --baseline baselines/d3df7eb --baseline-33 baselines/3.3.0 --output results/rtx331-normal --variants v331_auto --rounds 1
+Starting Qwen/Qwen3.5-4B v331_auto r1
+OK Qwen/Qwen3.5-4B v331_auto r1 SLO 24/24 TTFT p95 488.0 ms, steps 141
+Starting Qwen/Qwen3.5-9B v331_auto r1
+OK Qwen/Qwen3.5-9B v331_auto r1 SLO 24/24 TTFT p95 552.2 ms, steps 134
+.venv/bin/flexengine compare-versions --baseline baselines/d3df7eb --baseline-33 baselines/3.3.0 --output results/rtx331-pressure --burst-period-ms 1500 --variants v331_auto --rounds 1
+Starting Qwen/Qwen3.5-4B v331_auto r1
+OK Qwen/Qwen3.5-4B v331_auto r1 SLO 24/24 TTFT p95 581.0 ms, steps 115
+Starting Qwen/Qwen3.5-9B v331_auto r1
+OK Qwen/Qwen3.5-9B v331_auto r1 SLO 24/24 TTFT p95 830.2 ms, steps 117
+.venv/bin/flexengine compare-versions --baseline baselines/d3df7eb --baseline-33 baselines/3.3.0 --output results/rtx331-normal --variants v331_auto --rounds 2
+Starting Qwen/Qwen3.5-9B v331_auto r2
+OK Qwen/Qwen3.5-9B v331_auto r2 SLO 24/24 TTFT p95 432.2 ms, steps 136
+Starting Qwen/Qwen3.5-4B v331_auto r2
+OK Qwen/Qwen3.5-4B v331_auto r2 SLO 24/24 TTFT p95 476.7 ms, steps 136
+.venv/bin/flexengine compare-versions --baseline baselines/d3df7eb --baseline-33 baselines/3.3.0 --output results/rtx331-pressure --burst-period-ms 1500 --variants v331_auto --rounds 2
+Starting Qwen/Qwen3.5-9B v331_auto r2
+OK Qwen/Qwen3.5-9B v331_auto r2 SLO 24/24 TTFT p95 669.8 ms, steps 116
+Starting Qwen/Qwen3.5-4B v331_auto r2
+OK Qwen/Qwen3.5-4B v331_auto r2 SLO 24/24 TTFT p95 495.1 ms, steps 134
+.venv/bin/flexengine compare-versions --baseline baselines/d3df7eb --baseline-33 baselines/3.3.0 --output results/rtx331-normal --variants v331_auto --rounds 3
+Starting Qwen/Qwen3.5-4B v331_auto r3
+OK Qwen/Qwen3.5-4B v331_auto r3 SLO 24/24 TTFT p95 302.5 ms, steps 141
+Starting Qwen/Qwen3.5-9B v331_auto r3
+OK Qwen/Qwen3.5-9B v331_auto r3 SLO 24/24 TTFT p95 655.5 ms, steps 138
+.venv/bin/flexengine analyze-versions results/rtx331-normal
+Validated 18 runs, 6 groups in results/rtx331-normal/per_run.csv and aggregate.csv
+.venv/bin/flexengine analyze-versions results/rtx331-pressure
+Validated 18 runs, 6 groups in results/rtx331-pressure/per_run.csv and aggregate.csv
+.venv/bin/flexengine compare-versions --baseline baselines/d3df7eb --baseline-33 baselines/3.3.0 --output results/rtx331-long --bursts 8 --max-output-tokens 32 --max-num-seqs 8 --rounds 1
+Starting Qwen/Qwen3.5-4B v32_state_aware r1
+OK Qwen/Qwen3.5-4B v32_state_aware r1 SLO 0/48 TTFT p95 17475.8 ms, steps 239
+Starting Qwen/Qwen3.5-9B v32_state_aware r1
+OK Qwen/Qwen3.5-9B v32_state_aware r1 SLO 3/48 TTFT p95 8892.1 ms, steps 203
+Starting Qwen/Qwen3.5-4B v33_auto r1
+OK Qwen/Qwen3.5-4B v33_auto r1 SLO 0/48 TTFT p95 17291.5 ms, steps 259
+Starting Qwen/Qwen3.5-9B v33_auto r1
+OK Qwen/Qwen3.5-9B v33_auto r1 SLO 2/48 TTFT p95 14647.3 ms, steps 235
+Starting Qwen/Qwen3.5-4B v331_auto r1
+OK Qwen/Qwen3.5-4B v331_auto r1 SLO 48/48 TTFT p95 828.8 ms, steps 346
+Starting Qwen/Qwen3.5-9B v331_auto r1
+OK Qwen/Qwen3.5-9B v331_auto r1 SLO 43/48 TTFT p95 775.2 ms, steps 370
+.venv/bin/flexengine analyze-versions results/rtx331-long
+Validated 6 runs, 6 groups in results/rtx331-long/per_run.csv and aggregate.csv
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.analysis.replay_patch results/rtx331-normal --baseline-33 baselines/3.3.0
+{'model': 'Qwen/Qwen3.5-4B', 'runs': 3, 'steps': 307, 'parameter_bytes': 8411502592, 'v32_mae_ms': 21.2819, 'v32_under_pct': 17.59, 'v33_p95_mae_ms': 9.8263, 'v33_p95_under_pct': 23.453, 'v331_p95_mae_ms': 5.0193, 'v331_p95_under_pct': 16.287}
+{'model': 'Qwen/Qwen3.5-9B', 'runs': 3, 'steps': 286, 'parameter_bytes': 17907606528, 'v32_mae_ms': 23.008, 'v32_under_pct': 16.084, 'v33_p95_mae_ms': 14.9464, 'v33_p95_under_pct': 22.378, 'v331_p95_mae_ms': 11.3963, 'v331_p95_under_pct': 16.434}
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.analysis.replay_patch results/rtx331-pressure --baseline-33 baselines/3.3.0
+{'model': 'Qwen/Qwen3.5-4B', 'runs': 3, 'steps': 234, 'parameter_bytes': 8411502592, 'v32_mae_ms': 25.0706, 'v32_under_pct': 15.812, 'v33_p95_mae_ms': 29.8868, 'v33_p95_under_pct': 15.385, 'v331_p95_mae_ms': 16.9138, 'v331_p95_under_pct': 13.675}
+{'model': 'Qwen/Qwen3.5-9B', 'runs': 3, 'steps': 231, 'parameter_bytes': 17907606528, 'v32_mae_ms': 16.1382, 'v32_under_pct': 25.541, 'v33_p95_mae_ms': 17.5538, 'v33_p95_under_pct': 25.541, 'v331_p95_mae_ms': 11.2121, 'v331_p95_under_pct': 17.749}
+/workspace/FlexEngine/.venv/bin/python -m flexengine.research.analysis.replay_patch results/rtx331-long --baseline-33 baselines/3.3.0
+{'model': 'Qwen/Qwen3.5-4B', 'runs': 1, 'steps': 214, 'parameter_bytes': 8411502592, 'v32_mae_ms': 37.4852, 'v32_under_pct': 12.617, 'v33_p95_mae_ms': 39.026, 'v33_p95_under_pct': 14.486, 'v331_p95_mae_ms': 25.2566, 'v331_p95_under_pct': 6.542}
+{'model': 'Qwen/Qwen3.5-9B', 'runs': 1, 'steps': 178, 'parameter_bytes': 17907606528, 'v32_mae_ms': 20.2441, 'v32_under_pct': 28.09, 'v33_p95_mae_ms': 13.558, 'v33_p95_under_pct': 30.899, 'v331_p95_mae_ms': 10.1844, 'v331_p95_under_pct': 20.225}

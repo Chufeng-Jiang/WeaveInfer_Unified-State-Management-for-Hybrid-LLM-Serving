@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/workspace/FlexEngine/results/all5090/phase1.py", line 58, in run
+    with server(cap,s,cap.kv_blocks,port=18084,startup_timeout=840,external=ext,model_path=path) as base:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/workspace/FlexEngine/src/flexengine/research/experiments/managed.py", line 165, in server
+    raise RuntimeError(f"Server exited with {process.returncode}, see {log_dir}/server.log")
+RuntimeError: Server exited with -9, see results/phase1/runs/sglang/olmo/try01/server/server.log

@@ -1,0 +1,29 @@
+Results: /workspace/FlexEngine/results/cross-arch-32
+Starting Qwen/Qwen3-4B decode_first
+{"model": "Qwen/Qwen3-4B", "policy": "decode_first", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 593.09, "prefix_hits": 4, "saved_tokens": 480, "peak_active": null, "snapshots": null, "state_mib": null}
+Starting Qwen/Qwen3-4B state_aware
+{"model": "Qwen/Qwen3-4B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 840.47, "prefix_hits": 4, "saved_tokens": 480, "peak_active": null, "snapshots": null, "state_mib": null}
+Starting Qwen/Qwen3-8B decode_first
+{"model": "Qwen/Qwen3-8B", "policy": "decode_first", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 637.58, "prefix_hits": 4, "saved_tokens": 480, "peak_active": null, "snapshots": null, "state_mib": null}
+Starting Qwen/Qwen3-8B state_aware
+{"model": "Qwen/Qwen3-8B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 667.79, "prefix_hits": 4, "saved_tokens": 480, "peak_active": null, "snapshots": null, "state_mib": null}
+Starting Qwen/Qwen3.5-0.8B decode_first
+{"model": "Qwen/Qwen3.5-0.8B", "policy": "decode_first", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 951.8, "prefix_hits": 4, "saved_tokens": 320, "peak_active": 2, "snapshots": 4, "state_mib": 113.06}
+Starting Qwen/Qwen3.5-0.8B state_aware
+{"model": "Qwen/Qwen3.5-0.8B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 751.8, "prefix_hits": 4, "saved_tokens": 352, "peak_active": 2, "snapshots": 4, "state_mib": 113.06}
+Starting Qwen/Qwen3.5-4B decode_first
+{"model": "Qwen/Qwen3.5-4B", "policy": "decode_first", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 1101.06, "prefix_hits": 4, "saved_tokens": 320, "peak_active": 2, "snapshots": 4, "state_mib": 297.0}
+Starting Qwen/Qwen3.5-4B state_aware
+{"model": "Qwen/Qwen3.5-4B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 1665.33, "prefix_hits": 4, "saved_tokens": 320, "peak_active": 2, "snapshots": 4, "state_mib": 297.0}
+Starting Qwen/Qwen3.5-9B decode_first
+{"model": "Qwen/Qwen3.5-9B", "policy": "decode_first", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 1097.5, "prefix_hits": 4, "saved_tokens": 320, "peak_active": 2, "snapshots": 4, "state_mib": 297.0}
+Starting Qwen/Qwen3.5-9B state_aware
+{"model": "Qwen/Qwen3.5-9B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 6, "short_pass": 3, "long_pass": 3, "arrival_goodput_rps": 6.0, "e2e_ttft_p99_ms": 1345.12, "prefix_hits": 4, "saved_tokens": 320, "peak_active": 2, "snapshots": 4, "state_mib": 297.0}
+Starting allenai/Olmo-Hybrid-7B decode_first
+{"model": "allenai/Olmo-Hybrid-7B", "policy": "decode_first", "status": "ok", "completed": 6, "slo_pass": 4, "short_pass": 2, "long_pass": 2, "arrival_goodput_rps": 4.0, "e2e_ttft_p99_ms": 1207.81, "prefix_hits": 4, "saved_tokens": 352, "peak_active": 2, "snapshots": 4, "state_mib": 316.41}
+Starting allenai/Olmo-Hybrid-7B state_aware
+{"model": "allenai/Olmo-Hybrid-7B", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 5, "short_pass": 2, "long_pass": 3, "arrival_goodput_rps": 5.0, "e2e_ttft_p99_ms": 1453.73, "prefix_hits": 4, "saved_tokens": 320, "peak_active": 2, "snapshots": 4, "state_mib": 316.41}
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 decode_first
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "decode_first", "status": "ok", "completed": 6, "slo_pass": 5, "short_pass": 3, "long_pass": 2, "arrival_goodput_rps": 5.0, "e2e_ttft_p99_ms": 775.94, "prefix_hits": 4, "saved_tokens": 352, "peak_active": 2, "snapshots": 4, "state_mib": 825.19}
+Starting nvidia/NVIDIA-Nemotron-Nano-9B-v2 state_aware
+{"model": "nvidia/NVIDIA-Nemotron-Nano-9B-v2", "policy": "state_aware", "status": "ok", "completed": 6, "slo_pass": 5, "short_pass": 3, "long_pass": 2, "arrival_goodput_rps": 5.0, "e2e_ttft_p99_ms": 803.76, "prefix_hits": 4, "saved_tokens": 352, "peak_active": 2, "snapshots": 4, "state_mib": 825.19}

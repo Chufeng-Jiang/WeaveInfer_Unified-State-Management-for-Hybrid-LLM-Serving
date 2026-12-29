@@ -1,0 +1,66 @@
+{
+  "command": [
+    "/workspace/FlexEngine/results/all5090/vllm-env/bin/python",
+    "-m",
+    "vllm.entrypoints.openai.api_server",
+    "--model",
+    "/workspace/.hf_home/hub/models--allenai--Olmo-Hybrid-7B/snapshots/4f1cc566f9fdf3ce68da2ab6a788a83d89896dcf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18084",
+    "--served-model-name",
+    "allenai/Olmo-Hybrid-7B",
+    "--dtype",
+    "bfloat16",
+    "--max-model-len",
+    "2176",
+    "--max-num-seqs",
+    "16",
+    "--max-num-batched-tokens",
+    "512",
+    "--enable-prefix-caching",
+    "--max-cudagraph-capture-size",
+    "16",
+    "--gpu-memory-utilization",
+    "0.80",
+    "--mamba-ssm-cache-dtype",
+    "float32"
+  ],
+  "revision": "4f1cc566f9fdf3ce68da2ab6a788a83d89896dcf",
+  "engine": "vllm",
+  "source": null,
+  "start": 1798493010.2962315,
+  "version": "0.36.0",
+  "startup_seconds": 161.47456002235413,
+  "health": {
+    "object": "list",
+    "data": [
+      {
+        "id": "allenai/Olmo-Hybrid-7B",
+        "object": "model",
+        "created": 1798493171,
+        "owned_by": "vllm",
+        "root": "/workspace/.hf_home/hub/models--allenai--Olmo-Hybrid-7B/snapshots/4f1cc566f9fdf3ce68da2ab6a788a83d89896dcf",
+        "parent": null,
+        "max_model_len": 2176,
+        "permission": [
+          {
+            "id": "modelperm-a236f622187f8aa6",
+            "object": "model_permission",
+            "created": 1798493171,
+            "allow_create_engine": false,
+            "allow_sampling": true,
+            "allow_logprobs": true,
+            "allow_search_indices": false,
+            "allow_view": true,
+            "allow_fine_tuning": false,
+            "organization": "*",
+            "group": null,
+            "is_blocking": false
+          }
+        ]
+      }
+    ]
+  }
+}

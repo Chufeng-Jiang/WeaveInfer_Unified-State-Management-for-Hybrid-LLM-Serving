@@ -1,0 +1,144 @@
+{
+  "status": "ok",
+  "hybrid_state": null,
+  "checkpoints": null,
+  "cost_model": {
+    "family": "qwen3",
+    "kv_bytes_per_token": 147456,
+    "state_bytes_per_request": 0,
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "gpu_total_bytes": 33670758400,
+    "gpu_capability": [
+      12,
+      0
+    ],
+    "gpu_sm_count": 170,
+    "version": 2,
+    "operator_bytes": {
+      "attention": 1887455232,
+      "linear": 0,
+      "mlp": 5379194880,
+      "overhead": 778286080
+    },
+    "execution_path": {
+      "cuda_graph": true,
+      "batched_decode": true,
+      "hybrid_kernels": false,
+      "selective_lm_head": true
+    },
+    "microbench": {
+      "dtype": "bfloat16",
+      "repetitions": 7,
+      "copy_bytes": 134217728,
+      "copy_ms": 0.18041600286960602,
+      "gemm_dim": 2048,
+      "gemm_ms": 0.1069440022110939,
+      "bytes_per_ms": 1487869433.5890439,
+      "flops_per_ms": 160643596918.03113
+    },
+    "last_step": {
+      "operation": "decode",
+      "prior_terms_ms": {
+        "attention": 1.284221072672267,
+        "linear": 0.0,
+        "mlp": 3.615367557504214,
+        "state": 0.0,
+        "overhead": 0.5730876194039525
+      },
+      "prior_ms": 5.4726762495804335,
+      "p50_ms": 9.002804233224957,
+      "p95_ms": 9.076762334416852,
+      "p50_factor": 1.645046010882731,
+      "observed_factor": 1.6581517573187745,
+      "actual_ms": 9.074527740478516
+    },
+    "warmup_observations": 3,
+    "last_warmup": false,
+    "offline_warmup": 0,
+    "steady_observations": 730,
+    "p50_mae_ms": 1.533451804760327,
+    "p95_mae_ms": 2.0761183559405296,
+    "p95_sparse_margin": {
+      "prefill": 0.07198113725673488,
+      "decode": 0.004108280715974466,
+      "mixed": 0.05742956284731299
+    },
+    "p95_miss_rate": 0.10547945205479452,
+    "bad_windows": 1,
+    "observations": 733,
+    "offline_samples": 0,
+    "bins": 24,
+    "fallback": false,
+    "save_ms": 0.01,
+    "restore_ms": 0.01
+  },
+  "hybrid_kernel_steps": 0,
+  "projected_rows": 221,
+  "skipped_rows": 42,
+  "batched_decode_steps": 0,
+  "mixed_decode_steps": 0,
+  "scheduler": {
+    "policy": "memory_aware",
+    "candidate": "memory_aware",
+    "reason": "kv_pressure",
+    "switches": 4,
+    "policy_steps": {
+      "fcfs": 60,
+      "decode_first": 0,
+      "state_aware": 11,
+      "memory_aware": 662,
+      "slo_aware": 0
+    },
+    "dwell_steps": 662,
+    "min_dwell": 4,
+    "fallback": false,
+    "min_slack_ms": 198.86936089023948,
+    "window": {
+      "size": 8,
+      "samples": 8,
+      "running": 1.0,
+      "waiting": 0.0,
+      "decodes": 1.0,
+      "kv_utilization": 0.9310344827586207,
+      "hit_rate": 1.0
+    },
+    "profile": "default",
+    "prefill_reserve": 0,
+    "reserved_steps": 0,
+    "reserved_tokens": 0,
+    "chunk_cap": 64,
+    "deadline_deferrals": 148,
+    "fairness_steps": 6
+  },
+  "waiting": 0,
+  "running": 0,
+  "cache_used_blocks": 52,
+  "cache_free_blocks": 6,
+  "steps": 733,
+  "fault": null,
+  "requests_total": 54,
+  "requests_completed": 54,
+  "requests_cancelled": 0,
+  "prefix_cache_hits": 39,
+  "prefix_saved_tokens": 2496,
+  "prefix_evictions": 46,
+  "prefix_shared_blocks": 64,
+  "prefix_cache": {
+    "lookups": 54,
+    "hits": 39,
+    "misses": 15,
+    "lookup_ns": 1760099,
+    "reused_tokens": 2496,
+    "reused_blocks": 156,
+    "insertions": 54,
+    "evictions": 46,
+    "shared_blocks": 64
+  },
+  "cuda_graph": {
+    "captures": 3,
+    "replays": 647,
+    "fallbacks": 0,
+    "padded_slots": 72,
+    "graph_pool_bytes": 0
+  }
+}
