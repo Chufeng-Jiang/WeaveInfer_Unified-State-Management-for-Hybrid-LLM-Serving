@@ -192,7 +192,7 @@
 
 **改动**　平铺源码目录，拆分请求、调度、存储与执行，统一算子能力判断。加入基准续跑和审计。取消请求在当前步完成后优先获取锁，全量脚本显式传入测试文件。
 
-**结果**　5090 全量测试 577/577 通过，零跳过，用时 182.83 秒。源码和独立 wheel 各通过 502 项非 GPU 测试。两台主机分别连续 30 次断开 SSE，均取消成功并释放 KV。0.8B 的两组续跑覆盖 6 条计时请求，报告核验通过。没有测量 5.0 相对 4.2 的性能。 [查看依据](../../TEST_RESULTS.txt)
+**结果**　5090 全量测试 577/577 通过，零跳过，用时 182.83 秒。源码和独立 wheel 各通过 502 项非 GPU 测试。两台主机分别连续 30 次断开 SSE，均取消成功并释放 KV。0.8B 的两组续跑覆盖 6 条计时请求，报告核验通过。没有测量 5.0 相对 4.2 的性能。 [查看依据](archive/tests/flexengine-5.0.txt)
 
 ## 版本与提交索引
 
@@ -216,3 +216,5 @@
 [旧版工作负载配置](archive/config/) · [旧版环境](archive/environment/) · [Nsight 记录](archive/profiling/) · [4.0 导出工具](archive/tools/)
 
 以上资料对应历史实验。当前版本请使用[运行环境](../../data/environment/runtime/)、[基准测试指南](../../benchmarks/configs/README.md)和[实验记录清单](../../experiment-records/manifest.csv)。
+
+更名前的 FlexEngine 5.0 测试记录与后续 WeaveInfer 分开保存。见 [577 项历史测试](archive/tests/flexengine-5.0.txt)、[清理后的 570 项全量测试](archive/tests/weaveinfer-5.0-62c243a.txt)及[当前验证范围](../../TEST_RESULTS.txt)。

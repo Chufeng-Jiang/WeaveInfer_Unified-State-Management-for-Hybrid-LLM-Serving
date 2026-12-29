@@ -1,22 +1,40 @@
 {
-  "system": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
-  "python": "3.13.5",
-  "torch": "2.15.0+cu132",
-  "cuda": "13.2",
+  "accelerate": "1.15.0",
+  "comparisons": {},
   "configured_device": "cuda:0",
-  "gpu": "NVIDIA GeForce RTX 3080 Ti Laptop GPU",
-  "gpu_total_bytes": 17179344896,
+  "cuda": "13.2",
+  "cudnn": 92600,
   "driver": "610.60",
-  "git_commit": "3be8442a1c2ae2f662a5fae13b0c105df06aa296",
-  "transformers": "5.22.2",
+  "exported_at": "2026-12-29T01:35:06.385830+00:00",
+  "extras": [
+    "triton"
+  ],
+  "fastapi": "0.162.2",
+  "git_commit": "62c243a156779fc4fdfe37f0a881dd76415666e1",
+  "gpu": "NVIDIA GeForce RTX 3080 Ti Laptop GPU",
   "gpu_capability": [
     8,
     6
   ],
   "gpu_sm_count": 58,
+  "gpu_total_bytes": 17179344896,
+  "model_revisions": {
+    "Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "Qwen/Qwen2.5-1.5B-Instruct": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "Qwen/Qwen3-4B": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "Qwen/Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218",
+    "Qwen/Qwen3.5-0.8B": "2fc06364715b967f1860aea9cf38778875588b17",
+    "Qwen/Qwen3.5-4B": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "Qwen/Qwen3.5-9B": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "allenai/Olmo-Hybrid-7B": "4f1cc566f9fdf3ce68da2ab6a788a83d89896dcf",
+    "nvidia/NVIDIA-Nemotron-Nano-9B-v2": "6533e8de2c68e4536bf7c411d7a3ce5734111476"
+  },
+  "package_count": 72,
+  "python": "3.13.5",
+  "system": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "torch": "2.15.0+cu132",
+  "transformers": "5.22.2",
   "triton": "3.9.0",
-  "weaveinfer-runtime": "5.0.0",
-  "accelerate": "1.15.0",
-  "fastapi": "0.162.2",
-  "uvicorn": "0.54.0"
+  "uvicorn": "0.54.0",
+  "weaveinfer-runtime": "5.0.0"
 }

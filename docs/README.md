@@ -8,6 +8,7 @@ WeaveInfer serves one model on one GPU. Start with the local server, then follow
 
 | Goal | Guide |
 | --- | --- |
+| Build the image or export installed dependencies | [Docker](QUICK_START.md#docker) · [Environment export](QUICK_START.md#export-the-runtime-environment) |
 | Start Qwen3.5-4B and stream a completion | [Quick start](QUICK_START.md) |
 | Understand prefix reuse, scheduling and recovery | [Engine architecture](ARCHITECTURE.md) |
 | Check API fields, capacity and fallback behavior | [API and limits](LIMITATIONS.md) |

@@ -1,0 +1,21 @@
+name: container-smoke
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the serving image
+        run: docker build -t weaveinfer:smoke .
+      - name: Check offline CLI and exported runtime without GPU access
+        run: |
+          docker run --rm --network none weaveinfer:smoke serve --help
+          docker run --rm --network none weaveinfer:smoke check-env --device cpu
+          docker run --rm --network none weaveinfer:smoke export-env --device cpu
+          docker run --rm --network none weaveinfer:smoke benchmark run --config benchmarks/configs/phase1.json --dry-run

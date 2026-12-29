@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!pyproject.toml
+!README.md
+!src/
+!src/**
+!benchmarks/
+!benchmarks/configs/
+!benchmarks/configs/phase1.json
+!data/
+!data/environment/
+!data/environment/runtime/
+!data/environment/runtime/requirements.txt
+**/__pycache__/
+**/*.pyc

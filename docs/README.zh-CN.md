@@ -8,6 +8,7 @@ WeaveInfer 在单张 GPU 上部署一个模型。第一次使用时，先启动�
 
 | 目标 | 指南 |
 | --- | --- |
+| 构建镜像或导出服务依赖 | [Docker](QUICK_START.zh-CN.md#docker) · [环境导出](QUICK_START.zh-CN.md#导出运行环境) |
 | 启动 Qwen3.5-4B，发送流式补全请求 | [快速开始](QUICK_START.zh-CN.md) |
 | 理解前缀复用、调度决策与故障恢复 | [引擎架构](ARCHITECTURE.zh-CN.md) |
 | 核对接口字段、容量限制与算子回退条件 | [接口与限制](LIMITATIONS.zh-CN.md) |

@@ -25,3 +25,7 @@ Use `DELETE /v1/requests/{request_id}` to cancel an active request. Unknown or f
 - [Packed prefill](../src/execution/capabilities.py) requires compatible Qwen3.5 layers, CUDA, Triton attention, batched decode and hybrid kernels with pooled state. The engine checks each batch separately. [Execution limits](ARCHITECTURE.md#execution-and-state-ownership) describe row order and token limits.
 - CUDA Graph replay applies to eligible decode batches. Enabling a feature alone does not demonstrate that a given batch used it. Inspect [step traces](PROFILING.md) to confirm execution.
 - Model support follows the [adapter registry](../src/models/registry.py) and [pinned revisions](../src/models/revisions.py). Verify new checkpoints before using them for comparisons.
+
+## Known numerical discrepancy
+
+In the Qwen3.5-4B mixed decode test on an RTX 3080 Ti Laptop GPU, one slot output had a cosine similarity of 0.964159 to the native path, below the serial control at 0.978629. Both commit `62c243a` and this update reproduced the discrepancy. See [test results](../TEST_RESULTS.txt).

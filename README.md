@@ -4,7 +4,7 @@
 
 WeaveInfer is a single-GPU LLM serving engine that manages **KV pages, convolution state and recurrent state** together across Transformers and hybrid decoders. Requests share prefix computations and update private state as they diverge. The scheduler uses restore costs and decode deadlines to decide how much prefill fits in the next batch.
 
-**5.0** · **7 models across 4 families** · [570 tests passed on RTX 5090](TEST_RESULTS.txt) · [vLLM and SGLang comparison](#flexengine-vs-vllm-vs-sglang)
+**5.0** · **7 models across 4 families** · [Validation and known issues](TEST_RESULTS.txt) · [vLLM and SGLang comparison](#flexengine-vs-vllm-vs-sglang)
 
 ![Requests A and B share read-only KV pages but update private recurrent slots. The scheduler estimates whether a prefill chunk for C fits alongside both decodes.](docs/figures/hybrid-serving.svg)
 
@@ -53,7 +53,7 @@ The [adapter registry](src/models/registry.py) selects a decoder without executi
 
 ## Experimental results
 
-**WeaveInfer 5.0 passed all 570 regression tests** on a single RTX 5090, including 77 GPU tests and real-weight coverage of all seven models. The performance studies below used earlier releases on the same GPU model. A matched 5.0 throughput comparison is still outstanding.
+The [last full RTX 5090 run](docs/experiments/archive/tests/weaveinfer-5.0-62c243a.txt) passed 570 tests across seven models. The current build passed 500 CPU tests. One Qwen3.5-4B mixed decode accuracy check failed on the RTX 3080 Ti Laptop GPU and reproduced on the preceding commit. See [current results](TEST_RESULTS.txt). The performance studies below used earlier releases on the same GPU model. A matched 5.0 throughput comparison is still outstanding.
 
 ### FlexEngine vs. vLLM vs. SGLang
 
@@ -209,6 +209,8 @@ The [full suite](scripts/test_all.sh) needs the seven model checkpoints, Qwen2.5
 [Documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quick start](docs/QUICK_START.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [Test results](TEST_RESULTS.txt)
 
 ## Create the environment and run WeaveInfer
+
+For local installation, follow the steps below. To use a container, see [Docker setup](docs/QUICK_START.md#docker). Run `weaveinfer export-env` to [export the serving environment](docs/QUICK_START.md#export-the-runtime-environment) without installing vLLM or SGLang.
 
 Start a local **Qwen3.5-4B text completion server** with Linux x86_64 or WSL2, Git, curl, uv and an NVIDIA driver compatible with CUDA 13.2. This configuration was tested on a 16 GiB RTX 3080 Ti Laptop GPU. The first launch downloads the pinned model from Hugging Face unless it is already cached.
 

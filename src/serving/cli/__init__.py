@@ -15,7 +15,7 @@ COMMANDS = {
     "analyze-versions": ("weaveinfer.research.analysis.compare_versions", "main", "Verify and summarize version comparisons"),
     "cross-arch": ("weaveinfer.research.experiments.cross_arch", "main", "Compare policies across model families"),
     "check-env": ("weaveinfer.operations.tooling.environment", "check_main", "Validate the CUDA environment"),
-    "export-env": ("weaveinfer.operations.tooling.environment", "export_main", "Export reproducible environments"),
+    "export-env": ("weaveinfer.operations.tooling.environment", "export_main", "Export runtime pins and optional vLLM or SGLang snapshots"),
 }
 
 

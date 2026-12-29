@@ -4,7 +4,7 @@
 
 WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transformer 与混合模型的 **KV 页、卷积状态和递归状态**。多个请求可以共享前缀，并在生成内容分叉后独立更新状态。调度器结合恢复成本与解码时限，决定下一批可以接纳多少预填充工作。
 
-**5.0** · **4 个模型家族，7 款模型** · [RTX 5090 全量回归通过 570 项](TEST_RESULTS.txt) · [与 vLLM、SGLang 的对比](#flexengine-vs-vllm-vs-sglang)
+**5.0** · **4 个模型家族，7 款模型** · [当前验证范围与已知问题](TEST_RESULTS.txt) · [与 vLLM、SGLang 的对比](#flexengine-vs-vllm-vs-sglang)
 
 ![请求 A 和 B 共享只读 KV 页，分别更新私有递归状态。调度器判断请求 C 的预填充块能否与两条解码请求一起执行。](docs/figures/hybrid-serving.zh-CN.svg)
 
@@ -53,7 +53,7 @@ WeaveInfer 是一个单 GPU 大语言模型推理引擎，统一管理 Transform
 
 ## 实验结果
 
-**WeaveInfer 5.0 在单张 RTX 5090 上通过全部 570 项回归测试**，包括 77 项 GPU 测试和七款模型的真实权重验证。下列性能数据来自同型号 GPU 上的历史版本。5.0 尚未进行同条件吞吐对比。
+[上次 RTX 5090 全量回归](docs/experiments/archive/tests/weaveinfer-5.0-62c243a.txt)通过了 570 项测试，覆盖七款模型。当前版本通过了 500 项 CPU 测试。RTX 3080 Ti Laptop 上的扩展测试有一项 Qwen3.5-4B 混合解码精度检查失败，上一提交在同机也能复现。详见[当前测试记录](TEST_RESULTS.txt)。下列性能数据来自同型号 GPU 上的历史版本。5.0 尚未进行同条件吞吐对比。
 
 ### FlexEngine vs. vLLM vs. SGLang
 
@@ -209,6 +209,8 @@ bash scripts/test_all.sh -q
 [文档目录](docs/README.zh-CN.md) · [架构](docs/ARCHITECTURE.zh-CN.md) · [中文快速开始](docs/QUICK_START.zh-CN.md) · [English experiments](docs/experiments/README.md) · [中文实验记录](docs/experiments/README.zh-CN.md) · [测试结果](TEST_RESULTS.txt)
 
 ## 创建环境并运行 WeaveInfer
+
+本机安装步骤见下文。使用容器时请按 [Docker 启动指南](docs/QUICK_START.zh-CN.md#docker) 操作。执行 `weaveinfer export-env` 即可[导出当前服务依赖](docs/QUICK_START.zh-CN.md#导出运行环境)，无需安装 vLLM 或 SGLang。
 
 以下命令在本机启动 **Qwen3.5-4B 文本补全服务**。需要 Linux x86_64 或 WSL2、Git、curl、uv 和支持 CUDA 13.2 的 NVIDIA 驱动。已在 16 GiB RTX 3080 Ti Laptop GPU 上验证。首次加载需要从 Hugging Face 下载指定版本的模型，已有缓存时可以直接使用。
 

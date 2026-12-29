@@ -192,7 +192,7 @@ Each configuration has equal weight in the geometric mean of throughput ratios. 
 
 **Changes** Flattened the source layout, separated requests, scheduling, storage and execution, and centralized kernel eligibility. Added benchmark resume and auditing, prioritized waiting cancellations between steps and listed test files explicitly.
 
-**Results** The 5090 passed 577/577 tests with zero skips in 182.83 seconds. Source and isolated wheel each passed 502 non-GPU tests. Each host passed 30 consecutive SSE disconnect checks with KV reclamation. A two-case 0.8B resume test verified all six measured requests and report generation. No 5.0 versus 4.2 performance comparison was run. [Evidence](../../TEST_RESULTS.txt)
+**Results** The 5090 passed 577/577 tests with zero skips in 182.83 seconds. Source and isolated wheel each passed 502 non-GPU tests. Each host passed 30 consecutive SSE disconnect checks with KV reclamation. A two-case 0.8B resume test verified all six measured requests and report generation. No 5.0 versus 4.2 performance comparison was run. [Evidence](archive/tests/flexengine-5.0.txt)
 
 ## Version and commit index
 
@@ -216,3 +216,5 @@ Dates refer to commits. Several milestones shipped together. Use the correspondi
 [Workload configurations](archive/config/) · [Environment snapshots](archive/environment/) · [Nsight captures](archive/profiling/) · [4.0 export tool](archive/tools/)
 
 These artifacts describe earlier experiments. See the [runtime environment](../../data/environment/runtime/), [benchmark guide](../../benchmarks/configs/README.md) and [record manifest](../../experiment-records/manifest.csv) for current paths.
+
+The test suites changed over time. See the [577-test pre-rename run](archive/tests/flexengine-5.0.txt), the [570-test post-cleanup run](archive/tests/weaveinfer-5.0-62c243a.txt) and [current validation scope](../../TEST_RESULTS.txt).

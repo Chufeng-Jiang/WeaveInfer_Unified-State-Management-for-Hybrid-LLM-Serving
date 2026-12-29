@@ -1,6 +1,6 @@
 # WeaveInfer 5.0 — 快速开始
 
-[English](QUICK_START.md) · **简体中文** · [文档目录](README.zh-CN.md)
+[English](QUICK_START.md) · **简体中文** · [文档目录](README.zh-CN.md) · [Docker](#docker) · [导出环境](#导出运行环境)
 
 以下命令在本机启动 **Qwen3.5-4B 文本补全服务**。需要 Linux x86_64 或 WSL2、Git、curl、uv 和支持 CUDA 13.2 的 NVIDIA 驱动。已在 16 GiB RTX 3080 Ti Laptop GPU 上验证。首次加载需要从 Hugging Face 下载指定版本的模型，已有缓存时可以直接使用。
 
@@ -57,3 +57,42 @@ curl -fsS http://127.0.0.1:18080/metrics
 ```
 
 [接口与限制](LIMITATIONS.zh-CN.md) · [性能分析](PROFILING.zh-CN.md)
+
+## Docker
+
+从仓库根目录运行。需要支持 NVIDIA GPU 的 Linux AMD64 Docker 引擎，以及兼容 CUDA 13.2 的显卡驱动。先停止占用 18080 端口的服务。[Dockerfile](../Dockerfile) 使用 Python 3.13，安装[固定版本的运行依赖](../data/environment/runtime/requirements.txt)和项目安装包。[构建上下文](../.dockerignore)排除了实验记录、虚拟环境和模型权重。
+
+```bash
+docker build -t weaveinfer:5.0 .
+docker run --rm --gpus all weaveinfer:5.0 check-env
+docker run --rm --name weaveinfer --gpus all \
+  -p 127.0.0.1:18080:8000 \
+  -v weaveinfer-hf:/home/weaveinfer/.cache/huggingface \
+  weaveinfer:5.0
+```
+
+镜像使用 UID 10001 运行，默认以 Triton 启动 Qwen3.5-4B。首次启动会把固定版本的权重下载到命名卷。容器内部监听 8000 端口，宿主机仅在本机回环地址开放 18080 端口。模型加载完成后，按第 3 步发送请求。用 `docker stop weaveinfer` 停止服务，保留命名卷即可复用权重。
+
+手动触发的[容器检查工作流](../.github/workflows/container.yml)会构建镜像，并在断网环境检查命令行、CPU 环境导出和基准计划。该流程不加载模型，也不验证 GPU 推理。
+
+## 导出运行环境
+
+在已安装 WeaveInfer 的环境中执行。默认在 `results/environment/` 下按 UTC 时间新建目录。手动指定的输出目录必须为空或尚未创建。`--device cpu` 会跳过 GPU 信息采集，不会启用 CPU 推理。
+
+```bash
+weaveinfer export-env
+weaveinfer export-env --device cpu --output results/environment/cpu-check
+```
+
+- `requirements.txt` 固定 WeaveInfer 和 Triton 扩展实际使用的依赖版本，排除项目自身、本机可编辑安装路径和无关开发工具。可在同一版本的源码目录中执行 `uv pip install -r <目录>/requirements.txt -e '.[triton]'` 安装。
+- `system.json` 记录 Python、PyTorch、CUDA、可用的 GPU 信息、项目版本和模型修订号。用 `--python PATH` 指定另一个已经安装 WeaveInfer 的环境。用 `--flashinfer` 加入对应扩展。用 `--no-triton` 取消显式选择 Triton 扩展，PyTorch 本身仍可能依赖 Triton。
+
+### 可选的对照引擎快照
+
+只传入实际使用的解释器。以下示例假定两个环境均已创建。工具分别记录各自环境内安装的所有包。`requirements-vllm.txt` 和 `requirements-sglang.txt` 应分别保留，避免与主服务环境混装。
+
+```bash
+weaveinfer export-env --output results/environment/comparison \
+  --vllm-python .venv-vllm/bin/python \
+  --sglang-python .venv-sglang/bin/python
+```

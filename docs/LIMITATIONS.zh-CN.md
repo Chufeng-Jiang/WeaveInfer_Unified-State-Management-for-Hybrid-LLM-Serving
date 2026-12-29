@@ -25,3 +25,7 @@
 - [拼接预填充](../src/execution/capabilities.py)要求兼容的 Qwen3.5 层、CUDA、Triton 注意力、批量解码、混合算子和池化状态。引擎逐批判断资格。具体行顺序和 token 限制见[执行能力与数据所有权](ARCHITECTURE.zh-CN.md#执行能力与数据所有权)。
 - CUDA Graph 仅在符合条件的解码批次上回放。启用开关后，可通过[单步追踪](PROFILING.zh-CN.md)确认实际执行情况。
 - 模型支持范围见[适配器注册表](../src/models/registry.py)和[固定模型版本](../src/models/revisions.py)。更换权重版本后，先验证兼容性再比较性能。
+
+## 已知数值偏差
+
+在 RTX 3080 Ti Laptop 上，Qwen3.5-4B 混合解码测试中有一行的槽位算子输出与原生路径的余弦相似度为 0.964159，低于串行对照的 0.978629。提交 `62c243a` 和本次更新均复现了该偏差。详见[测试记录](../TEST_RESULTS.txt)。
